@@ -86,6 +86,16 @@ sidebar_position: 7
 
 ---
 
+### Bare-metal 實驗（QEMU virt）
+
+| 名詞 | 說明 | 出處 |
+|---|---|---|
+| **`-bios none`** | RISC-V `virt` 不載入 OpenSBI，QEMU 只跑 `0x1000` 的 reset stub 就跳到 `0x80000000`，並用 `a0`／`a1`／`a2` 傳 hartid、DTB 位址與 `FW_DYNAMIC` 資訊 | [從零寫 bootloader（一）](../booting/bare-metal-boot-lab.md) |
+| **`secure=on` / `virtualization=on`** | QEMU arm64 `virt` 預設不模擬 EL3／EL2，bare-metal ELF 從 EL1 開始；加 `secure=on` 才會從 EL3 開始，和真實晶片 reset 一致 | [從零寫 bootloader（一）](../booting/bare-metal-boot-lab.md) |
+| **Literal pool** | arm64 指令固定 4 bytes 放不下 64-bit 常數，`ldr x0, =常數` 會由組譯器把常數放在程式後面，實際執行的是一次 PC-relative 記憶體讀取 | [從零寫 bootloader（一）](../booting/bare-metal-boot-lab.md) |
+| **區域標籤（`1:` / `1b` / `1f`）** | GNU as 以數字命名、可重複使用的標籤；定義寫 `1:`，引用時加方向，`b` 往回找、`f` 往前找 | [從零寫 bootloader（一）](../booting/bare-metal-boot-lab.md) |
+| **PL011** | Arm 的 UART IP，QEMU arm64 `virt` 位於 `0x09000000`；在 QEMU 上不必初始化，寫入 offset 0 的 `UARTDR` 即送出一個字元 | [從零寫 bootloader（一）](../booting/bare-metal-boot-lab.md) |
+
 ### UEFI / edk2 除錯
 
 | 名詞 | 說明 | 出處 |
