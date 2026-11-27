@@ -557,3 +557,4 @@ sidebar_position: 7
 | **SysTick** | Cortex-M 內建的 24 位元倒數計時器（`0xE000_E010` 起）。`RVR` 設重載值、`CSR = 0x7` 用 CPU 時脈並開中斷；數到 0 觸發例外 15，常用來做 1ms tick。重載值要依實際時脈算，在 bootloader 後面跑的 app 時脈可能已被改過 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **例外進入的自動 stacking** | Cortex-M 進中斷時硬體自動 push `r0-r3`、`r12`、`lr`、`pc`、`xPSR` 共 8 個字，`IPSR` 記例外編號，M3 約 12 cycle。stack 上的 `pc` 是被打斷的位置；`xPSR` bit9 表示為了 8-byte 對齊多墊了 4 bytes | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **EXC_RETURN** | 進中斷時 `LR` 被設成 `0xFFFF_FFxx` 的特殊值（`0xFFFF_FFF9` = 返回 Thread mode、用 MSP）。handler 結尾把它載入 PC 時，CPU 認出這是例外返回，自動 pop 那 8 個字，所以 handler 可以寫成普通 C 函式 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
+| **硬體 watchpoint（DWT）** | Cortex-M3 的 DWT 單元可監看最多 4 個位址，CPU 存取時就停下，GDB 用 `watch`／`rwatch`／`awatch` 設定。用來抓「誰寫了這塊記憶體」：停下時 PC 會落在寫入指令之後一兩條。GDB 的 `watch` 只在值改變時才回報 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |

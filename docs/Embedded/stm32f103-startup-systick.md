@@ -131,6 +131,34 @@ SECTIONS
 
 重點是 `.data` 那一行的 `> RAM AT > FLASH`：**執行時的位址在 RAM，但內容存在 FLASH**。`_sidata` 記的是 flash 上那份內容的位址，`_sdata`／`_edata` 是 RAM 上的範圍。`Reset_Handler` 裡用的這幾個符號全部來自這裡，C 程式只是用 `extern` 借來當位址。
 
+畫成圖，左邊是 flash、右邊是 RAM，中間那條實線就是 `Reset_Handler` 要做的 `.data` 複製：
+
+```mermaid
+flowchart LR
+  subgraph FLASH["Flash（0x0800_0000，64KB）"]
+    direction TB
+    DB["dapboot<br/>0x0800_0000，8KB"]
+    VEC[".isr_vector<br/>0x0800_2000：向量 0 = SP、向量 1 = PC"]
+    TXT[".text<br/>Reset_Handler、main"]
+    DI[".data 的初值（200000）<br/>LMA = _sidata"]
+    DB --- VEC --- TXT --- DI
+  end
+  subgraph RAM["RAM（0x2000_0000，20KB）"]
+    direction TB
+    D[".data：speed<br/>VMA = _sdata = 0x2000_0000"]
+    B[".bss：blink_count<br/>開機清 0"]
+    F["（未使用）"]
+    S["stack，往下長<br/>頂端 _estack = 0x2000_5000"]
+    D --- B --- F --- S
+  end
+  DI -- "Reset_Handler 複製" --> D
+  VEC -. "向量 0" .-> S
+  VEC -. "向量 1" .-> TXT
+```
+
+- `.bss` 在 flash 裡沒有對應的方塊：全是 0 的資料不用存，開機時直接填 0。
+- 向量表第 0 格是 RAM 的頂端（初始 SP），第 1 格指向 `.text` 裡的 `Reset_Handler`。CPU 上電只讀這兩格，其餘都是 `Reset_Handler` 自己做的。
+
 ## 步驟 3：編譯，看產物
 
 ```bash
@@ -249,7 +277,7 @@ pc=0x0800207a sp=0x20004ff0 (from our vector [0])
 speed=134224405 blink_count=134224416   <- RAM leftovers, nothing copied yet
 ```
 
-- `speed` 和 `blink_count` 都是亂碼（`0x0800_xxxx` 開頭，看起來是 dapboot 留在 RAM 的指標）。**這時 C 語言說的「`speed` 初值是 200000」還不成立**。
+- `speed` 和 `blink_count` 都是亂碼（`0x0800_xxxx` 開頭，是 dapboot 留在 RAM 的指標，怎麼查出來的見下面的 E）。**這時 C 語言說的「`speed` 初值是 200000」還不成立**。
 - SP 是 `0x2000_4FF0`，不是向量表的 `0x2000_5000`。差的 16 bytes 是 `-O0` 編出的函式開頭（prologue）先 push 了暫存器，GDB 的 `hbreak 函式名` 會停在 prologue 之後。
 
 ### B. `.data` 複製完
@@ -287,6 +315,75 @@ blink_count=2 PC13 ODR bit=0
 每圈 PC13 翻轉一次。腳本最後 `monitor reset run`，LED 開始閃。
 
 對照上一篇：ROM bootloader 的 `__scatterload` 做的就是 B 和 C，只是 Keil 寫成查表的形式。
+
+### E. 追查：A 的殘值是誰留的
+
+A 看到的 `134224405`、`134224416` 先讓 GDB 換成十六進位。不要心算，算錯一位就會去追一條不存在的線索：
+
+```gdb
+print/x 134224405      # 0x8001a15
+print/x 134224416      # 0x8001a20
+```
+
+看起來像 flash 位址，但猜「這是什麼值」很難猜中（函式指標？返回位址？）。換個問法：**`0x2000_0000` 這個位址在上一支程式裡是誰的？** 把 dapboot 的符號也載進 GDB：
+
+```gdb
+add-symbol-file dapboot.elf
+info symbol 0x20000000     # usb_strings in section .data
+info symbol 0x20000004     # usb_strings + 4 in section .data
+x/s 0x08001a15             # "Devanarchy"
+x/s 0x08001a20             # "DAPBoot DFU Bootloader"
+```
+
+dapboot 的 `.data` 也從 `0x2000_0000` 開始，第一個變數是 `usb_strings`：USB 描述字串的指標陣列，`[0]` 是廠商名、`[1]` 是產品名。字串只是一般資料，位址是奇數也很正常，跟 Thumb bit 無關。用 `objdump -s -j .data dapboot.elf` 可以看到同樣的初值 `151a0008 201a0008 ...`。
+
+最後用硬體 watchpoint（Cortex-M3 的 DWT）抓「誰、在哪裡寫了這格」：
+
+```gdb
+load
+monitor reset halt
+watch *(unsigned *)0x20000000     # 要回 "Hardware watchpoint"
+hbreak Reset_Handler
+continue
+```
+
+```text
+Hardware watchpoint 6: *(unsigned *)0x20000000
+Old value = 0x2e006816      <- left by OpenOCD's flash loader during load
+New value = 0x08001a15
+0x0800104c in reset_handler ()    <- dapboot's own .data copy loop
+```
+
+- 停的位置在 dapboot 的 `reset_handler`。它的複製迴圈是 `ldr r0, [r2], #4` 加 `str r0, [r3], #4`，跟我們的 `Reset_Handler` 一模一樣。停下時 `r2 = 0x0800_1A48`（flash 來源）、`r3 = 0x2000_0004`（RAM 目的），剛搬完第一個字。DWT 會在寫入後一兩條指令才停。
+- `Old value` 不是 0，是 `load` 時 OpenOCD 放在 RAM 的燒錄程式（work area 從 `0x2000_0000` 開始）。
+- 再 `continue` 就直接停在我們的 `Reset_Handler`，中間沒人再寫過這一格。
+
+把 reset 到 `main` 串起來，`0x2000_0000` 這一格依序換了四個主人：
+
+```mermaid
+flowchart TB
+  R["reset：pc = 0x0800_1040（dapboot reset_handler）<br/>0x2000_0000 = 0x2E00_6816（load 留下的燒錄程式）"]
+  C["dapboot 複製自己的 .data<br/>0x2000_0000 = 0x0800_1A15（usb_strings 第 0 格）"]
+  J["dapboot 交棒<br/>VTOR = 0x2000、MSP = app 向量 0、跳到 app 向量 1"]
+  A["我們的 Reset_Handler 開頭<br/>speed 讀到 0x0800_1A15"]
+  M["複製 .data、清 .bss 之後<br/>speed = 200000、blink_count = 0"]
+  R --> C --> J --> A --> M
+```
+
+交棒那段在 dapboot 的反組譯裡只有 8 條指令：
+
+```text
+mov.w r2, #0x2000
+ldr   r3, =0xE000ED08    ; SCB_VTOR
+str   r2, [r3]           ; VTOR = 0x0000_2000
+ldr   r3, =0x08002000    ; app vector table
+ldr   r2, [r3]           ; [0] = initial SP
+msr   MSP, r2
+ldr   r3, [r3, #4]       ; [1] = Reset_Handler | 1
+blx   r3
+```
+
+結論：**RAM 沒有「乾淨的初始狀態」，只有上一支程式留下的東西**。app 不能假設全域變數是 0，`.data` 複製和 `.bss` 清零一步都不能省。查記憶體被蓋掉的問題，先問「這個位址歸誰管」，再用 watchpoint 抓「誰在什麼時候寫」，比猜這個值是什麼有效得多。
 
 ## 步驟 6：程式在跑的時候改變數
 
@@ -522,6 +619,8 @@ CPU 還在 `main` 的 `wfi` 迴圈裡，沒有當機，但 `ms` 一直是 0。�
 - **GDB `detach` 之後 CPU 不會自動繼續跑**。要先 `monitor resume`（或 `monitor reset run`）再 `detach`／`quit`，不然 LED 停在原狀，看起來像程式壞了。我第一次就是因為這樣，讀到的 `blink_count` 一直停在同一個數字。
 - **`monitor halt` 之後 `$pc` 可能是舊的**。`monitor` 指令繞過 GDB 直接叫 OpenOCD 停下 CPU，GDB 不知道狀態變了，暫存器還是快取的舊值（我讀到的是 `load` 時設的進入點）。要先 `maintenance flush register-cache`。記憶體不受影響，所以 `ms` 是對的、`pc` 是錯的。
 - **`hbreak 函式名` 停在 prologue 之後**，SP 已經被 push 改過；要看函式進入那一刻的 stack（例如中斷的 8 個字），用 `hbreak *函式名`。
+- **GDB 的 `watch` 只在值「改變」時才停**。硬體每次寫入都會觸發，但 GDB 比對前後值相同就默默繼續跑。RAM 裡剛好已經是 dapboot 會寫的值時，watchpoint 看起來就像沒作用。要每次存取都停，改用 `awatch`。另外 `watch` 回的要是 `Hardware watchpoint`，軟體 watchpoint 會一條一條單步執行，在低速 JTAG 上等於當機。
+- **`load` 會弄髒 RAM**。OpenOCD 燒 flash 時把燒錄程式放在 `0x2000_0000` 起的 work area，燒完後 RAM 開頭是一堆 Thumb 機械碼。reset 後要等 startup 重新複製 `.data` 才會恢復。
 - **bootloader 會改時脈**。在 bootloader 後面跑的 app，不要假設時脈是 reset 預設值；不確定就讀 `RCC_CFGR`。
 - **燒錄會蓋掉 `0x0800_2000` 原本的 app**。`startup-lab.gdb` 會先 `dump binary memory` 備份。
 - Windows 上的 GDB 偶爾印 `could not convert ... from the host encoding (CP1252)`，是型別名稱顯示時的編碼警告，不影響結果。
