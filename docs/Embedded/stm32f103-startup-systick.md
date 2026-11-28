@@ -525,6 +525,31 @@ main + 52 in section .text
 
 這套機制讓 handler 能寫成普通 C 函式，不需要特別的組語進出口。
 
+**SP 往下推了多少？** 從 `_estack` 一路倒推回去，每一步都對得上：
+
+```text
+0x20005000  _estack（向量表第 0 格）
+            Reset_Handler 和 main 的 prologue（push / sub sp）共用 20 bytes
+0x20004fec  被打斷那一刻的 SP：不是 8 的倍數
+0x20004fe8  硬體先墊 4 bytes 對齊 → 所以 xPSR bit9 = 1
+0x20004fc8  再 push 8 個字（32 bytes）→ 進 handler 時的 SP ✔
+```
+
+中斷本身吃掉 36 bytes（8 個暫存器 + 4 bytes 對齊）。prologue 用了多少可以在 `objdump -d` 裡數 `push`／`sub sp` 的大小對照。AAPCS 要求呼叫函式時 SP 對齊 8 bytes，但中斷可能在任何一條指令打進來，所以這個對齊得由硬體補，返回時 CPU 看到 bit9 就把那 4 bytes 一起加回去。
+
+這個功能由 `SCB_CCR`（`0xE000_ED14`）的 bit9 `STKALIGN` 開關。STM32F103 的核心是 Cortex-M3 r1p1，reset 預設是**關的**（r2p0 起才預設開）。那這裡為什麼有對齊？反組譯 dapboot 的 `reset_handler`，開頭沒幾條就是：
+
+```text
+ldr   r2, =0xE000ED14    ; SCB_CCR
+ldr   r3, [r2]
+orr.w r3, r3, #0x200     ; STKALIGN
+str   r3, [r2]
+```
+
+libopencm3 的 startup 會主動打開它。所以這又是一個 **bootloader 留下來的狀態**：沒有 dapboot、直接從 `0x0800_0000` 跑我們的程式，中斷 stack frame 就不會墊這 4 bytes。
+
+stack 上其他幾個字也都有來歷：`r2 = 7`、`r3 = 0xE000E010` 就是 `SYST_CSR = 7` 那一行留下的，表示打開 SysTick 後才繞了沒幾圈，第一個 tick 就來了；stack 上的 `lr` 是 `main` 自己的返回位址（`Reset_Handler` 裡 `bl main` 的下一條，+1）。
+
 ### C. 再停三次
 
 ```text
@@ -609,6 +634,28 @@ CPU 還在 `main` 的 `wfi` 迴圈裡，沒有當機，但 `ms` 一直是 0。�
 
 一個只有 `bx lr` 的空函式。dapboot 是用 libopencm3 寫的，沒用到的中斷都指到這種預設的空 handler（下一個位址 `b .` 是另一種會卡住的預設 handler）。所以 SysTick 每 1ms 照常觸發，CPU 照常跳進去、照常返回，**只是從來沒進到我們的 `SysTick_Handler`**。
 
+要證明「中斷有發生、只是跑錯地方」，在那個空函式上設硬體中斷點：
+
+```text
+(gdb) add-symbol-file ../dapboot/dapboot.elf
+(gdb) print tick_ms
+$1 = 0
+(gdb) hbreak *0x08000694
+Hardware assisted breakpoint 1 at 0x8000694: file ../../cm3/vector.c, line 110.
+(gdb) continue
+Breakpoint 1, null_handler () at ../../cm3/vector.c:110
+```
+
+`tick_ms` 是 0，但 `null_handler` 馬上就停下來了。（`vector.c: No such file` 的警告只是本機沒有 libopencm3 原始碼，不影響。）三種 VTOR 放在一起看：
+
+```mermaid
+flowchart LR
+  T["SysTick 歸零"] --> R["CPU 讀 VTOR + 0x3C"]
+  R -->|"VTOR = 0x0800_2000"| A["app 向量表<br/>→ SysTick_Handler ✔"]
+  R -->|"VTOR = 0x0000_2000<br/>（dapboot 留下的）"| B["flash 映射到 0<br/>→ 一樣是 app 向量表 ✔（靠運氣）"]
+  R -->|"VTOR = 0x0800_0000"| C["dapboot 向量表<br/>→ null_handler: bx lr ✘"]
+```
+
 這就是 [dapboot 那篇](./dapboot-bluepill.md)提到「app 的 VTOR 寫死成 `0x0800_0000` 會跳回 bootloader 的向量表」的實際樣子。不會 HardFault、不會重開，只是「沒反應」，是最難 debug 的那一類錯誤。查這種問題的第一步：讀 `VTOR`，再看 `VTOR + 4 × 例外編號` 那格指到哪。
 
 ---
@@ -621,6 +668,7 @@ CPU 還在 `main` 的 `wfi` 迴圈裡，沒有當機，但 `ms` 一直是 0。�
 - **`hbreak 函式名` 停在 prologue 之後**，SP 已經被 push 改過；要看函式進入那一刻的 stack（例如中斷的 8 個字），用 `hbreak *函式名`。
 - **GDB 的 `watch` 只在值「改變」時才停**。硬體每次寫入都會觸發，但 GDB 比對前後值相同就默默繼續跑。RAM 裡剛好已經是 dapboot 會寫的值時，watchpoint 看起來就像沒作用。要每次存取都停，改用 `awatch`。另外 `watch` 回的要是 `Hardware watchpoint`，軟體 watchpoint 會一條一條單步執行，在低速 JTAG 上等於當機。
 - **`load` 會弄髒 RAM**。OpenOCD 燒 flash 時把燒錄程式放在 `0x2000_0000` 起的 work area，燒完後 RAM 開頭是一堆 Thumb 機械碼。reset 後要等 startup 重新複製 `.data` 才會恢復。
+- **`add-symbol-file` 會問 `(y or n)`**。沒回答就貼下一行指令，那行會被當成答案吃掉（GDB 回 `Please answer y or n.`），要重打一次。
 - **bootloader 會改時脈**。在 bootloader 後面跑的 app，不要假設時脈是 reset 預設值；不確定就讀 `RCC_CFGR`。
 - **燒錄會蓋掉 `0x0800_2000` 原本的 app**。`startup-lab.gdb` 會先 `dump binary memory` 備份。
 - Windows 上的 GDB 偶爾印 `could not convert ... from the host encoding (CP1252)`，是型別名稱顯示時的編碼警告，不影響結果。
