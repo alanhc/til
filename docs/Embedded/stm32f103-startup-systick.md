@@ -27,6 +27,53 @@
 | `systick-lab.gdb` | 第二課：看中斷進入、量 tick 數 |
 | `variant.gdb` | 第二課：讓任一版本跑 1 秒，看 VTOR 和 CPU 停在哪 |
 
+## 名詞解釋
+
+先把後面會一直出現的名詞講清楚。不用背，讀到卡住再回來查。
+
+**開機與記憶體**
+
+| 名詞 | 意思 |
+|---|---|
+| startup | `main()` 之前要跑的那一小段程式：設好 stack、搬 `.data`、清 `.bss`，然後呼叫 `main`。平常由 CMSIS 或 libc 提供，這篇自己寫 |
+| 向量表（vector table） | 放在程式最前面的一排 32-bit 位址。第 0 格是初始 SP，第 1 格是 reset 後要跳去的函式，之後每一格對應一種例外或中斷該跳去哪 |
+| `Reset_Handler` | 向量表第 1 格指向的函式，也就是 CPU reset 後執行的第一個函式，startup 就寫在這裡 |
+| SP／MSP | stack pointer。Cortex-M 有兩個，沒有 RTOS 時只用 MSP（main stack pointer）。stack 從 RAM 頂端往下長 |
+| `_estack` | linker script 定義的符號，等於 RAM 的結尾 `0x2000_5000`，放進向量表第 0 格當初始 SP |
+| linker script | 告訴 linker 每個 section 放在哪個位址的設定檔（`link.ld`），並匯出 `_sdata` 這類符號給 startup 用 |
+| `.text` | 程式碼和唯讀資料，放在 flash |
+| `.data` | **有初值**的全域變數。執行時在 RAM，但初值得存在 flash，開機時由 startup 複製過去 |
+| `.bss` | **沒有初值**的全域變數。C 規定它們開始時是 0，所以 startup 要把這塊 RAM 清成 0 |
+| LMA／VMA | load address／virtual address。`.data` 的 LMA 在 flash（初值存的位置），VMA 在 RAM（執行時的位置）。linker script 的 `> RAM AT > FLASH` 就是在說這件事 |
+| ELF | 編譯出來的檔案格式，除了要燒進晶片的內容，還帶著符號表和除錯資訊給 GDB 用 |
+| Thumb 位元（+1） | Cortex-M 只跑 Thumb 指令，跳轉位址的最低位元必須是 1。所以向量表裡的函式位址都是「實際位址 + 1」 |
+| BOOT0 與 flash 映射 | BOOT0 = 0 時，STM32F1 會把 flash（`0x0800_0000`）同時映射到 `0x0000_0000`，同一塊 flash 有兩個位址可讀 |
+| dapboot | 一個開源的 USB DFU bootloader，佔 flash 前 8KB。開機先跑它，再跳到 `0x0800_2000` 的 app |
+
+**中斷**
+
+| 名詞 | 意思 |
+|---|---|
+| 例外（exception）／中斷（interrupt） | CPU 暫停目前的程式，跳去執行另一段程式。Cortex-M 把 reset、fault、SysTick、周邊中斷都統稱例外，各有一個編號 |
+| handler | 例外發生時要執行的函式，例如 `SysTick_Handler`。沒有人呼叫它，是 CPU 查向量表自己跳過去 |
+| SysTick | Cortex-M 核心內建的 24-bit 倒數計時器，數到 0 就發出 15 號例外。三個暫存器：CSR（開關）、RVR（重載值）、CVR（目前值） |
+| VTOR | vector table offset register（`0xE000_ED08`）。告訴 CPU 向量表在哪，例外發生時讀 `VTOR + 4 × 編號` 拿到 handler 位址 |
+| xPSR／IPSR | 程式狀態暫存器。低 9 bit（IPSR）記錄目前在處理幾號例外，0 表示沒有在處理例外 |
+| exception frame | 例外進入時，硬體自動 push 到 stack 上的 8 個字：`r0-r3`、`r12`、`lr`、`pc`、`xPSR` |
+| EXC_RETURN | 進 handler 時 `LR` 被設成的特殊值，例如 `0xFFFF_FFF9`。handler 返回時 CPU 看到它，就知道要把 exception frame pop 回去 |
+| STKALIGN | `SCB_CCR` 的一個位元。打開時，硬體會在需要時多墊 4 bytes，讓 exception frame 對齊 8 bytes |
+| prologue | 編譯器在函式開頭產生的那幾條指令（`push`、`sub sp`），負責保存暫存器、留空間給區域變數 |
+
+**除錯工具**
+
+| 名詞 | 意思 |
+|---|---|
+| JTAG | 晶片的除錯介面，可以停住 CPU、讀寫暫存器和記憶體。這篇用 FT232H 當 JTAG 轉接器 |
+| OpenOCD | 在 PC 上跑的程式，透過 JTAG 控制晶片，再開一個 port（3333）讓 GDB 連 |
+| GDB | 除錯器。`load` 燒錄、`break`／`hbreak` 設中斷點、`x` 看記憶體、`print` 看變數 |
+| 硬體中斷點（`hbreak`） | 由晶片內的比較器實作，不用改寫 flash，適合程式在 flash 上執行的情況 |
+| 硬體 watchpoint | 由晶片內的 DWT 單元實作，某個位址被讀或寫時就停下來，用來抓「誰改了這個變數」 |
+
 ## 先講結論
 
 - **startup 就是兩個迴圈加一個呼叫**：從 flash 複製 `.data` 到 RAM、把 `.bss` 填 0、呼叫 `main()`。在這之前，C 語言對全域變數的保證（有初值、沒初值就是 0）都還不成立。GDB 在 `Reset_Handler` 開頭讀到的是上一支程式留在 RAM 的亂碼。
