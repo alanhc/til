@@ -707,6 +707,90 @@ flowchart LR
 
 ---
 
+## 自我檢查：10 題
+
+兩課做完後，我隔天開一個空資料夾，不看這篇從頭重做，再回答下面 10 題。先自己答，再展開看答案。
+
+<details>
+<summary>1. 向量表第 1 格為什麼是 <code>Reset_Handler</code> 位址 + 1？</summary>
+
+Cortex-M 只跑 Thumb 指令。跳轉位址的 bit0 不是位址的一部分（指令 2 bytes 對齊，bit0 本來就是 0），而是拿來設定 xPSR 的 T bit。bit0 = 0 會讓 T = 0，CPU 連第一條指令都不執行，直接 UsageFault（INVSTATE）。這個 +1 是 linker 加的：符號表記得 `Reset_Handler` 是 Thumb 函式，取位址時自動 +1。
+
+</details>
+
+<details>
+<summary>2. <code>.data</code> 的初值存在哪？linker script 哪一句讓它「存在 A、跑在 B」？</summary>
+
+`> RAM AT > FLASH`：VMA 在 RAM，LMA 在 flash，緊接在 `.text` 後面。linker 只安排位址，**真正搬資料的是 `Reset_Handler` 的複製迴圈**，從 `_sidata = LOADADDR(.data)` 搬到 `_sdata`～`_edata`。`.bss` 全是 0，不需要在 flash 存東西。
+
+</details>
+
+<details>
+<summary>3. 進 <code>Reset_Handler</code> 時全域變數為什麼不是初值？殘值是誰留的？</summary>
+
+reset 不會清 SRAM（沒斷電就保留內容），冷開機時則是隨機值，兩種都不是 0。C 對全域變數的保證要等 startup 做完才成立。這塊板子上，殘值是 dapboot 自己的 `.data`（`usb_strings`，也放在 `0x2000_0000`），由它的 startup 寫進去，見步驟 5 的 E 段。
+
+</details>
+
+<details>
+<summary>4. SysTick 是幾號例外？向量表 offset 多少？</summary>
+
+15 號，offset `15 × 4 = 0x3C`。0～15 號是每顆 Cortex-M 都一樣的系統例外，16 號起才是廠商的周邊中斷（IRQ0 起）。SysTick 不用設 NVIC，`TICKINT = 1` 就會進來；周邊中斷還要開 NVIC 的 `ISER`。
+
+</details>
+
+<details>
+<summary>5. 停在 <code>hbreak *SysTick_Handler</code> 時 <code>lr</code> 是多少？代表什麼？</summary>
+
+`0xFFFF_FFF9`，EXC_RETURN，意思是「返回 Thread mode、用 MSP」。真正的返回位址已經被硬體 push 到 stack 上了。handler 結尾的普通 `bx lr` 碰到 `0xFFFF_FFxx` 就變成例外返回，所以 handler 可以是普通 C 函式。`0xFFFF_FFF1` 是巢狀中斷，`0xFFFF_FFFD` 是用 PSP（RTOS）。
+
+</details>
+
+<details>
+<summary>6. 從 <code>_estack</code> 到進 handler，SP 掉了多少 bytes？每一段是什麼？</summary>
+
+**56 bytes**：prologue 20（`Reset_Handler` 的 `push {r7, lr}` + `sub sp, #8`、`main` 的 `push {r7}`）＋對齊 4＋exception frame 32。見步驟 8 的 B 段。
+
+我第一次只答了 36（中斷本身那段），漏了 prologue。這 20 bytes 不能跳過：**對齊的 4 bytes 要不要補，取決於被打斷那一刻的 SP**，換個最佳化等級，prologue 一變，這 4 bytes 可能就消失了。
+
+</details>
+
+<details>
+<summary>7. <code>LOAD</code> 填多少？為什麼不是照 8MHz 算？讀哪個暫存器能證明？</summary>
+
+`72000 − 1`。SysTick 從 `LOAD` 數到 0 共 `LOAD + 1` 個 cycle，所以要 −1。`CLKSOURCE = 1` 吃的是 HCLK，設 0 則是 HCLK/8，那時要填 `9000 − 1`。dapboot 為了 USB 的 48MHz（72 ÷ 1.5）把系統切到 72MHz，跳到 app 時沒改回來。讀 `RCC_CFGR = 0x001D_C40A` 可以證明：SWS = PLL、PLLSRC = HSE、PLLMUL = ×9。
+
+</details>
+
+<details>
+<summary>8. 不設 VTOR 為什麼還能跑？什麼情況會壞？</summary>
+
+能跑：dapboot 已經把 VTOR 設成 `0x2000`，而 BOOT0 = 0 時 flash 映射到位址 0，`0x2000` 剛好就是 `0x0800_2000`。
+
+會壞：換一支不設 VTOR 的 bootloader（VTOR 停在 0）、app 搬到別的位址（dapboot 還是寫 `0x2000`）、向量表放在 RAM。**能跑只是因為前一支程式剛好做對了。**
+
+我第一次只答了前半。和第 3、7 題是同一件事：app 繼承了 bootloader 留下的狀態，需要的東西就要自己設一遍。
+
+</details>
+
+<details>
+<summary>9. VTOR 設成 <code>0x0800_0000</code>：為什麼不當機，但 LED 不閃？怎麼證明中斷有發生？</summary>
+
+CPU 查的是 dapboot 向量表的第 15 格，指到 `null_handler`，裡面只有一條 `bx lr`。這時 `lr` 是 EXC_RETURN，所以這是一次合法的例外返回，不會 fault，只是從來沒進到我們的 handler。證明方法：在 `0x0800_0694` 設 `hbreak` 會停下來，但 `tick_ms` 一直是 0。見步驟 10。
+
+</details>
+
+<details>
+<summary>10. 挑戰：stack 上 xPSR 的 bit9 為什麼是 1？是誰打開的？</summary>
+
+AAPCS 要求進入函式時 SP 對齊 8 bytes，但中斷可能在任何一條指令打進來，所以由硬體補。打開 `CCR.STKALIGN` 時，SP 沒對齊就先墊 4 bytes，並把 bit9 設 1，返回時據此拿掉。Cortex-M3 r1p1 預設關，這裡是 dapboot 的 startup 打開的（見步驟 8 的 B 段反組譯）。
+
+</details>
+
+回頭看答錯的兩題（6、8），毛病是同一個：**只看眼前那一段**。算 SP 只算中斷那一段，沒往前追到 `_estack`；解釋 VTOR 只解釋了「現在為什麼能跑」，沒想「條件換了會怎樣」。
+
+---
+
 ## 踩到的坑
 
 - **OpenOCD 同時只接受一個 GDB 連線**。手動開的 GDB 沒 `quit`，腳本再連就會出現 `Remote communication error`，OpenOCD log 裡是 `rejected 'gdb' connection, no more connections allowed`。
