@@ -3780,7 +3780,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 | [用 FT232H 當 JTAG 除錯器（STM32 Blue Pill）](../Embedded/ft232h-jtag-stm32.md) | 實作紀錄：把 FT232H 的 D0–D3 接到 Blue Pill 的 PA14／PA15／PB3／PA13（PA13、PA14 在尾端 SWD 排針），用 OpenOCD `ftdi` driver 當 JTAG 除錯器（`layout_init 0x0008 0x000b` 逐位元解釋）。`scan_chain` 掃出兩個 TAP：ARM JTAG-DP `0x3BA00477`（IR 4）與 ST boundary-scan `0x16410041`（IR 5），附 IDCODE 欄位拆解；再讀 DBGMCU_IDCODE／CPUID／Flash size 確認是正版 STM32F103C8。接著燒一支 272 bytes 的裸機 blink（直接寫 RCC／GPIO 暫存器），GDB 停在 `main()`、單步、看 ODR 切換 LED。主要的坑：**BOOT0 = 1 時 reset 跑 ROM**，要從向量表手動設 SP／PC 並設 VTOR；Windows **Smart App Control 擋沒簽章的 GDB**（`0xC0E90002`），改用 Arm 官方有簽章的工具鏈；`init` 後立刻 `halt` 要先 `sleep`；中斷點設在跑不到的行會讓 `continue` 卡住。附完整檔案（`static/code/ft232h-jtag-stm32/`） |
 | [在 Blue Pill 上跑 dapboot：GDB 單步看 bootloader 交棒，再用 USB DFU 換 app](../Embedded/dapboot-bluepill.md) | 承上一篇與 [MT7697 bootloader 導讀](../Embedded/mt7697-bootloader-walkthrough.md)：在同一塊 Blue Pill 燒開源的 USB DFU bootloader dapboot（`8a1f099`，`BLUEPILL`），app 放在 `0x08002000`。先讀原始碼：進 DFU 的三個條件（`BKP_DR1 == 0x4F42`、BOOT1 跳線、app 初始 SP 不在 RAM），**沒有 CRC 也沒有簽章**。WSL 用 Zephyr SDK 0.10.3 編譯（`PREFIX` 要帶 `-`、沒有 newlib-nano 要拿掉 `nano.specs`，產出 6,744 bytes）。app 進入點記下 dapboot 留下的狀態：VTOR 是 **`0x0000_2000`**（靠 F1 的 flash 開機映射）、`RCC_CFGR 0x001DC40A` 拆出 HSE×9 = 72MHz。GDB 在 inline 後的 7 條交棒指令逐條 `stepi`，看 VTOR、MSP 換掉、`blx 0x080020a1` 後 PC 落在 `0x080020a0`。用 JTAG 寫 backup register 強制進 DFU，從晶片讀 USB 的 FNR／DADDR 確認 SOF 與位址；Windows 靠 MS OS 描述元自動綁 WinUSB（`1209:db42`），`dfu-util -D -R` 換成慢閃 v2 並讀回比對。坑：app 啟動碼寫死 VTOR、dapboot 列舉後收到 bus reset 會重開回 app、**OpenOCD `verify_image` 在 `0x20000000` 跑 CRC 小程式蓋掉 app 的 RAM**。附完整檔案（`static/code/dapboot-bluepill/`） |
 | [把 STM32F103 的 ROM bootloader 讀出來：從向量表、啟動組語追到 C 的 main](../Embedded/stm32f103-rom-bootloader.md) | 承 dapboot 那篇：用 JTAG 把出廠內建、不開源的 system memory bootloader（`0x1FFF_F000`，2KB）讀出來反組譯，沿「向量表 → 啟動組語 → RAM 初始化 → C main」走一遍。先釐清 **MCU 沒有 DRAM 初始化**，SRAM 上電即可用，所謂 RAM 初始化只是設 SP、複製 `.data`、清 `.bss`。向量表只有 4 格，MSP `0x200001FC` 表示只用 SRAM 開頭 512 bytes，HardFault 直接寫 AIRCR 重開。啟動流程是 ARM 編譯器的 `Reset_Handler` → `__main` → `__scatterload` → `main`，而區段表**是空的**（沒有全域變數）。`main` 用 HSI/2×6 = 24MHz、開 IWDG、設 PA9／PA10，用 **SysTick 量 `0x7F` 的 7 個位元時間**直接得出 `USART_BRR`，設 8E1 後送 ACK `0x79` 進命令迴圈；開頭複製到 stack 的 16 bytes 就是 AN3155 GET 回應（版本 2.2 與指令清單）。靜態分析每一步都附指令與輸出（`objdump --adjust-vma`、`xxd -e` 讀 literal pool、用 `bl` 呼叫次數認出 putc／getc／flash 解鎖）。第二部分**不動 BOOT0**，用 GDB 手動載入 ROM 的 MSP／PC 在板子上實跑，以 `hbreak` 逐段讀出 `RCC_CFGR 0x0010000A`（SWS=PLL）、`GPIOA_CRH 0x444444B4`、stack 上的 GET 回應，再塞入假的量測值得到 115200 baud 的 `BRR = 208`、ACK 送出後 `SR = 0xC0`。最後和 STM32CubeF1 IAP 範例、dapboot 對照（進入條件、時脈、VTOR 由誰設、同樣的 `& 0x2FFE0000` 檢查，並指出這個 mask 只涵蓋 RAM 前 128KB，大 RAM 型號照抄會出事）。逐項對照 AN2606 Table 46 全部吻合，並在反組譯中找到 V2.2 的位址分類函式：RAM 前 512 bytes 不在合法範圍內，Read／Write／Go 一律 NACK。附 dump、反組譯與 GDB 腳本（`static/code/stm32f103-rom-bootloader/`），ROM 本身不放進 repo |
-| [自己寫 STM32F103 的 startup 和 SysTick 中斷：用 GDB 看 CPU 從向量表走到 main、再被中斷打斷](../Embedded/stm32f103-startup-systick.md) | 承 ROM bootloader 那篇，改成自己寫一遍：不用 HAL／CMSIS／libc，手寫向量表、`Reset_Handler`、linker script（`.data` 的 `> RAM AT > FLASH`、`_sidata`），放在 dapboot 後的 `0x0800_2000`。GDB 停在 startup 各階段：進 `Reset_Handler` 時全域變數是上一支程式的殘值（`add-symbol-file` 載入 dapboot 符號查出是它的 `usb_strings`，再用硬體 watchpoint 抓到寫入者是 dapboot 自己的 `.data` 複製迴圈；附記憶體配置與開機交棒的 mermaid 圖），複製 `.data` 後 `speed = 200000`，清 `.bss` 後 `blink_count = 0`；ELF 11156 bytes 只有 236 bytes 進晶片，其餘是給 GDB 的符號與除錯資訊；程式在跑時用 `set var` 或直接寫 `0x2000_0000` 改變數，LED 當場變速。第二課用 SysTick 中斷閃燈：向量表擴到 16 格（第 15 格 `0x3C`），停在 handler 第一條指令看硬體 push 的 8 個字、`IPSR = 15`、`LR = 0xFFFFFFF9`（EXC_RETURN）、約 13 cycle 的中斷延遲，並從 `_estack` 倒推 SP 下降 36 bytes（8 個字 + xPSR bit9 的 4 bytes 對齊；`CCR.STKALIGN` 在 r1p1 預設關，是 dapboot 打開的）。實測發現 dapboot 把時脈留在 HSE×9 = 72MHz（`RCC_CFGR 0x001DC40A`），照 8MHz 算會快 9 倍；三個 VTOR 版本對照：不寫也能跑（dapboot 已設 `0x2000`），寫成 `0x0800_0000` 則中斷落入 dapboot 的空 handler（`bx lr`），不當機但 LED 不閃（在空 handler 設 `hbreak` 證明中斷有進來；附三種 VTOR 的 mermaid 圖）。附 GDB 的坑：OpenOCD 只收一個連線、`detach` 不會 resume、`monitor halt` 後要 flush register cache |
+| [自己寫 STM32F103 的 startup 和 SysTick 中斷：用 GDB 看 CPU 從向量表走到 main、再被中斷打斷](../Embedded/stm32f103-startup-systick.md) | 承 ROM bootloader 那篇，改成自己寫一遍：不用 HAL／CMSIS／libc，手寫向量表、`Reset_Handler`、linker script（`.data` 的 `> RAM AT > FLASH`、`_sidata`），放在 dapboot 後的 `0x0800_2000`。GDB 停在 startup 各階段：進 `Reset_Handler` 時全域變數是上一支程式的殘值（`add-symbol-file` 載入 dapboot 符號查出是它的 `usb_strings`，再用硬體 watchpoint 抓到寫入者是 dapboot 自己的 `.data` 複製迴圈；附記憶體配置與開機交棒的 mermaid 圖），複製 `.data` 後 `speed = 200000`，清 `.bss` 後 `blink_count = 0`；ELF 11156 bytes 只有 236 bytes 進晶片，其餘是給 GDB 的符號與除錯資訊；程式在跑時用 `set var` 或直接寫 `0x2000_0000` 改變數，LED 當場變速。第二課用 SysTick 中斷閃燈：向量表擴到 16 格（第 15 格 `0x3C`），停在 handler 第一條指令看硬體 push 的 8 個字、`IPSR = 15`、`LR = 0xFFFFFFF9`（EXC_RETURN）、約 13 cycle 的中斷延遲，並從 `_estack` 倒推 SP 下降 36 bytes（8 個字 + xPSR bit9 的 4 bytes 對齊；`CCR.STKALIGN` 在 r1p1 預設關，是 dapboot 打開的）。實測發現 dapboot 把時脈留在 HSE×9 = 72MHz（`RCC_CFGR 0x001DC40A`），照 8MHz 算會快 9 倍；三個 VTOR 版本對照：不寫也能跑（dapboot 已設 `0x2000`），寫成 `0x0800_0000` 則中斷落入 dapboot 的空 handler（`bx lr`），不當機但 LED 不閃（在空 handler 設 `hbreak` 證明中斷有進來；附三種 VTOR 的 mermaid 圖）。文末附 10 題自我檢查（可展開看答案，含閉卷重做時答錯的 SP 總下降量與「不設 VTOR 何時會壞」）。附 GDB 的坑：OpenOCD 只收一個連線、`detach` 不會 resume、`monitor halt` 後要 flush register cache |
 
 ---
 
@@ -22557,6 +22557,90 @@ flowchart LR
 ```
 
 這就是 [dapboot 那篇](./dapboot-bluepill.md)提到「app 的 VTOR 寫死成 `0x0800_0000` 會跳回 bootloader 的向量表」的實際樣子。不會 HardFault、不會重開，只是「沒反應」，是最難 debug 的那一類錯誤。查這種問題的第一步：讀 `VTOR`，再看 `VTOR + 4 × 例外編號` 那格指到哪。
+
+---
+
+## 自我檢查：10 題
+
+兩課做完後，我隔天開一個空資料夾，不看這篇從頭重做，再回答下面 10 題。先自己答，再展開看答案。
+
+<details>
+<summary>1. 向量表第 1 格為什麼是 <code>Reset_Handler</code> 位址 + 1？</summary>
+
+Cortex-M 只跑 Thumb 指令。跳轉位址的 bit0 不是位址的一部分（指令 2 bytes 對齊，bit0 本來就是 0），而是拿來設定 xPSR 的 T bit。bit0 = 0 會讓 T = 0，CPU 連第一條指令都不執行，直接 UsageFault（INVSTATE）。這個 +1 是 linker 加的：符號表記得 `Reset_Handler` 是 Thumb 函式，取位址時自動 +1。
+
+</details>
+
+<details>
+<summary>2. <code>.data</code> 的初值存在哪？linker script 哪一句讓它「存在 A、跑在 B」？</summary>
+
+`> RAM AT > FLASH`：VMA 在 RAM，LMA 在 flash，緊接在 `.text` 後面。linker 只安排位址，**真正搬資料的是 `Reset_Handler` 的複製迴圈**，從 `_sidata = LOADADDR(.data)` 搬到 `_sdata`～`_edata`。`.bss` 全是 0，不需要在 flash 存東西。
+
+</details>
+
+<details>
+<summary>3. 進 <code>Reset_Handler</code> 時全域變數為什麼不是初值？殘值是誰留的？</summary>
+
+reset 不會清 SRAM（沒斷電就保留內容），冷開機時則是隨機值，兩種都不是 0。C 對全域變數的保證要等 startup 做完才成立。這塊板子上，殘值是 dapboot 自己的 `.data`（`usb_strings`，也放在 `0x2000_0000`），由它的 startup 寫進去，見步驟 5 的 E 段。
+
+</details>
+
+<details>
+<summary>4. SysTick 是幾號例外？向量表 offset 多少？</summary>
+
+15 號，offset `15 × 4 = 0x3C`。0～15 號是每顆 Cortex-M 都一樣的系統例外，16 號起才是廠商的周邊中斷（IRQ0 起）。SysTick 不用設 NVIC，`TICKINT = 1` 就會進來；周邊中斷還要開 NVIC 的 `ISER`。
+
+</details>
+
+<details>
+<summary>5. 停在 <code>hbreak *SysTick_Handler</code> 時 <code>lr</code> 是多少？代表什麼？</summary>
+
+`0xFFFF_FFF9`，EXC_RETURN，意思是「返回 Thread mode、用 MSP」。真正的返回位址已經被硬體 push 到 stack 上了。handler 結尾的普通 `bx lr` 碰到 `0xFFFF_FFxx` 就變成例外返回，所以 handler 可以是普通 C 函式。`0xFFFF_FFF1` 是巢狀中斷，`0xFFFF_FFFD` 是用 PSP（RTOS）。
+
+</details>
+
+<details>
+<summary>6. 從 <code>_estack</code> 到進 handler，SP 掉了多少 bytes？每一段是什麼？</summary>
+
+**56 bytes**：prologue 20（`Reset_Handler` 的 `push {r7, lr}` + `sub sp, #8`、`main` 的 `push {r7}`）＋對齊 4＋exception frame 32。見步驟 8 的 B 段。
+
+我第一次只答了 36（中斷本身那段），漏了 prologue。這 20 bytes 不能跳過：**對齊的 4 bytes 要不要補，取決於被打斷那一刻的 SP**，換個最佳化等級，prologue 一變，這 4 bytes 可能就消失了。
+
+</details>
+
+<details>
+<summary>7. <code>LOAD</code> 填多少？為什麼不是照 8MHz 算？讀哪個暫存器能證明？</summary>
+
+`72000 − 1`。SysTick 從 `LOAD` 數到 0 共 `LOAD + 1` 個 cycle，所以要 −1。`CLKSOURCE = 1` 吃的是 HCLK，設 0 則是 HCLK/8，那時要填 `9000 − 1`。dapboot 為了 USB 的 48MHz（72 ÷ 1.5）把系統切到 72MHz，跳到 app 時沒改回來。讀 `RCC_CFGR = 0x001D_C40A` 可以證明：SWS = PLL、PLLSRC = HSE、PLLMUL = ×9。
+
+</details>
+
+<details>
+<summary>8. 不設 VTOR 為什麼還能跑？什麼情況會壞？</summary>
+
+能跑：dapboot 已經把 VTOR 設成 `0x2000`，而 BOOT0 = 0 時 flash 映射到位址 0，`0x2000` 剛好就是 `0x0800_2000`。
+
+會壞：換一支不設 VTOR 的 bootloader（VTOR 停在 0）、app 搬到別的位址（dapboot 還是寫 `0x2000`）、向量表放在 RAM。**能跑只是因為前一支程式剛好做對了。**
+
+我第一次只答了前半。和第 3、7 題是同一件事：app 繼承了 bootloader 留下的狀態，需要的東西就要自己設一遍。
+
+</details>
+
+<details>
+<summary>9. VTOR 設成 <code>0x0800_0000</code>：為什麼不當機，但 LED 不閃？怎麼證明中斷有發生？</summary>
+
+CPU 查的是 dapboot 向量表的第 15 格，指到 `null_handler`，裡面只有一條 `bx lr`。這時 `lr` 是 EXC_RETURN，所以這是一次合法的例外返回，不會 fault，只是從來沒進到我們的 handler。證明方法：在 `0x0800_0694` 設 `hbreak` 會停下來，但 `tick_ms` 一直是 0。見步驟 10。
+
+</details>
+
+<details>
+<summary>10. 挑戰：stack 上 xPSR 的 bit9 為什麼是 1？是誰打開的？</summary>
+
+AAPCS 要求進入函式時 SP 對齊 8 bytes，但中斷可能在任何一條指令打進來，所以由硬體補。打開 `CCR.STKALIGN` 時，SP 沒對齊就先墊 4 bytes，並把 bit9 設 1，返回時據此拿掉。Cortex-M3 r1p1 預設關，這裡是 dapboot 的 startup 打開的（見步驟 8 的 B 段反組譯）。
+
+</details>
+
+回頭看答錯的兩題（6、8），毛病是同一個：**只看眼前那一段**。算 SP 只算中斷那一段，沒往前追到 `_estack`；解釋 VTOR 只解釋了「現在為什麼能跑」，沒想「條件換了會怎樣」。
 
 ---
 
