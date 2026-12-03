@@ -13,7 +13,7 @@ sidebar_position: 14
 
 目前是 U-Boot **VIRTIO RTC maintainer**（`MAINTAINERS` 的 `M:`，已收進 `next`）。
 
-> 資料以 **2026-11-21** 查詢結果為準。
+> 資料以 **2026-12-04** 查詢結果為準。
 
 **圖例**：✅ 已合入 ｜ 🔄 review 中 ｜ ⏸ 暫停（等前置條件或併入別的討論） ｜ ⛔ 已關閉（未合入）
 
@@ -28,14 +28,14 @@ sidebar_position: 14
 | AOSP Gerrit | `platform/hardware/libhardware` | — | 5 |
 | AOSP Gerrit | `platform/bootable/libbootloader`（GBL） | 3 | — |
 | OpenBMC Gerrit | `openbmc/libpldm` | — | ⏸ 4 |
-| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 2 |
+| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 3 |
 | GitHub | u-root、vmtest、llama.cpp、sse2neon | 14 | 1 |
 | GitHub | ARM-software、DMTF、OpenPRoT、CHIPS Alliance（Caliptra） | 5 | 4 |
 | GitHub | triton-cpu、spine-triton、UCAgent | 5 | 1 |
 | GitHub | 其他（cert-tools、os-in-1000-lines） | 3 | — |
-| Mailing list | Linux（SpacemiT K1 reset／DT、cpsw/cpts、dma-buf） | 2（已進 maintainer tree） | 3 |
+| Mailing list | Linux（SpacemiT K1 reset／DT、cpsw/cpts、dma-buf） | 2（1 筆已進 mainline、1 筆在 linux-next） | 3 |
 | Mailing list | QEMU（SDHCI） | — | 1 |
-| Mailing list | U-Boot（virtio RTC、QEMU RISC-V、TPM、SpacemiT K1） | 10 ＋ 7（6 筆在 `next`、1 筆在 USB tree） | —（另 ⏸ 1） |
+| Mailing list | U-Boot（virtio RTC、QEMU RISC-V、TPM、SpacemiT K1） | 11 ＋ 6（在 `next`） | —（另 ⏸ 1） |
 
 主題大致分四塊：**Android kernel、HAL 與 bootloader 的文件／健壯性修補**、**RISC-V 與 SIMD 相關的
 效能與模擬器工作**、**韌體協定（PLDM、SPDM）的邊界檢查**、**Triton CPU backend**，以及在實機上做的
@@ -53,7 +53,7 @@ sidebar_position: 14
 | 資料中心 / 伺服器 | 15 | 3（另 ⏸ 4） |
 | RISC-V | 21 | 6（另 ⏸ 1） |
 | Compiler / 工具鏈 / 執行環境 | 19 | 4 |
-| LLM / AI | 16 | 2 |
+| LLM / AI | 16 | 3 |
 | Android | 9 | 17 |
 | 韌體 / 開機 | 27 | 15（另 ⏸ 5） |
 
@@ -84,12 +84,12 @@ sidebar_position: 14
 | [os-in-1000-lines #101](https://github.com/nuta/operating-system-in-1000-lines/pull/101)、[#131](https://github.com/nuta/operating-system-in-1000-lines/pull/131) | ✅ | 這本教材的目標平台就是 RISC-V（`qemu-system-riscv32`）；[繁體中文版](https://1000os.seiya.me/tw/)在上游 README 掛名 |
 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | SpacemiT 的 Triton backend：X60 的 `xsmtvdot` 擴充名稱寫錯，在 K1 上實測才發現 |
 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | 🔄 | 讓 SpacemiT K1 的 SPL 需要的節點直接寫在 Linux 的 device tree 裡，U-Boot 不必再自己補 |
-| [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/) | ✅（maintainer tree） | K1 reset driver 的表把 PWM0–8 全指到 PWM9 的暫存器；已收進 reset 維護者的 `reset/fixes` |
+| [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/) | ✅（mainline） | K1 reset driver 的表把 PWM0–8 全指到 PWM9 的暫存器；經 reset 維護者的 `reset/fixes` 進了 Linux 7.4-rc5 |
 | U-Boot：[Milk-V Jupiter](https://patchwork.ozlabs.org/project/uboot/patch/20261012151530.1564771-1-alan.tseng.cs@gmail.com/) | ⏸ | 把 Jupiter 板子加進 mainline U-Boot，等上面的 Linux DT 先進 |
 | [U-Boot：QEMU RISC-V 用 fw_cfg 開 `-kernel`](https://patchwork.ozlabs.org/project/uboot/patch/20261014144724.1763675-2-alan.tseng.cs@gmail.com/) ×4 | ✅ | 讓 `qemu-riscv64` 的 U-Boot 預設開 QFW、改用 standard boot，`-kernel` 給的 kernel 不用再手動載 |
 | [U-Boot：K1 的 SPI NOR](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/)、[EEPROM index](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-3-alan.tseng.cs@gmail.com/)、[單 rank 板子的 DRAM 容量](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | ✅ | 在 Milk-V Jupiter 上開 mainline SPL 時找到：GigaDevice SPI NOR 認不到、讀 EEPROM 的 index 沒初始化、4 GiB 的板子被報成 8 GiB |
 | [U-Boot：K1 板子的 MAINTAINERS 加上 reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12) | ✅ | 在 `board/spacemit/k1/MAINTAINERS` 掛上 `R:`，之後 K1 的 U-Boot patch 會 Cc 過來 review 並在 Jupiter 上實測 |
-| [U-Boot：VL817 USB hub](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/) ×2 | ✅（defconfig 在 main，driver 在 USB tree） | Jupiter 和 BPI-F3 的 USB 口都在 VL817 後面，hub 要先上電、解 reset 才找得到裝置 |
+| [U-Boot：VL817 USB hub](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/) ×2 | ✅ | Jupiter 和 BPI-F3 的 USB 口都在 VL817 後面，hub 要先上電、解 reset 才找得到裝置 |
 
 ### Compiler / 工具鏈 / 執行環境
 
@@ -113,6 +113,7 @@ sidebar_position: 14
 | [frama-c-mcp](https://github.com/sysprog21/frama-c-mcp) ×3 | ✅ | MCP server，把形式驗證工具接給 AI agent 用 |
 | [codetrial](https://github.com/sysprog21/codetrial) ×6 | ✅ | Gemini 驅動的即時技術面試模擬器；含在瀏覽器讀 JD／履歷 PDF（#98）、讓模型扮演候選人來檢查面試規則（#107） |
 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110) | 🔄 | 讓報告與行為檢查改由本機模型產生（併入了原本的 #99） |
+| [codetrial #884](https://github.com/sysprog21/codetrial/pull/884) | 🔄 | 在面試報告裡挑出關鍵時刻並給出具體的教練建議 |
 | [triton-cpu](https://github.com/triton-lang/triton-cpu) #324、#329、#330 | ✅ | Triton 是寫 GPU／AI kernel 的語言與編譯器，PyTorch `torch.compile` 的 kernel 就是用它產生 |
 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | 同一套 Triton，跑在 SpacemiT 的 AI CPU 上 |
 | [XS-MLVP/UCAgent](https://github.com/XS-MLVP/UCAgent) #140、#141 | ✅ | 用 LLM agent 做晶片單元驗證（香山／UnityChip）；補上 PR 測試的 CI，並讓 skill script 用 agent 自己的 Python 跑 |
@@ -147,7 +148,7 @@ sidebar_position: 14
 | [U-Boot：QEMU RISC-V standard boot](https://patchwork.ozlabs.org/project/uboot/patch/20261014144724.1763675-2-alan.tseng.cs@gmail.com/) ×4 | ✅ | 開機流程從 distro boot 換成 standard boot，並支援 fw_cfg 傳入的 kernel |
 | [U-Boot：K1 的 SPI NOR、EEPROM index](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/) ×2、[DRAM 容量](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | ✅ | SPL 讀不到開機用的 SPI NOR、DDR 設定讀錯 EEPROM、DRAM 容量算成兩倍，都是 SPL 階段的問題 |
 | [U-Boot：K1 板子的 reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12) | ✅ | 之後 K1 板子的開機相關 patch 會經過這裡 review |
-| [U-Boot：VL817 USB hub](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/) ×2 | ✅（defconfig 在 main，driver 在 USB tree） | 讓 U-Boot 能從 USB 開機 |
+| [U-Boot：VL817 USB hub](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/) ×2 | ✅ | 讓 U-Boot 能從 USB 開機 |
 | [Linux：cpts 在 kexec 後殘留的事件](https://patchwork.kernel.org/project/netdevbpf/patch/20261026072314.663980-1-alan.tseng.cs@gmail.com/) | 🔄 | arm kexec 進新 kernel 後，cpsw 的 misc IRQ 比 CPTS 的 event pool 先就緒；維護者希望改成完整 reset CPTS |
 | U-Boot：Milk-V Jupiter | ⏸ | 見下方 [Mailing list](#mailing-list) |
 
@@ -171,11 +172,11 @@ sidebar_position: 14
 |---|---|---|---|
 | 1 | [llama.cpp #27961](https://github.com/ggml-org/llama.cpp/pull/27961)、[#28479](https://github.com/ggml-org/llama.cpp/pull/28479) — SpacemiT IME kernel sources 與 Q8_0 IME1 矩陣 kernel | 133k ★ | 觸及範圍最大，而且兩步都進了：#27961 讓 RISC-V 加速路徑編得進去，**#28479 是 kernel 本身** |
 | 2 | [u-root #3733](https://github.com/u-root/u-root/pull/3733)、[#3814](https://github.com/u-root/u-root/pull/3814) — `pkg/boot` 的 riscv64 與 32-bit arm kexec | 3.1k ★ | 新功能，而且落在開機鏈核心：u-root 是 LinuxBoot／firmware 場景的 userland。arm 那筆第一次送（#3736）因為沒有實機驗證而撤回，在 BeagleBone Black 上實際 kexec 到 login 後才重送 |
-| 3 | U-Boot：[QEMU RISC-V standard boot](https://patchwork.ozlabs.org/project/uboot/patch/20261014144724.1763675-2-alan.tseng.cs@gmail.com/) ×4、[`tpm2_get_random()`](https://patchwork.ozlabs.org/project/uboot/patch/20261014190605.2229511-1-alan.tseng.cs@gmail.com/)、[K1 SPI NOR／EEPROM index](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/) ×2、[單 rank DRAM 容量](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | U-Boot mainline | **mainline bootloader 的 8 個 commit**：QEMU RISC-V 那組改的是所有人跑 `qemu-riscv64` U-Boot 的預設開機流程；TPM 那筆是讀錯長度的正確性 bug；K1 那三筆都是在實機上開 mainline SPL 才抓到的。之後又有兩筆隨 SpacemiT 的 pull request 進 main：K1 板子的 MAINTAINERS [加上我當 reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12)、VL817 的 defconfig。[virtio RTC](https://patchwork.ozlabs.org/project/uboot/patch/20261108233410.1556875-1-alan.tseng.cs@gmail.com/) ×6 是新 driver，已收進 `next`，下一個 release 進 main，**我也因此成為 VIRTIO RTC 的 maintainer**；VL817 的 driver 在 USB 維護者的 tree |
+| 3 | U-Boot：[QEMU RISC-V standard boot](https://patchwork.ozlabs.org/project/uboot/patch/20261014144724.1763675-2-alan.tseng.cs@gmail.com/) ×4、[`tpm2_get_random()`](https://patchwork.ozlabs.org/project/uboot/patch/20261014190605.2229511-1-alan.tseng.cs@gmail.com/)、[K1 SPI NOR／EEPROM index](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/) ×2、[單 rank DRAM 容量](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | U-Boot mainline | **mainline bootloader 的 8 個 commit**：QEMU RISC-V 那組改的是所有人跑 `qemu-riscv64` U-Boot 的預設開機流程；TPM 那筆是讀錯長度的正確性 bug；K1 那三筆都是在實機上開 mainline SPL 才抓到的。之後又有兩筆隨 SpacemiT 的 pull request 進 main：K1 板子的 MAINTAINERS [加上我當 reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12)、VL817 的 defconfig；11-28 USB 維護者又把 VL817 的 driver 收進 main，合計 11 筆。[virtio RTC](https://patchwork.ozlabs.org/project/uboot/patch/20261108233410.1556875-1-alan.tseng.cs@gmail.com/) ×6 是新 driver，已收進 `next`，下一個 release 進 main，**我也因此成為 VIRTIO RTC 的 maintainer** |
 | 4 | [libspdm #3816](https://github.com/DMTF/libspdm/pull/3816)、[#4087](https://github.com/DMTF/libspdm/pull/4087) — key update rollback 與它的測試 | 191 ★ | star 數不高但身分特殊：**DMTF 的 SPDM 參考實作**。修的是 KEY_UPDATE 失敗時金鑰只換了一半、無法回復的正確性問題；#4087 是 review 時答應補的 callback 順序測試 |
 | 5 | [triton-cpu #329](https://github.com/triton-lang/triton-cpu/pull/329)、[#330](https://github.com/triton-lang/triton-cpu/pull/330)、[#324](https://github.com/triton-lang/triton-cpu/pull/324) — histogram 的 mask、沒有 avx512bf16 時 bf16 的 RNE、多開 43 個測試 | 214 ★（上游 triton 20k ★） | 兩個都是**算錯數字**的正確性 bug，而且 CI（GNR、Arm）抓不到，只有在沒有 AVX-512 的 x86 上才會出現；triton-cpu 直接 merge 進上游，作者身分保留 |
 | 6 | [sse2neon #774](https://github.com/DLTcollab/sse2neon/pull/774)、[#773](https://github.com/DLTcollab/sse2neon/pull/773) — 拿掉 `<fenv.h>` 依賴、SVE2 fast path | 1.5k ★ | #774 影響**所有 includer**——header 汙染是會傳染給下游的那種 bug；#773 是 opt-in 的效能路徑 |
-| 7 | [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/)、[dma-buf kernel-doc](https://patchwork.kernel.org/project/dri-devel/patch/20260902135923.3599022-1-alan.tseng.cs@gmail.com/) | Linux（`reset/fixes`、`drm-misc`） | 第一批進 Linux 維護者 tree 的 patch：reset 那筆是 driver 表裡 PWM0–8 全部指到 PWM9 的暫存器，reset 任何一個都動到錯的那個；dma-buf 那筆是文件修補，已在 linux-next。兩筆都還在等進 mainline |
+| 7 | [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/)、[dma-buf kernel-doc](https://patchwork.kernel.org/project/dri-devel/patch/20260902135923.3599022-1-alan.tseng.cs@gmail.com/) | Linux mainline、`drm-misc` | 第一批進 Linux 的 patch：reset 那筆是 driver 表裡 PWM0–8 全部指到 PWM9 的暫存器，reset 任何一個都動到錯的那個；reset 那筆已進 **Linux 7.4-rc5，是第一筆進 mainline 的 kernel patch**；dma-buf 那筆是文件修補，已在 linux-next，等下一個 merge window |
 | 8 | [u-root #3750](https://github.com/u-root/u-root/pull/3750)、[#3735](https://github.com/u-root/u-root/pull/3735)、[#3774](https://github.com/u-root/u-root/pull/3774)、[#3805](https://github.com/u-root/u-root/pull/3805)、[#3813](https://github.com/u-root/u-root/pull/3813)、[#3776](https://github.com/u-root/u-root/pull/3776)、[#3762](https://github.com/u-root/u-root/pull/3762)、[#3761](https://github.com/u-root/u-root/pull/3761) — reboot 指令、zimage 長度上限、kexec 失敗訊息、shell 離開後回到選單、FDT 的 1-cell memory map、universal payload 的錯誤回傳、riscv64 CI | 3.1k ★ | 同樣在開機路徑上，但多半是邊界修正與錯誤處理；#3762、#3761 是 CI，讓 riscv64 整合測試真的開機跑 kexec |
 | 9 | [elfuse](https://github.com/sysprog21/elfuse) ×7 — futex、pty hangup、`AT_EMPTY_PATH`、`CLONE_THREAD` 的 `SIGCHLD`… | 268 ★ | 專案規模小，但**技術深度最高**：syscall 語意層級的行為正確性，錯了不會有人幫你發現 |
 | 10 | [rv32emu](https://github.com/sysprog21/rv32emu) ×3 commit — RVV 整數擴充／暫存器搬移、浮點轉換、`rv_insn_t`／`opcode_fuse_t` 共用前綴 | 600 ★ | 維護者把 RVV 一次推到 1.0 相容（[#840](https://github.com/sysprog21/rv32emu/pull/840)），原本的 PR 改寫到新 decoder 上一起合入；功能型，但侷限在單一模擬器 |
@@ -194,7 +195,7 @@ sidebar_position: 14
 | # | 貢獻 | 專案規模 | 為什麼排在這裡 |
 |---|---|---|---|
 | 1 | AOSP `hardware/interfaces` ×12、`libhardware` ×5 | Android | 給預設／範例 HAL 補 service fuzzer 並修出生命週期問題。**廠商常以範例實作為起點**，所以修在這裡會往下游擴散 |
-| 2 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | Linux mainline | 進了就是 mainline kernel 的 DT，所有 K1 板子的 U-Boot SPL 都會沿用；也是 U-Boot 那邊 Jupiter patch 的前置條件 |
+| 2 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | Linux mainline | 進了就是 mainline kernel 的 DT，所有 K1 板子的 U-Boot SPL 都會沿用；也是 U-Boot 那邊 Jupiter patch 的前置條件。SpacemiT 維護者已在 v3 給了 Reviewed-by |
 | 3 | [Linux：cpts 在 kexec 後殘留的事件](https://patchwork.kernel.org/project/netdevbpf/patch/20261026072314.663980-1-alan.tseng.cs@gmail.com/) | Linux（netdev） | TI cpsw 是 AM335x 等 SoC 的網路驅動，kexec 之後會 NULL deref；維護者要求改成完整 reset CPTS，還要再送一版 |
 | 4 | [libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) — NEGOTIATE_ALGORITHMS 失敗時還原已協商的演算法 | 191 ★ | SPDM 參考實作的狀態一致性；#4122 是維護者在 #4088 review 時指出 Requester 端也有同樣問題後補的 |
 | 5 | [caliptra-mcu-sw #2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) — PLDM decoder 的長度邊界 | 42 ★（CHIPS Alliance） | Caliptra 是 OCP 的資料中心晶片信任根；和 pldm-lib 那幾筆是同一類問題，修在上游源頭 |
@@ -202,7 +203,7 @@ sidebar_position: 14
 | 7 | [QEMU：SDHCI 的 Auto CMD23](https://patchwork.kernel.org/project/qemu-devel/patch/20261018130600.1611094-1-alan.tseng.cs@gmail.com/) | QEMU mainline | 修的是 Linux 在模擬的 SDHCI v3 上寫 eMMC 會卡住；第一筆 QEMU patch，還沒有回應 |
 | 8 | [vmtest #132](https://github.com/hugelgupf/vmtest/pull/132) — riscv64 測試 kernel 升到 6.18 | 42 ★ | u-root 的 riscv64 kexec_file_load 測試要靠它才不必跳過；性質是 CI |
 | 9 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) — `xsmtvdot` 名稱與範例的 import | 15 ★ | 修的是 X60 矩陣擴充根本開不起來的問題，但專案剛開源、使用者少 |
-| 10 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110) | 62 ★ | 功能型但侷限在單一小專案 |
+| 10 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110)、[#884](https://github.com/sysprog21/codetrial/pull/884) | 62 ★ | 功能型但侷限在單一小專案 |
 
 另有 ⏸ 暫停的 [libpldm](https://gerrit.openbmc.org/q/project:openbmc/libpldm) ×4（CLA 還沒辦妥）與 U-Boot 的 Milk-V Jupiter（等 Linux DT）。
 
@@ -283,8 +284,8 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 
 | 專案 | Patch | 狀態 | 後續 |
 |---|---|---|---|
-| Linux（reset） | [reset: spacemit: Fix the RCPU2 PWM reset registers](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/) v2 | ✅ | reset 維護者收進 `reset/fixes`，已在 linux-next，等進 mainline。11-17 有人送出 RCPU2 PWM 節點與 BPI-F3 風扇的 series，是第一個會用到這組 reset 的 DT |
-| Linux（riscv / devicetree） | [riscv: dts: spacemit: k1: mark boot-critical SoC nodes bootph-pre-ram](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/)、[mark K1 board boot devices bootph-pre-ram](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-3-alan.tseng.cs@gmail.com/) v3 | 🔄 | U-Boot reviewer 希望 SPL 用的 `bootph-pre-ram` 先進 Linux 的 DT，再讓 U-Boot 沿用。v4 照 review 拆成兩筆：BootROM 讀開機媒體要的節點、SPL 設定 DRAM 要的節點，以 7.4-rc2 為基底準備中 |
+| Linux（reset） | [reset: spacemit: Fix the RCPU2 PWM reset registers](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/) v2 | ✅ | reset 維護者收進 `reset/fixes`，隨 fixes 的 pull request 進了 Linux 7.4-rc5。11-17 有人送出 RCPU2 PWM 節點與 BPI-F3 風扇的 series，是第一個會用到這組 reset 的 DT |
+| Linux（riscv / devicetree） | [riscv: dts: spacemit: k1: mark boot-critical SoC nodes bootph-pre-ram](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/)、[mark K1 board boot devices bootph-pre-ram](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-3-alan.tseng.cs@gmail.com/) v3 | 🔄 | U-Boot reviewer 希望 SPL 用的 `bootph-pre-ram` 先進 Linux 的 DT，再讓 U-Boot 沿用。v4 照 review 拆成兩筆：BootROM 讀開機媒體要的節點、SPL 設定 DRAM 要的節點，以 7.4-rc2 為基底準備中。11-24 SpacemiT 維護者在 v3 給了 Reviewed-by，U-Boot reviewer 則希望 v4 的拆法照樣送出 |
 | Linux（netdev） | [net: ethernet: ti: cpts: drop stale events before the misc IRQ can fire](https://patchwork.kernel.org/project/netdevbpf/patch/20261026072314.663980-1-alan.tseng.cs@gmail.com/) | 🔄 | 在 BeagleBone Black 上驗 arm kexec 時找到；維護者要求改成完整 reset CPTS，patchwork 標 Changes Requested |
 | Linux（dma-buf） | [dma-buf: fix stale return value documentation for dma_buf_set_name()](https://patchwork.kernel.org/project/dri-devel/patch/20260902135923.3599022-1-alan.tseng.cs@gmail.com/) | ✅ | 與 AOSP 已合入的那筆修的是同一段 kernel-doc；dma-buf 維護者 review 後收進 drm-misc，已在 linux-next，等進 mainline |
 | QEMU（SD） | [hw/sd: sdhci: Add Auto CMD23](https://patchwork.kernel.org/project/qemu-devel/patch/20261018130600.1611094-1-alan.tseng.cs@gmail.com/) | 🔄 | Transfer Mode 的 mask 濾掉了 Auto CMD23；還沒有回應 |
@@ -293,7 +294,7 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 | U-Boot（TPM） | [tpm: v2: Fix the size of the random data in tpm2_get_random()](https://patchwork.ozlabs.org/project/uboot/patch/20261014190605.2229511-1-alan.tseng.cs@gmail.com/) | ✅ | 回應裡的長度欄位是 u16，舊程式當成 u32 讀；第一筆進 U-Boot 的 commit |
 | U-Boot（SpacemiT K1） | [configs: k1: enable GigaDevice SPI NOR flash support](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/)、[initialise the EEPROM index in read_ddr_info()](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-3-alan.tseng.cs@gmail.com/)、[drop the CS1 DRAM map on single-rank boards](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | ✅ | 都是在 Milk-V Jupiter 上開 mainline SPL 時找到的 |
 | U-Boot（SpacemiT K1） | [MAINTAINERS: spacemit: k1: add Hung-Chun Tseng as reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12) v2 | ✅ | SpacemiT 維護者收進 custodian tree，11-18 隨 pull request 進 main；v2 照 review 把 commit message 改成祈使句 |
-| U-Boot（SpacemiT K1） | [usb: onboard-hub: Add support for VIA Labs VL817](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/)、[configs: spacemit_k1: Enable onboard USB hub support](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-3-alan.tseng.cs@gmail.com/) v2 | ✅ | v2 帶上 BPI-F3 的 Tested-by。兩筆分開收：defconfig 由 SpacemiT 維護者收，11-18 進 main；driver 由 USB 維護者收進 USB tree，等它下一次 pull request 進 main |
+| U-Boot（SpacemiT K1） | [usb: onboard-hub: Add support for VIA Labs VL817](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-2-alan.tseng.cs@gmail.com/)、[configs: spacemit_k1: Enable onboard USB hub support](https://patchwork.ozlabs.org/project/uboot/patch/20261113031613.435429-3-alan.tseng.cs@gmail.com/) v2 | ✅ | v2 帶上 BPI-F3 的 Tested-by。兩筆分開收：defconfig 由 SpacemiT 維護者收，11-18 進 main；driver 由 USB 維護者收，11-28 進 main |
 | U-Boot（SpacemiT K1） | [spacemit: k1: add Milk-V Jupiter](https://patchwork.ozlabs.org/project/uboot/patch/20261012151530.1564771-1-alan.tseng.cs@gmail.com/) | ⏸ | 等上面的 Linux DT 進了再送 v2。實機上 mainline SPL＋U-Boot 已經能從 SD 開到提示字元；過程中找到的 SPI NOR、DRAM 容量問題已經另外修好進 main |
 | U-Boot（SpacemiT K1） | [RFC: mmc: k1: do not require max-frequency in the device tree](https://patchwork.ozlabs.org/project/uboot/patch/20261013084448.433298-2-alan.tseng.cs@gmail.com/) ×2 | ⛔ | 已撤回：同一件事改用 DT 的 `assigned-clock-*` 處理，併入既有的 MMC 討論；在那串回報了 Jupiter 上 SD 訊號電壓設成 1.8 V 導致多區塊讀取失敗的問題 |
 
@@ -360,6 +361,7 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 | [sysprog21/elfuse](https://github.com/sysprog21/elfuse) | [#365](https://github.com/sysprog21/elfuse/pull/365) | Give each restated rule one owner |
 | [hugelgupf/vmtest](https://github.com/hugelgupf/vmtest) | [#132](https://github.com/hugelgupf/vmtest/pull/132) | `kernel-riscv64`: bump to Linux 6.18.54 |
 | [sysprog21/codetrial](https://github.com/sysprog21/codetrial) | [#110](https://github.com/sysprog21/codetrial/pull/110) | Run reports and the behaviour check on a local model |
+| | [#884](https://github.com/sysprog21/codetrial/pull/884) | Coach the key moments of an interview in a report |
 | [spacemit-com/spine-triton](https://github.com/spacemit-com/spine-triton) | [#38](https://github.com/spacemit-com/spine-triton/pull/38) | Fix `xsmtvdot` feature name and stale imports in examples |
 
 ### ⛔ 已關閉（未合入）
