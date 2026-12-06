@@ -148,28 +148,72 @@ RAM ORIGIN = 0x20000000          RAM ORIGIN = 0x20001000
 - 程式碼每次開機都要用，不能斷電就不見，所以放 flash。MCU 的 CPU 可以直接從 flash 讀指令執行。
 - 變數執行時要一直改，所以放 RAM。
 
-## 預告：`int a = 5` 的 5 存在哪裡？
+## VMA 和 LMA：書架與流理台
 
-這引出一個問題：`a` 住在 RAM，但 RAM 斷電就清空了，那**初始值 5 要存在哪裡**？
+這引出一個問題：`a` 住在 RAM，但 RAM 斷電就清空了，那**初始值 5 要存在哪裡**？要回答這個問題，得先認識每個 section 都有的兩個位址。這一段慢慢走。
 
-答案是 flash。這就是 script 裡 `.data` 那行多了 `AT > FLASH` 的原因：
+### 第 1 小步：每個 section 都有兩個位址
 
-```ld
-.data : { *(.data*) } > RAM AT > FLASH
-```
-
-`objdump -h` 可以看到 `.data` 有兩個不一樣的位址：
+`objdump -h` 的每一行都有兩欄位址：
 
 ```text
 $ objdump -h demo.elf
 Idx Name   Size      VMA               LMA
   0 .text  00000030  0000000008000000  0000000008000000
-  1 .data  00000004  0000000020000000  0000000008000030   ← VMA ≠ LMA
+  1 .data  00000004  0000000020000000  0000000008000030
   2 .bss   00000004  0000000020000004  0000000008000034
 ```
 
-- **VMA**（`0x20000000`）：執行時 `a` 在 RAM 的位址。
-- **LMA**（`0x08000030`）：初始值存在 flash 的位址。
+| 欄位 | 全名 | 白話 |
+|---|---|---|
+| **LMA** | Load Memory Address | **存放**在哪裡（燒錄時放進去的地方） |
+| **VMA** | Virtual Memory Address | **執行**時在哪裡（程式跑起來時去找它的地方） |
+
+用一本**食譜**來比喻：
+
+- **LMA** 是食譜收在**書架**的哪一格，也就是平常放著的地方。
+- **VMA** 是做菜時食譜攤在**流理台**的哪裡，也就是真正使用的地方。
+
+### 第 2 小步：`.text` 的兩個位址一樣
+
+```text
+.text   VMA 08000000   LMA 08000000
+```
+
+兩個數字相同，代表程式碼**存放在哪裡，就在哪裡執行**：放在 flash，也直接在 flash 執行，不用搬家。就像站在書架前直接看食譜。
+
+### 第 3 小步：`.data` 的兩個位址不一樣
+
+```text
+.data   VMA 20000000   LMA 08000030
+```
+
+對照 `MEMORY`：FLASH 從 `0x08000000` 開始，RAM 從 `0x20000000` 開始。所以：
+
+- **LMA `0x08000030` 在 flash**：初始值 5 存在這裡。
+- **VMA `0x20000000` 在 RAM**：執行時 `a` 在這裡。
+
+### 第 4 小步：為什麼 `.data` 要分兩個地方？
+
+把前面學過的兩件事放在一起：
+
+| 需求 | 只有哪裡做得到 |
+|---|---|
+| 5 這個初始值，斷電後要還在 | **flash**（書） |
+| `a++` 時要能修改 | **RAM**（白板） |
+
+一個地方滿足不了兩個需求，所以平常**存放**在 flash（LMA），執行時**使用**的是 RAM（VMA）。用食譜比喻：食譜收在書架上，做菜時要在上面寫筆記，所以先**影印一份**放到流理台，之後都改影印本。
+
+script 裡 `.data` 那行多出來的 `AT > FLASH`，就是在交代這件事：
+
+```ld
+.data : { *(.data*) } > RAM AT > FLASH
+/*                      ↑ VMA    ↑ LMA  */
+```
+
+### 第 5 小步：開機時要做什麼？
+
+RAM 剛通電時裡面是亂碼，所以開機時要先**把 5 從 flash 複製到 RAM**，`a` 才會是 5：
 
 ```text
 FLASH（斷電還在）              RAM（執行時用）
@@ -181,7 +225,14 @@ FLASH（斷電還在）              RAM（執行時用）
 
 `objdump -s -j .data demo.elf` 會印出 `05000000`，就是 little-endian 的 5。
 
-開機時負責「把 5 從 flash 複製到 RAM」的是 startup 程式碼，要做到這件事，script 還得留下 `_sdata`、`_sidata` 這類標籤給 C 程式讀。這是下一篇的內容。實際的 startup 寫法可以先看[手寫 STM32 startup](./stm32f103-startup-systick.md)。
+做這件事的是 **startup 程式碼**，它在 `main()` 之前執行，只做兩件事：
+
+1. 把 `.data` 從 LMA（flash）**複製**到 VMA（RAM）。
+2. 把 `.bss` **清成 0**。`.bss` 沒有初始值，所以不用複製；它的 LMA 欄雖然有數字，但沒有 `CONTENTS`，flash 裡其實沒存東西。
+
+一句話：**LMA 像書架上的書（存放的地方），VMA 像流理台（使用的地方），startup 負責把書影印到流理台。**
+
+不過 startup 要怎麼知道該從哪裡複製到哪裡、複製多少？這需要 script 留下 `_sidata`、`_sdata`、`_edata` 這類標籤給 C 程式讀，是下一篇的內容。實際的 startup 寫法可以先看[手寫 STM32 startup](./stm32f103-startup-systick.md)。
 
 ## 一句話總結
 
@@ -195,6 +246,8 @@ FLASH（斷電還在）              RAM（執行時用）
 4. 把 FLASH 的 `ORIGIN` 改掉，`a` 的位址會變嗎？`f` 呢？
 5. `int a = 5;` 的 5 在斷電後存在哪裡？執行時 `a` 又在哪裡？
 6. 為什麼這個範例裡 `const int d` 用 `nm` 看是 `T`？
+7. `.text` 的 VMA 和 LMA 一樣，代表什麼？
+8. startup 在 `main()` 之前要對 `.data` 和 `.bss` 各做什麼？
 
 <details>
 <summary>答案</summary>
@@ -205,5 +258,7 @@ FLASH（斷電還在）              RAM（執行時用）
 4. `a` 的位址不會變，因為它在 RAM（只有它在 flash 的初始值副本會跟著動）；`f` 會跟著變，因為它在 FLASH。
 5. 斷電後存在 flash（LMA）；執行時 `a` 在 RAM（VMA），開機時由 startup 從 flash 複製過去。
 6. script 把 `.rodata` 併進了輸出的 `.text`，`nm` 的字母看的是最後放進哪個輸出 section。
+7. 存放在哪裡就在哪裡執行：程式碼放在 flash，也直接在 flash 執行，不用搬。
+8. `.data` 從 LMA（flash）複製到 VMA（RAM）；`.bss` 清成 0。
 
 </details>
