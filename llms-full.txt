@@ -3687,6 +3687,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 | **Bit-band 別名** | Cortex-M3 把周邊區（`0x4000_0000`）每個位元映射成別名區（`0x4200_0000`）的一個 word，寫入即可改單一位元，不需讀－改－寫。ROM 用 `0x4242_0060` 設 `RCC_CR.PLLON` | [STM32 ROM bootloader](../Embedded/stm32f103-rom-bootloader.md) |
 | **`.data`／`.bss` 與 `_sidata`** | 有初值的全域變數放 `.data`：執行位址在 RAM、內容存在 flash（linker script 的 `> RAM AT > FLASH`），`_sidata` 是 flash 上那份的位址，startup 要複製過去。沒初值的放 `.bss`，ELF 裡只記大小（`NOBITS`），startup 要填 0 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **`nm` 的符號類型字母** | `T`＝`.text`、`R`＝`.rodata`、`D`＝`.data`、`B`＝`.bss`；大寫是全域符號，小寫是 `static`（只在該檔案可見）。區域變數在 stack 上，不會出現在 `nm`。`readelf -S` 裡 `.bss` 的 Type 是 `NOBITS`，在檔案裡不佔空間 | [C 變數放在哪一區](../Embedded/c-sections-nm-size-readelf.md) |
+| **linker script 的 `MEMORY`／`SECTIONS`** | `MEMORY` 宣告有哪些記憶體區域（名字、`(rwx)` 權限、ORIGIN、LENGTH）；`SECTIONS` 用 `.text : { *(.text*) } > FLASH` 把所有輸入檔的同名 section 收集起來放進某個區域，從該區域開頭依序排。`> RAM AT > FLASH` 讓 `.data` 執行在 RAM、初始值存在 flash | [linker script 入門（一）](../Embedded/linker-script-basics-memory-sections.md) |
 | **ISR 的限制** | 中斷由硬體觸發、沒有呼叫者，所以 ISR 沒有參數也沒有回傳值；要短、不能睡眠，所以避免浮點運算（x86-64 GCC 直接拒絕 SSE）與 `printf` 這類慢又不可重入的函式。標準做法是 ISR 存資料、設 `volatile` 旗標或 give semaphore，其餘交給主程式 | [ISR 面試題](../Embedded/isr-compute-area-pitfalls.md) |
 | **ELF 與 `.bin`** | ELF 除了機器碼還帶每個區段的位址、符號表與除錯資訊，給 GDB、OpenOCD `load` 用；`objcopy -O binary` 抽出的 `.bin` 只有要燒進晶片的 bytes，沒有位址，dfu-util 與 ROM bootloader 用這種 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **SysTick** | Cortex-M 內建的 24 位元倒數計時器（`0xE000_E010` 起）。`RVR` 設重載值、`CSR = 0x7` 用 CPU 時脈並開中斷；數到 0 觸發例外 15，常用來做 1ms tick。重載值要依實際時脈算，在 bootloader 後面跑的 app 時脈可能已被改過 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
@@ -3711,6 +3712,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 | [嵌入式系統背景知識](../embedded.md) | 嵌入式 Linux 四大組成：Bootloader → Kernel → rootfs → Driver，含 Device Tree、cross-compile、`defconfig`、BusyBox/systemd 等關鍵字 |
 | [State Machine](../Embedded/state_machine.md) | 狀態機在嵌入式的用途與實作四步驟（定義狀態／事件／轉換規則／實作），附一支 C 寫的 LED 控制器範例（OFF／ON／BLINKING 三態） |
 | [C 變數放在哪一區？用 nm、size、readelf、objdump 親眼看](../Embedded/c-sections-nm-size-readelf.md) | 寫一個六行的 C 檔編成 `.o`，用 `nm` 的字母（T／R／D／B，小寫是 `static`）、`size`、`readelf -S` 的 `Flg` 與 `objdump -h` 的 `CONTENTS`／`ALLOC`／`LOAD` 看每個變數落在 `.text`／`.rodata`／`.data`／`.bss`。兩個實驗：給 `int b;` 初始值後從 `B` 變 `D`；`int big[100000]` 放 `.bss` 的 `.o` 只有 960 bytes，只差一個 `= {1}` 進了 `.data` 就變 400960 bytes，說明為什麼啟動程式碼要清 `.bss`。另記 `size` 的 text 欄包含 `.rodata`、指標全域變數會進 `.data.rel.local` |
+| [linker script 入門（一）：MEMORY 畫倉庫、SECTIONS 放東西](../Embedded/linker-script-basics-memory-sections.md) | 接上一篇「`.o` 的位址都是 0」：用 STM32 風格的 `mini.ld`（FLASH `0x08000000`、RAM `0x20000000`）實際 `ld -T` 一次，`nm -n` 看 `f`、`a`、`b` 落在哪；`MEMORY` 的 `(rwx)`／ORIGIN／LENGTH 與 `SECTIONS` 的 `.text : { *(.text*) } > FLASH` 怎麼讀。實驗把 RAM 的 ORIGIN 改成 `0x20001000`，只有 `a` 跟著搬、`f` 不動；再用 flash 是書、RAM 是白板解釋為何程式碼放 flash，並預告 `.data` 的 VMA（RAM）≠ LMA（flash，存初始值 5）|
 | [一題經典的 ISR 面試題：compute_area 錯在哪裡？](../Embedded/isr-compute-area-pitfalls.md) | Nigel Jones「0x10 Best Questions」裡那段帶參數、回傳 `double`、做浮點乘法又 `printf` 的 ISR，逐一說明四個錯：前三個用 GCC x86-64 的 `__attribute__((interrupt))` 實測，編譯器直接報「must return void」「SSE instructions aren't allowed」；`printf` 編譯得過卻最危險（115200 baud 送 17 字元約 1.5 ms、不可重入、有鎖時會死結）。最後給「ISR 只存資料、舉 `volatile` 旗標，計算與 I/O 交給主程式」的寫法，含 32 位元 MCU 上共用 `double` 會讀到半新半舊的值、RTOS 改用 `xSemaphoreGiveFromISR` |
 | [Bring-up 學習路線：從 Blue Pill、BeagleBone Black 到 Tegra](../Embedded/bringup-learning-path.md) | 三階段路線：Blue Pill 練 OpenOCD + GDB → BBB 走 Boot ROM → SPL → U-Boot → kernel → Milk-V Jupiter 做 upstream bring-up，各階段連到已寫好的筆記。另整理 GDB／OpenOCD／debugger／JTAG vs SWD 的關係、BBB 不焊 JTAG 時的除錯方法（UART + LED、U-Boot 的 `loady`／`go`／`md`／`mw`、`earlycon`、debugfs），以及之後用 FT232H 接 BBB P2 的腳位、OpenOCD 設定與 nTRST 等注意事項 |
 | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) | 從 Yocto／開機鏈 → driver + device tree → Jetson Orin 實作 → 深度補強的四階段路線圖。核心是一張**開機鏈對照表**：把 STM32MP1 的 TF-A BL2／BL31／OP-TEE／U-Boot 逐格對到 Jetson Orin 的 MB1-MB2／BL31／OP-TEE／UEFI(EDK2)，建構與燒錄則是 Yocto vs L4T 工具鏈、`flash.sh`／`l4t_initrd_flash.sh`。附每階段的完成條件與練習（QEMU out-of-tree platform driver、I2C 感測器 driver + `make dt_binding_check`、meta-tegra 自建 layer）|
@@ -20244,6 +20246,219 @@ int main(void)
 4. 共用的輸出緩衝區被寫亂；如果有鎖，ISR 等主程式放鎖、主程式又等 ISR 結束，形成死結。
 5. 它會在主程式看不到的地方被改，沒有 `volatile` 時編譯器可能只讀一次就沿用舊值。
 6. `double` 有 8 bytes，要分兩次讀寫，主程式可能讀到一半新、一半舊的值。要先關中斷再讀，或用整數、ring buffer。
+
+</details>
+
+---
+
+## linker script 入門（一）：MEMORY 畫倉庫、SECTIONS 放東西
+
+
+[上一篇](./c-sections-nm-size-readelf.md)看到 `.o` 裡每個 section 的位址都是 0，因為還沒 link。這篇接著問：**link 之後的位址是誰決定的？** 答案是 linker script。
+
+這篇只講最核心的兩塊，`MEMORY` 和 `SECTIONS`，一樣用一個小檔案實際 link，看位址怎麼來。
+
+環境：x86-64 Ubuntu 24.04、GCC 13.3、GNU ld 2.42。範例的位址照 STM32F103 寫（flash 從 `0x08000000`、RAM 從 `0x20000000` 開始），但用的是 PC 上的 `ld`，所以產生的 ELF 裡是 x86 的機器碼，**不能真的在 STM32 上跑**，只用來觀察 linker 怎麼排位址。要做給真正的 MCU 用，換成 `arm-none-eabi-gcc`／`arm-none-eabi-ld`，script 的寫法一樣。
+
+## 第 0 步：誰決定位址？
+
+C 程式變成可執行檔要經過兩步：
+
+```text
+demo.c  ──編譯(gcc -c)──>  demo.o  ──連結(ld)──>  demo.elf
+```
+
+- **編譯**：把 C 翻成機器碼，但還不知道要放在記憶體哪裡，所以 `.o` 裡的位址全是 0。
+- **連結**：把所有 `.o` 合起來，決定每一段放在哪個位址。
+
+**linker script 就是給 linker 看的說明書，告訴它每一段放哪裡。** 寫一般 Linux 程式時用的是工具鏈內建的預設 script（`ld --verbose` 可以印出來），所以平常感覺不到它；寫 MCU 韌體、bootloader、kernel 時，就要自己寫。
+
+## 實驗用的檔案
+
+```c
+// demo.c
+int a = 5;          // .data
+int b;              // .bss
+const int d = 3;    // .rodata
+void f(void) { a++; b++; }   // .text
+```
+
+```ld
+/* mini.ld */
+MEMORY
+{
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 64K
+    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
+}
+
+SECTIONS
+{
+    .text : {
+        *(.text*)
+        *(.rodata*)
+    } > FLASH
+
+    .data : {
+        *(.data*)
+    } > RAM AT > FLASH
+
+    .bss : {
+        *(.bss*)
+    } > RAM
+
+    /DISCARD/ : { *(.eh_frame) *(.note*) *(.comment) }
+}
+```
+
+```bash
+gcc -c -O0 -fno-pic demo.c
+ld -T mini.ld -e f demo.o -o demo.elf
+```
+
+`-T` 指定 linker script，`-e f` 是把進入點設成 `f`，因為這個範例沒有 `main` 和 C runtime。`/DISCARD/` 會把用不到的 section 丟掉，讓輸出比較乾淨。
+
+## 第 1 步：`MEMORY`，先畫出倉庫的平面圖
+
+```ld
+MEMORY
+{
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 64K
+    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
+}
+```
+
+| 寫法 | 意思 |
+|---|---|
+| `FLASH` | 這塊記憶體的名字，自己取的 |
+| `(rx)` | 可讀（r）、可執行（x）；RAM 多一個 `w`，可寫 |
+| `ORIGIN` | 從哪個位址開始 |
+| `LENGTH` | 有多大 |
+
+`MEMORY` 只是先畫出「有哪幾個倉庫、各從哪裡開始、有多大」，還沒放任何東西。這些數字要看晶片的 datasheet，不是隨便寫的。
+
+**為什麼 RAM 有 `w`，FLASH 沒有？** 變數在執行時要被修改（例如 `a++`），只有 RAM 能隨時寫；flash 平常不能直接寫，要經過特別的燒錄程序。
+
+## 第 2 步：`SECTIONS`，決定每樣東西放進哪一倉
+
+核心只有這種寫法：
+
+```ld
+.text : { *(.text*) } > FLASH
+```
+
+從左到右讀：
+
+```text
+.text   :   { *(.text*) }   > FLASH
+  │              │             │
+  │              │             └─ 放進 FLASH 這一倉
+  │              └─ 收集所有 .o 檔裡名字是 .text 開頭的 section（* 是萬用字元）
+  └─ 輸出檔裡叫做 .text
+```
+
+一句話：**把所有檔案的 `.text` 收集起來，放進 FLASH。** linker 會從那一倉的開頭開始依序放。
+
+link 完用 `nm -n`（照位址排序）看結果：
+
+```text
+$ nm -n demo.elf
+0000000008000000 T f        ← .text 進 FLASH，放在 FLASH 開頭
+000000000800002c T d        ← .rodata 也併進 .text，跟著放在 FLASH
+0000000020000000 D a        ← .data 進 RAM，放在 RAM 開頭
+0000000020000004 B b        ← .bss 進 RAM，接在 .data 後面
+```
+
+注意 `d` 顯示成 `T` 而不是 `R`：因為 script 把 `.rodata` 併進了輸出的 `.text`。`nm` 的字母反映的是**最後被放進哪個輸出 section**。
+
+## 實驗：把 RAM 搬家
+
+**先猜**：把 RAM 的 `ORIGIN` 從 `0x20000000` 改成 `0x20001000`，`a` 和 `f` 的位址各會怎麼變？
+
+```bash
+sed -i 's/0x20000000/0x20001000/' mini.ld
+ld -T mini.ld -e f demo.o -o demo.elf && nm -n demo.elf
+```
+
+```text
+RAM ORIGIN = 0x20000000          RAM ORIGIN = 0x20001000
+08000000 T f                     08000000 T f      ← 沒變
+20000000 D a                     20001000 D a      ← 跟著 ORIGIN 變
+```
+
+規則：**哪一倉的開頭搬了家，只有放在那一倉的東西會跟著搬。**
+
+- `a` 在 `.data`，被放進 RAM，所以 RAM 的 ORIGIN 一改，`a` 就跟著變。
+- `f` 在 `.text`，被放進 FLASH，跟 RAM 無關，所以不變。
+
+## 為什麼程式碼放 flash、變數放 RAM？
+
+| | FLASH | RAM |
+|---|---|---|
+| 斷電後 | 內容還在 | 內容消失 |
+| 執行時能不能改 | 不能（要特別燒錄） | 可以 |
+
+比喻：**flash 像一本印好的書**，內容固定、關燈後還在；**RAM 像一塊白板**，可以一直擦一直寫，但下班就被擦掉。
+
+- 程式碼每次開機都要用，不能斷電就不見，所以放 flash。MCU 的 CPU 可以直接從 flash 讀指令執行。
+- 變數執行時要一直改，所以放 RAM。
+
+## 預告：`int a = 5` 的 5 存在哪裡？
+
+這引出一個問題：`a` 住在 RAM，但 RAM 斷電就清空了，那**初始值 5 要存在哪裡**？
+
+答案是 flash。這就是 script 裡 `.data` 那行多了 `AT > FLASH` 的原因：
+
+```ld
+.data : { *(.data*) } > RAM AT > FLASH
+```
+
+`objdump -h` 可以看到 `.data` 有兩個不一樣的位址：
+
+```text
+$ objdump -h demo.elf
+Idx Name   Size      VMA               LMA
+  0 .text  00000030  0000000008000000  0000000008000000
+  1 .data  00000004  0000000020000000  0000000008000030   ← VMA ≠ LMA
+  2 .bss   00000004  0000000020000004  0000000008000034
+```
+
+- **VMA**（`0x20000000`）：執行時 `a` 在 RAM 的位址。
+- **LMA**（`0x08000030`）：初始值存在 flash 的位址。
+
+```text
+FLASH（斷電還在）              RAM（執行時用）
+┌──────────────┐   開機時複製   ┌──────────────┐
+│ 5（初始值）   │ ───────────> │ a = 5        │ ← 之後 a++ 改的是這裡
+└──────────────┘               └──────────────┘
+  0x08000030                     0x20000000
+```
+
+`objdump -s -j .data demo.elf` 會印出 `05000000`，就是 little-endian 的 5。
+
+開機時負責「把 5 從 flash 複製到 RAM」的是 startup 程式碼，要做到這件事，script 還得留下 `_sdata`、`_sidata` 這類標籤給 C 程式讀。這是下一篇的內容。實際的 startup 寫法可以先看[手寫 STM32 startup](./stm32f103-startup-systick.md)。
+
+## 一句話總結
+
+**連結決定位址；`MEMORY` 畫出有哪些記憶體，`SECTIONS` 用 `> 區域` 決定每段放進哪一塊，從那一塊的開頭依序放。程式碼放 flash（斷電還在），變數放 RAM（可以改），有初始值的變數在 flash 還留一份初始值。**
+
+## 自我檢查
+
+1. 編譯和連結，哪一個決定位址？
+2. `(rwx)` 和 `(rx)` 差在哪裡？為什麼 RAM 需要 `w`？
+3. `.data : { *(.data*) } > RAM` 用一句話怎麼讀？
+4. 把 FLASH 的 `ORIGIN` 改掉，`a` 的位址會變嗎？`f` 呢？
+5. `int a = 5;` 的 5 在斷電後存在哪裡？執行時 `a` 又在哪裡？
+6. 為什麼這個範例裡 `const int d` 用 `nm` 看是 `T`？
+
+<details>
+<summary>答案</summary>
+
+1. 連結。`.o` 裡的位址都是 0，link 之後才有真正的位址。
+2. `w` 代表可寫。變數在執行時要被修改，所以 RAM 要可寫；flash 平常不能直接寫。
+3. 把所有檔案的 `.data` 收集起來，放進 RAM。
+4. `a` 的位址不會變，因為它在 RAM（只有它在 flash 的初始值副本會跟著動）；`f` 會跟著變，因為它在 FLASH。
+5. 斷電後存在 flash（LMA）；執行時 `a` 在 RAM（VMA），開機時由 startup 從 flash 複製過去。
+6. script 把 `.rodata` 併進了輸出的 `.text`，`nm` 的字母看的是最後放進哪個輸出 section。
 
 </details>
 
