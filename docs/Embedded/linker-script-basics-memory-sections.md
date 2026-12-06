@@ -232,7 +232,7 @@ FLASH（斷電還在）              RAM（執行時用）
 
 一句話：**LMA 像書架上的書（存放的地方），VMA 像流理台（使用的地方），startup 負責把書影印到流理台。**
 
-不過 startup 要怎麼知道該從哪裡複製到哪裡、複製多少？這需要 script 留下 `_sidata`、`_sdata`、`_edata` 這類標籤給 C 程式讀，是下一篇的內容。實際的 startup 寫法可以先看[手寫 STM32 startup](./stm32f103-startup-systick.md)。
+不過 startup 要怎麼知道該從哪裡複製到哪裡、複製多少？這需要 script 留下 `_sidata`、`_sdata`、`_edata` 這類標籤給 C 程式讀，見[下一篇](./linker-script-symbols-startup.md)。實際的 startup 寫法可以先看[手寫 STM32 startup](./stm32f103-startup-systick.md)。
 
 ## 一句話總結
 
