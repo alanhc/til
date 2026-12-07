@@ -71,6 +71,7 @@ sidebar_position: 8
 | 文章 | 內容 |
 |---|---|
 | [雙指標與滑動視窗](../DSA/Two-Pointers-Sliding-Window.md) | 對撞指標（有序 two-sum、判回文、三數之和）、快慢指標（Floyd 環偵測、找中點、原地去重）、滑動視窗（固定/可變窗、最長不重複子字串、最小覆蓋子字串）；把 O(n²)→O(n)、與單調堆疊分工、負數破壞單調性的陷阱。LeetCode 167、15、3、76、239 |
+| [合併兩個有序陣列（LC88）](../DSA/merge-sorted-array.md) | 雙指標最基本的應用：另開陣列從前面合併 vs LC88 原地**從後面填**（為何後面是空位不會蓋到未處理的數字）；實際踩過的四個越界錯誤（迴圈條件用「或」讀到 `[-1]`、`nums2[n]` 差一、兩指標混用 `b[i]`、印出上限用 `m+n` 而非 `size()`）與 C++ `vector`／`main` 小坑。LeetCode 88 |
 | [單調堆疊 Monotonic Stack](../DSA/Monotonic-stack.md) | 維持單調性的 stack：把「找左／右第一個更大／更小元素」從暴力 O(n²) 降到 O(n)（每元素只 push/pop 一次）；是 Largest Rectangle、Trapping Rain Water、Daily Temperatures 一整類題的鑰匙 |
 | [Boyer-Moore 投票法](../DSA/Boyer-Moore.md) | 找多數元素（> n/2）的 O(n) 時間／O(1) 空間：`candidate` + `count` 兩兩對消、正確性直覺、需否二次驗證。LeetCode 169、229（> n/3） |
 
