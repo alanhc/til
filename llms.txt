@@ -148,7 +148,8 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Device Tree](https://alanhc.github.io/til/docs/Linux/device_tree): Device Tree (DT) 是一種描述硬體的資料結構，用來告訴 kernel 那些「無法自我探測 (non-discoverable)」的硬體。常見於 ARM、RISC-V 等 embedded 平台；x86 多半靠 ACPI/PCI 自動列舉，較少用 DT。
 - [Linux Kernel 概觀](https://alanhc.github.io/til/docs/Linux/kernel): Linux 是 monolithic kernel：排程、記憶體管理、檔案系統、網路、driver 都跑在同一個 kernel address space。但它支援 loadable kernel module (`.ko`)，可在執行期動態載入/卸載，兼具模組化彈性。
 - [Linux 核心除錯案例分析 — 學習筆記](https://alanhc.github.io/til/docs/Linux/kernel_debugging): > 原文：jserv〈[Linux 核心除錯案例分析](https://hackmd.io/@sysprog/kernel-debugging)〉
-- [Linux 記憶體管理](https://alanhc.github.io/til/docs/Linux/memory): 每個 process 看到的是自己獨立的 **virtual address space**，實體記憶體 (physical memory) 由 kernel 統一管理。virtual → physical 的轉換靠 **MMU** 搭配 page table 完成。
+- [Linux 核心與作業系統名詞表](https://alanhc.github.io/til/docs/Linux/linux-kernel-terms): 讀 Linux kernel 文件、效能分析文章或面試考古題時，常會一次出現一大串名詞：page fault、TLB、CFS、futex、softirq、io_uring……這篇把它們依主題整理成名詞表，每個詞用一兩句話說明「它是什麼、為什麼重要」，並附上建議的學習順序。
+- [Linux 記憶體管理](https://alanhc.github.io/til/docs/Linux/memory): 每個 process 看到的是自己獨立的 **virtual address space**，實體記憶體（physical memory）由 kernel 統一管理。virtual → physical 的轉換靠 **MMU** 搭配 page table 完成。
 - [systemd](https://alanhc.github.io/til/docs/Linux/systemd): systemd 是現代多數 Linux 發行版的 **init system**（PID 1），負責開機後拉起並管理服務、掛載、裝置、socket 等。以平行化啟動與相依關係管理取代傳統 SysV init 的循序 script。
 - [Microdroid：Android 為什麼要在手機裡再開一台 Android](https://alanhc.github.io/til/docs/Microdroid): > 讀者定位：知道 Android 開機流程、SELinux、AVB 大概在做什麼，但沒碰過 AVF / pKVM。本文從「為什麼需要」講到「開機鏈每一步在驗什麼」，最後收在實務邊界。
 - [Secure Boot 解析:從一顆 eFuse 到 Android 開機的完整信任鏈](https://alanhc.github.io/til/docs/Secure_Boot_解析): > 目標讀者:嵌入式/韌體工程師。本文是〈ARM Trusted Firmware 解析〉的姊妹篇——上一篇講「誰在跑」,這一篇講「憑什麼信任它」。
