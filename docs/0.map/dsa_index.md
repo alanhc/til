@@ -18,6 +18,7 @@ sidebar_position: 8
 | [Doubly Linked List](../DSA/Linked_List/1.double_linked_list.md) | prev／next 雙指標、已知節點插刪 O(1)、哨兵簡化邊界；與 array 的四項比較，適合 LRU cache、deque |
 | [Linux Kernel Linked List](../DSA/Linked_List/3.linux_linked_list.md) | kernel `list_head` 為何 intrusive／doubly／circular；`container_of` 由成員回推外層 struct、`list_for_each_entry` 巨集、走訪中刪除要用 `_safe` 版 |
 | [Linked List 經典題](../DSA/Linked_List/2.leetcode.md) | 先講三個核心技巧（**dummy head**、**快慢指標**、**三指標翻轉**）並附程式碼，再逐題拆解 2095／82／24／25／2487／23 的做法與最容易踩的坑（82 vs 83 為何一個要 dummy head、23 的三種解法複雜度對照）；末段列 linked list 三大 bug 類型 |
+| [刪除有序串列的重複節點（LC83）](../DSA/remove-duplicates-sorted-list.md) | 內層 `while` 讓 `curr` 站著不動、把同值的下一個全部跳過，清完才往前走；為何條件先寫 `curr->next &&`（短路求值避免讀 `nullptr`）、改成 `if` 時 `1→1→1` 會留下兩個；寫錯的兩處（`curr` 未宣告、回傳 `curr` 而非 `head`）；被跳過節點的記憶體；與 LC82 的三點差異。LeetCode 83 |
 
 ---
 
@@ -82,6 +83,7 @@ sidebar_position: 8
 | 文章 | 內容 |
 |---|---|
 | [位元運算 Bit Manipulation](../DSA/Bit-Manipulation.md) | set／clear／toggle／test bit、mask「先清再寫」公式；`n & (n-1)` 消最低位 1、`n & -n` 取最低位 1、判 2 次方、XOR 找落單、Brian Kernighan 數 bit、round up 到 2 次方；firmware 暫存器與對齊；陷阱（算術右移、移位量 UB、`&`/`==` 優先級）。LeetCode 191、136、231、338、260 |
+| [找出哪幾個 bit 是 1（LC191 暖身）](../DSA/bit-positions.md) | `n % 2` 看最右位、`n >>= 1` 丟掉它，印出 37 的 1 在第 1、3、6 位；位置計數器 `i++` 放進 `if` 會變成「第幾個 1」；負數 `%2` 得 -1、算術右移補 1 造成無窮迴圈，所以用 `uint32_t`；從找位置到 LC191 計數 |
 | [環形緩衝區 Circular Buffer](../DSA/Circular-Buffer.md) | ring buffer 的 head／tail、**full vs empty 歧義**與兩種解法（留一格／記 count）、2 次方大小配 `& (size-1)` 取代取模、SPSC 免鎖與 memory barrier；firmware 應用（UART、DMA circular、log ring buffer），附完整 C 實作。LeetCode 622、641 |
 
 ---
