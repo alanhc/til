@@ -114,7 +114,9 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Binary Tree](https://alanhc.github.io/til/docs/DSA/Tree/binary_tree): 每個節點最多有兩個子節點（left、right）的樹結構。
 - [Heap](https://alanhc.github.io/til/docs/DSA/Tree/heap): Heap 是一種完全二元樹（complete binary tree），滿足 **heap property**：
 - [雙指標與滑動視窗（Two Pointers / Sliding Window）](https://alanhc.github.io/til/docs/DSA/Two-Pointers-Sliding-Window): **雙指標**與**滑動視窗**是同一個核心思想的不同面貌：與其用兩層迴圈把所有配對都掃一遍（O(n²)），不如用兩個索引在陣列／字串上移動，讓每個元素只被看常數次，把問題壓到 **O(n)**。它們是陣列與字串題最主力的手法，面試出現率極高——認得出模式，題目就從「想不到」變「照套」。
+- [找出哪幾個 bit 是 1：`%2` 加右移，以及位置計數器放錯地方](https://alanhc.github.io/til/docs/DSA/bit-positions): LeetCode 191 問的是「一個數字有幾個 bit 是 1」。寫之前，我先寫了一個暖身版：**印出哪幾個位置是 1**。例如 37 的二進位是 `100101`，從右邊數第 1、3、6 位是 1，就印出 `1 3 6`。
 - [合併兩個有序陣列：LC88 從後面填，以及我踩過的四個邊界錯誤](https://alanhc.github.io/til/docs/DSA/merge-sorted-array): 合併兩個已排序的陣列，是 merge sort 的核心步驟，也是雙指標最基本的應用。這篇先寫「另外開一個陣列」的一般版本，再寫 LeetCode 88 要求的「原地合併」版本，最後整理實際寫的時候踩到的錯誤，**幾乎全部都是越界**。
+- [刪除有序串列的重複節點：LC83 為什麼內層要用 while](https://alanhc.github.io/til/docs/DSA/remove-duplicates-sorted-list): LeetCode 83：給一條**已排序**的 linked list，把重複的數字刪到只剩一個。因為已經排序，一樣的數字一定排在一起，所以只要比較「自己」和「下一個」就好。
 - [Booting My Own Linux 7.3 Build on a BeagleBone Black](https://alanhc.github.io/til/docs/Embedded/bbb-kernel-7.3-bringup-en): > 中文版：[在 BeagleBone Black 上把自己編的 Linux 7.3 開起來](./bbb-kernel-7.3-bringup.md)
 - [在 BeagleBone Black 上把自己編的 Linux 7.3 開起來](https://alanhc.github.io/til/docs/Embedded/bbb-kernel-7.3-bringup): > English version: [Booting My Own Linux 7.3 Build on a BeagleBone Black](./bbb-kernel-7.3-bringup-en.md)
 - [在 BeagleBone Black 上驗證 arm32 kexec，順便修掉一個 cpsw 的 kexec bug](https://alanhc.github.io/til/docs/Embedded/bbb-kexec-cpts): 接續[自己編的 Linux 7.3 開機](./bbb-kernel-7.3-bringup.md)：這次要讓 u-root 的 `kexec` 在 32-bit arm 真機上，從一顆 kernel 直接跳進另一顆 kernel，不經過 U-Boot。過程中在 u-root 和 Linux ...
