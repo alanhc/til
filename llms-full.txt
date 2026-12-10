@@ -2594,7 +2594,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 
 目前是 U-Boot **VIRTIO RTC maintainer**（`MAINTAINERS` 的 `M:`，已收進 `next`）。
 
-> 資料以 **2026-12-04** 查詢結果為準。
+> 資料以 **2026-12-10** 查詢結果為準。
 
 **圖例**：✅ 已合入 ｜ 🔄 review 中 ｜ ⏸ 暫停（等前置條件或併入別的討論） ｜ ⛔ 已關閉（未合入）
 
@@ -2609,7 +2609,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | AOSP Gerrit | `platform/hardware/libhardware` | — | 5 |
 | AOSP Gerrit | `platform/bootable/libbootloader`（GBL） | 3 | — |
 | OpenBMC Gerrit | `openbmc/libpldm` | — | ⏸ 4 |
-| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 3 |
+| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 4 |
 | GitHub | u-root、vmtest、llama.cpp、sse2neon | 14 | 1 |
 | GitHub | ARM-software、DMTF、OpenPRoT、CHIPS Alliance（Caliptra） | 5 | 4 |
 | GitHub | triton-cpu、spine-triton、UCAgent | 5 | 1 |
@@ -2634,7 +2634,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | 資料中心 / 伺服器 | 15 | 3（另 ⏸ 4） |
 | RISC-V | 21 | 6（另 ⏸ 1） |
 | Compiler / 工具鏈 / 執行環境 | 19 | 4 |
-| LLM / AI | 16 | 3 |
+| LLM / AI | 16 | 4 |
 | Android | 9 | 17 |
 | 韌體 / 開機 | 27 | 15（另 ⏸ 5） |
 
@@ -2695,6 +2695,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [codetrial](https://github.com/sysprog21/codetrial) ×6 | ✅ | Gemini 驅動的即時技術面試模擬器；含在瀏覽器讀 JD／履歷 PDF（#98）、讓模型扮演候選人來檢查面試規則（#107） |
 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110) | 🔄 | 讓報告與行為檢查改由本機模型產生（併入了原本的 #99） |
 | [codetrial #884](https://github.com/sysprog21/codetrial/pull/884) | 🔄 | 在面試報告裡挑出關鍵時刻並給出具體的教練建議 |
+| [codetrial #966](https://github.com/sysprog21/codetrial/pull/966) | 🔄 | 讓面試官的即時語音連線可以改連本機的伺服器（設定檔裡的 Live 端點套用到每一條連線） |
 | [triton-cpu](https://github.com/triton-lang/triton-cpu) #324、#329、#330 | ✅ | Triton 是寫 GPU／AI kernel 的語言與編譯器，PyTorch `torch.compile` 的 kernel 就是用它產生 |
 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | 同一套 Triton，跑在 SpacemiT 的 AI CPU 上 |
 | [XS-MLVP/UCAgent](https://github.com/XS-MLVP/UCAgent) #140、#141 | ✅ | 用 LLM agent 做晶片單元驗證（香山／UnityChip）；補上 PR 測試的 CI，並讓 skill script 用 agent 自己的 Python 跑 |
@@ -2784,7 +2785,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | 7 | [QEMU：SDHCI 的 Auto CMD23](https://patchwork.kernel.org/project/qemu-devel/patch/20261018130600.1611094-1-alan.tseng.cs@gmail.com/) | QEMU mainline | 修的是 Linux 在模擬的 SDHCI v3 上寫 eMMC 會卡住；第一筆 QEMU patch，還沒有回應 |
 | 8 | [vmtest #132](https://github.com/hugelgupf/vmtest/pull/132) — riscv64 測試 kernel 升到 6.18 | 42 ★ | u-root 的 riscv64 kexec_file_load 測試要靠它才不必跳過；性質是 CI |
 | 9 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) — `xsmtvdot` 名稱與範例的 import | 15 ★ | 修的是 X60 矩陣擴充根本開不起來的問題，但專案剛開源、使用者少 |
-| 10 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110)、[#884](https://github.com/sysprog21/codetrial/pull/884) | 62 ★ | 功能型但侷限在單一小專案 |
+| 10 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110)、[#884](https://github.com/sysprog21/codetrial/pull/884)、[#966](https://github.com/sysprog21/codetrial/pull/966) | 62 ★ | 功能型但侷限在單一小專案 |
 
 另有 ⏸ 暫停的 [libpldm](https://gerrit.openbmc.org/q/project:openbmc/libpldm) ×4（CLA 還沒辦妥）與 U-Boot 的 Milk-V Jupiter（等 Linux DT）。
 
@@ -2943,6 +2944,7 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 | [hugelgupf/vmtest](https://github.com/hugelgupf/vmtest) | [#132](https://github.com/hugelgupf/vmtest/pull/132) | `kernel-riscv64`: bump to Linux 6.18.54 |
 | [sysprog21/codetrial](https://github.com/sysprog21/codetrial) | [#110](https://github.com/sysprog21/codetrial/pull/110) | Run reports and the behaviour check on a local model |
 | | [#884](https://github.com/sysprog21/codetrial/pull/884) | Coach the key moments of an interview in a report |
+| | [#966](https://github.com/sysprog21/codetrial/pull/966) | Let the interviewer socket reach a local server |
 | [spacemit-com/spine-triton](https://github.com/spacemit-com/spine-triton) | [#38](https://github.com/spacemit-com/spine-triton/pull/38) | Fix `xsmtvdot` feature name and stale imports in examples |
 
 ### ⛔ 已關閉（未合入）
