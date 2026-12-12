@@ -52,7 +52,7 @@
 | CLI tool                                 | OpenAI CLI、Codex CLI（直接在終端呼叫 OpenAI API / 模型）                    | Gemini CLI（開源 AI agent，帶 Gemini 到你的 terminal）                   | Claude Code CLI（終端內的 Claude coding / agent 工具）          |
 | Research / Note-taking Tools             | （OpenAI：暫無專門筆記工具）                                                | NotebookLM（AI 筆記與研究工具）                                          | （Anthropic：暫無專門工具）                                      |
 
-![alt text](image-19.png)
+![alt text](assets/AI/image-19.png)
 
 ## MCP
 

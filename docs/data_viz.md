@@ -1,6 +1,6 @@
 # data viz
 ## sankey diagram
-![alt text](image-2.png)
+![alt text](assets/data_viz/image-2.png)
 
 Sankiey Diagram 的重點是能量流向的視覺化，適合用來表示流程、資源分配等情境。
 
@@ -42,8 +42,9 @@ fig.show()
 系統 A → 系統 B → 又回 A
 經濟模型中存在雙向交易
 跟sankey diagram 不同的是Chord Diagram強調兩個節點的雙向關係
+![alt text](assets/data_viz/image-3.png)
 
 
 
 ## Treemap
-![alt text](image-4.png)
+![alt text](assets/data_viz/image-4.png)

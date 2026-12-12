@@ -38,12 +38,12 @@ https://www.youtube.com/watch?v=yiHKlPuZ73c
 - 
 ## 新增 rule
 可以在這新增rule
-![](file-20251213090755274.png)
+![](assets/ai_google_antigravaty/file-20251213090755274.png)
 他會在專案底下
 `.agent/rules > 新增`  `<剛才新增的>.md`
 
 應該要研究一下 MCP Store
-![](file-20251213101447420.png)
+![](assets/ai_google_antigravaty/file-20251213101447420.png)
 
 ## 例子
 ![](assets/ai_google_antigravaty/file-20251228141713489.png)

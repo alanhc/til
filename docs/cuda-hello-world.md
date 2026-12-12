@@ -17,7 +17,7 @@ CPU 很擅長「一件事快速做完」，而 GPU 擅長「同一件事分成�
 
 整個流程可以先用一張圖抓個印象——你寫的 `.cu` 檔會被 `nvcc` 編譯成執行檔，最後丟到 GPU 上跑：
 
-![從原始碼到 GPU 執行的過程：hello.cu 經 nvcc 編譯成 hello 執行檔，再由 GPU 執行](./cuda-build-pipeline.svg)
+![從原始碼到 GPU 執行的過程：hello.cu 經 nvcc 編譯成 hello 執行檔，再由 GPU 執行](assets/cuda-hello-world/cuda-build-pipeline.svg)
 
 接下來我們先把 Toolkit 裝好。
 
@@ -124,7 +124,7 @@ __global__ void hello() { ... }
 
 下面這張圖把 `<<<2, 4>>>` 展開，一眼就能看懂 Grid、Block、Thread 三層是怎麼包起來的：
 
-![執行緒階層圖：Grid 內含 Block 0 與 Block 1，每個 block 各有 thread 0 到 3，共 8 條 thread](./cuda-hierarchy.svg)
+![執行緒階層圖：Grid 內含 Block 0 與 Block 1，每個 block 各有 thread 0 到 3，共 8 條 thread](assets/cuda-hello-world/cuda-hierarchy.svg)
 
 ### `hello<<<2, 4>>>()` 那個奇怪的三角括號
 
@@ -151,7 +151,7 @@ GPU 和 CPU 是各跑各的。當 CPU 執行到 `hello<<<...>>>()`，它只是�
 
 用一張圖看 CPU 和 GPU 各自的時間線，就明白這個同步在擋什麼：
 
-![CPU 與 GPU 執行流程圖：CPU 啟動 kernel 後不等待，需靠 cudaDeviceSynchronize 停下來等 GPU 印完，否則可能提早 return](./cuda-cpu-gpu-flow.svg)
+![CPU 與 GPU 執行流程圖：CPU 啟動 kernel 後不等待，需靠 cudaDeviceSynchronize 停下來等 GPU 印完，否則可能提早 return](assets/cuda-hello-world/cuda-cpu-gpu-flow.svg)
 
 ---
 

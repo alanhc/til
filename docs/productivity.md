@@ -4,6 +4,6 @@
 
 ## use case
 由shortcut 輸入
-![alt text](image-17.png)
+![alt text](assets/productivity/image-17.png)
 由n8nwebhook處理
-![alt text](image-18.png)
+![alt text](assets/productivity/image-18.png)
