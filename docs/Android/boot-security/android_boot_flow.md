@@ -3,7 +3,7 @@ title: Android Boot Flow
 sidebar_position: 2
 ---
 
-![Android Boot Flow 概觀](assets/image-3.png)
+![Android Boot Flow 概觀](../../assets/image-3.png)
 
 # Android Boot Flow（Android 開機流程）
 

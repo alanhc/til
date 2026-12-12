@@ -64,7 +64,7 @@ adb shell getprop ro.board.platform      # SoC 平台代號，如 zuma
 adb shell getprop ro.build.id            # Build ID，如 BP4A.251205.006
 ```
 
-Build ID 的解讀見 [Android Build Number](./Android_build_number.md)。
+Build ID 的解讀見 [Android Build Number](../Android_build_number.md)。
 
 ## 相關筆記
 

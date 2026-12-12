@@ -8,7 +8,7 @@
 |---|---|
 | [pixel8-kernel-tutorial.md](pixel8-kernel-tutorial.md) | 怎麼寫、怎麼編、怎麼載一支 module |
 | [pixel8-driver-course.md](pixel8-driver-course.md) | 那支 driver 是怎麼一步步長出來的 |
-| [upstream-runbook.md](upstream-runbook.md) | 怎麼把 patch 送出去 |
+| [upstream-runbook.md](../upstream-runbook.md) | 怎麼把 patch 送出去 |
 | **這份** | **module 以外的東西**:分割區、ramdisk、cmdline、dtbo、device tree、vendor HAL、image 手術 |
 
 前三份談的是 `.ko` 檔本身。這份談的是它周圍那一整套 —— 裝置怎麼開機、kernel 從哪裡拿到硬體描述、你的 driver 憑什麼被 probe。

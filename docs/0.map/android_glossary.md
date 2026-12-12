@@ -15,15 +15,15 @@ sidebar_position: 1
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **shiba** | Pixel 8 的**裝置**代號 | [pixel_hardware](../pixel_hardware.md) |
-| **husky** | Pixel 8 Pro 的裝置代號 | [aosp_pixel_full_workflow](../aosp_pixel_full_workflow.md) |
-| **shusky** | AOSP 中 shiba + husky 共用的 device 目錄（`device/google/shusky`） | [pixel_study](../pixel_study.md) |
-| **zuma** | Google **Tensor G3** SoC（晶片）的代號 | [pixel_hardware](../pixel_hardware.md) |
-| **ripcurrent** | Pixel 8 的 bootloader pack 版本前綴（如 `ripcurrent-16.4-14097582`），同時也是一個 lunch product | [pixel_study](../pixel_study.md) |
-| **gs (Google Silicon)** | Kernel 分支命名前綴，如 `android-gs-zuma-...` | [pixel_hardware](../pixel_hardware.md) |
-| **Tensor G3 / G5** | Google 自研 SoC。G5 為 Pixel 10 Pro 使用，TSMC 3nm、Imagination GPU | [android_pixel_learning](../android_pixel_learning.md) |
-| **Baklava** | Android 16 的版本代號（Build ID 開頭的 `B`） | [Android_build_number](../Android_build_number.md) |
-| **die shot** | 裸晶照片，可用來推測晶片資源配置與可能瓶頸 | [android_pixel_learning](../android_pixel_learning.md) |
+| **shiba** | Pixel 8 的**裝置**代號 | [pixel_hardware](../Android/pixel/pixel_hardware.md) |
+| **husky** | Pixel 8 Pro 的裝置代號 | [aosp_pixel_full_workflow](../Android/pixel/aosp_pixel_full_workflow.md) |
+| **shusky** | AOSP 中 shiba + husky 共用的 device 目錄（`device/google/shusky`） | [pixel_study](../Android/pixel/pixel_study.md) |
+| **zuma** | Google **Tensor G3** SoC（晶片）的代號 | [pixel_hardware](../Android/pixel/pixel_hardware.md) |
+| **ripcurrent** | Pixel 8 的 bootloader pack 版本前綴（如 `ripcurrent-16.4-14097582`），同時也是一個 lunch product | [pixel_study](../Android/pixel/pixel_study.md) |
+| **gs (Google Silicon)** | Kernel 分支命名前綴，如 `android-gs-zuma-...` | [pixel_hardware](../Android/pixel/pixel_hardware.md) |
+| **Tensor G3 / G5** | Google 自研 SoC。G5 為 Pixel 10 Pro 使用，TSMC 3nm、Imagination GPU | [android_pixel_learning](../Android/pixel/android_pixel_learning.md) |
+| **Baklava** | Android 16 的版本代號（Build ID 開頭的 `B`） | [Android_build_number](../Android/Android_build_number.md) |
+| **die shot** | 裸晶照片，可用來推測晶片資源配置與可能瓶頸 | [android_pixel_learning](../Android/pixel/android_pixel_learning.md) |
 
 ---
 
@@ -61,7 +61,7 @@ sidebar_position: 1
 | **`source build/envsetup.sh`** | 載入 AOSP build 環境函式（lunch、m、get_build_var 等） |
 | **`lunch`** | 選擇編譯目標。Android 14+ 為三段式：`aosp_shiba-bp1a-userdebug`（product-release-variant） |
 | **`m`** | 編譯全部（等同 `make`）。Pixel 8 首次編譯約 1~3 小時 |
-| **build variant** | `user`（正式）/ `userdebug`（可 adb root，效能測試用）/ `eng`（build 最快）。三者差異詳見 [搞懂三種 Build Variant](../android-build-variants.md) |
+| **build variant** | `user`（正式）/ `userdebug`（可 adb root，效能測試用）/ `eng`（build 最快）。三者差異詳見 [搞懂三種 Build Variant](../Android/android-build-variants.md) |
 | **`ro.secure`** | 決定 adbd 是否以受限身分執行：`eng` 為 0（開機即 root），`userdebug`／`user` 為 1 |
 | **`ro.debuggable`** | 決定系統是否可被除錯（`adb root` 提權、`jdwp` 附加、部分 log 行為）：`eng`／`userdebug` 為 1，`user` 為 0 |
 | **dexpreopt** | 建置時預先 AOT 編譯 dex；`eng` 關閉（改 code 快但執行慢）、`userdebug`／`user` 啟用 |
@@ -80,14 +80,14 @@ sidebar_position: 1
 | **VNDK** | Vendor Native Development Kit，vendor 可用的原生介面集合 |
 | **VINTF** | Vendor Interface，透過 manifest 與 compatibility matrix 檢查 framework/vendor 相容性 |
 | **HIDL / AIDL** | HAL 介面定義語言（AIDL 為現代作法） |
-| **`m systemimage` / `m vendorimage`** | 只重建單一 partition image，而不是 full build。改 framework／system app 走前者，改 vendor HAL／driver 走後者。出自 [優化 Build Time](../android-build-time-optimization.md) |
+| **`m systemimage` / `m vendorimage`** | 只重建單一 partition image，而不是 full build。改 framework／system app 走前者，改 vendor HAL／driver 走後者。出自 [優化 Build Time](../Android/android-build-time-optimization.md) |
 | **`m <module>` / `mmm <path>`** | 只編單一模組（產出 jar／so／apk），Soong 增量編譯下通常是分鐘等級 |
 | **增量編譯狀態（`out/`）** | 首次 full build 之後最重要的資產。**環境變數改變或 `lunch` target 切換都會讓 Soong invalidate 大量目標**，觸發近乎全量重建——所以不要隨手 `make clean`、也不要讓 CI 與本機共用同一個 `out/` |
 | **`out/build.trace.gz`** | build 的時間軌跡檔，可用 Chrome 的 `chrome://tracing` 開啟，看時間實際花在哪個階段 |
 
 ### App 端（Gradle）
 
-> 注意：AOSP 平台建置與 App 建置是兩套系統，「build variant」在兩邊意思不同。以下出自 [Android Product Flavor 完整教學](../android-product-flavor-完整教學.md)。
+> 注意：AOSP 平台建置與 App 建置是兩套系統，「build variant」在兩邊意思不同。以下出自 [Android Product Flavor 完整教學](../Android/android-product-flavor-完整教學.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -207,7 +207,7 @@ sidebar_position: 1
 | BL32 | TZ（QTEE） | — |
 | BL33 | ABL | LK |
 
-名字不同，角色對應得上。更完整的版本（含 Hypervisor 層與 GBL）見下方第二十五節與 [高通與聯發科開機流程深度解析](../qualcomm-vs-mediatek-android-boot-flow.md)。
+名字不同，角色對應得上。更完整的版本（含 Hypervisor 層與 GBL）見下方第二十五節與 [高通與聯發科開機流程深度解析](../Android/boot-security/qualcomm-vs-mediatek-android-boot-flow.md)。
 
 ---
 
@@ -319,7 +319,7 @@ sidebar_position: 1
 
 ### Log 與低階除錯
 
-> 出自 [adb logcat 與 UART：Android 除錯的兩把刀](../adb-logcat-vs-uart.md)。
+> 出自 [adb logcat 與 UART：Android 除錯的兩把刀](../Android/adb-logcat-vs-uart.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -349,7 +349,7 @@ sidebar_position: 1
 
 ## 十、SELinux / SEPolicy
 
-> 深入說明見 [SELinux 是什麼？為什麼 Android 韌體工程師必須懂它](../selinux.md)；規則語法速查見 [Android SEPolicy](../android_sepolicy.md)。App 如何靠讀取核心中生效的 policy 反推裝置已被 root，見第二十二節。
+> 深入說明見 [SELinux 是什麼？為什麼 Android 韌體工程師必須懂它](../Android/boot-security/selinux.md)；規則語法速查見 [Android SEPolicy](../Android/boot-security/android_sepolicy.md)。App 如何靠讀取核心中生效的 policy 反推裝置已被 root，見第二十二節。
 
 ### 基本概念
 
@@ -468,7 +468,7 @@ sidebar_position: 1
 
 ## 十三、車用（AAOS）
 
-> 出自 [Android Automotive OS（AAOS）開發者入門](../AAOS-開發者入門.md)。
+> 出自 [Android Automotive OS（AAOS）開發者入門](../Android/AAOS-開發者入門.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -488,7 +488,7 @@ sidebar_position: 1
 
 ## 十四、AVB 真機逆向（ABL）
 
-> 出自 [把 ABL 拆開看：AVB 驗證在真機上到底怎麼跑](../abl-avb-reversing.md)。規格層的定義見第五、七節。
+> 出自 [把 ABL 拆開看：AVB 驗證在真機上到底怎麼跑](../Android/boot-security/abl-avb-reversing.md)。規格層的定義見第五、七節。
 
 | 名詞 | 說明 |
 |---|---|
@@ -509,7 +509,7 @@ sidebar_position: 1
 
 ## 十五、remount 與 OverlayFS
 
-> 出自 [從 `mount -o remount` 到 OverlayFS](../android-remount-deep-dive.md)。
+> 出自 [從 `mount -o remount` 到 OverlayFS](../Android/android-remount-deep-dive.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -527,7 +527,7 @@ sidebar_position: 1
 
 ## 十六、虛擬化與隔離（AVF / Microdroid）
 
-> 出自 [Microdroid：Android 為什麼要在手機裡再開一台 Android](../Microdroid.md)。
+> 出自 [Microdroid：Android 為什麼要在手機裡再開一台 Android](../Android/boot-security/Microdroid.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -555,7 +555,7 @@ sidebar_position: 1
 
 ## 十七、協同處理器攻擊面（GXP 案例）
 
-> 出自 [Pixel 8 GXP DSP 漏洞與 MTE 繞過](../pixel8-gxp-dsp.md)。
+> 出自 [Pixel 8 GXP DSP 漏洞與 MTE 繞過](../Android/pixel/pixel8-gxp-dsp.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -591,7 +591,7 @@ sidebar_position: 1
 
 ## 十九、Kernel 交付：Kleaf 與 KMI
 
-> 出自 [02 GKI 與 Kleaf Kernel Build](../02-gki-kleaf-kernel-build.md)、[Android Vendor Hook](../android-vendor-hook.md)。GKI 本身的定義見第三節。
+> 出自 [02 GKI 與 Kleaf Kernel Build](../Android/chip-vendor-series/02-gki-kleaf-kernel-build.md)、[Android Vendor Hook](../Android/android-vendor-hook.md)。GKI 本身的定義見第三節。
 
 | 名詞 | 說明 |
 |---|---|
@@ -600,14 +600,14 @@ sidebar_position: 1
 | **KMI（Kernel Module Interface）** | GKI 核心與 vendor module 之間的穩定 ABI；有了它 Google 才能單獨更新 kernel 而不重編 vendor module |
 | **symbol list** | Vendor 要用的 kernel symbol 必須先登記進 symbol list，才會被納入 KMI 保護範圍。沒登記的 symbol 隨時可能消失 |
 | **ABI 檢查** | build 時比對目前 kernel 的 ABI 與凍結的基準，任何破壞 KMI 的改動會直接擋下來——把「相容性」從人工紀律變成 CI 檢查 |
-| **Vendor hook（`android_vh_*`）** | ACK 在 core kernel 預留的掛載點，底層是 tracepoint：沒人掛時 static key 讓呼叫點近乎零成本；callback 在關搶佔的 context 執行，不能睡。詳見 [Android Vendor Hook](../android-vendor-hook.md) |
+| **Vendor hook（`android_vh_*`）** | ACK 在 core kernel 預留的掛載點，底層是 tracepoint：沒人掛時 static key 讓呼叫點近乎零成本；callback 在關搶佔的 context 執行，不能睡。詳見 [Android Vendor Hook](../Android/android-vendor-hook.md) |
 | **Restricted vendor hook（`android_rvh_*`）** | 不經 tracepoint 的 RCU 路徑、直接 static_call 的 hook：callback 可以睡，但最多掛 2 個且掛上就拆不掉，module 也就卸不掉 |
 
 ---
 
 ## 二十、量產、簽章與認證
 
-> 出自 [05 OTA 與簽章](../05-ota-signing-flow.md)、[06 xTS 認證測試](../06-xts-compliance-testing.md)、[13 工廠與量產流程](../13-factory-production-flow.md)。
+> 出自 [05 OTA 與簽章](../Android/chip-vendor-series/05-ota-signing-flow.md)、[06 xTS 認證測試](../Android/chip-vendor-series/06-xts-compliance-testing.md)、[13 工廠與量產流程](../Android/chip-vendor-series/13-factory-production-flow.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -627,7 +627,7 @@ sidebar_position: 1
 
 ## 二十一、圖形合成（SurfaceFlinger）
 
-> 出自 [SurfaceFlinger：Android 畫面是怎麼被「合成」出來的](../surfaceflinger-composition-and-debugging.md)。
+> 出自 [SurfaceFlinger：Android 畫面是怎麼被「合成」出來的](../Android/surfaceflinger-composition-and-debugging.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -645,7 +645,7 @@ sidebar_position: 1
 
 ## 二十二、Dirty SEPolicy 偵測與隱藏
 
-> 出自 [Dirty SEPolicy 偵測：一種讓所有 Root 方案都現形的新向量](../dirty-sepolicy-detection.md)。SELinux 本身的定義見第十節、Root 工具見第九節。
+> 出自 [Dirty SEPolicy 偵測：一種讓所有 Root 方案都現形的新向量](../Android/boot-security/dirty-sepolicy-detection.md)。SELinux 本身的定義見第十節、Root 工具見第九節。
 
 | 名詞 | 說明 |
 |---|---|
@@ -689,7 +689,7 @@ sidebar_position: 1
 
 ## 二十四、MTK Boot Chain 與 LK 端的 AVB
 
-> 出自 [MTK Boot 深入筆記](../mtk-boot-deep-dive.md)。AVB 本體術語見上方第七節「Verified Boot」與第十四節，這裡只列 MTK 鏈路與 LK 端特有的部分。
+> 出自 [MTK Boot 深入筆記](../Android/boot-security/mtk-boot-deep-dive.md)。AVB 本體術語見上方第七節「Verified Boot」與第十四節，這裡只列 MTK 鏈路與 LK 端特有的部分。
 > 記憶體共享（dma-buf / dma-heap）相關名詞見 [Embedded 名詞表](embedded_glossary.md) 第八節。
 
 | 名詞 | 說明 |
@@ -711,7 +711,7 @@ sidebar_position: 1
 
 ## 二十五、高通 vs 聯發科開機鏈對照
 
-> 出自 [高通與聯發科 Android 開機流程深度解析](../qualcomm-vs-mediatek-android-boot-flow.md)。上方第五節有簡版對照表，這裡是加上 Hypervisor 層與各家專有元件的完整版。
+> 出自 [高通與聯發科 Android 開機流程深度解析](../Android/boot-security/qualcomm-vs-mediatek-android-boot-flow.md)。上方第五節有簡版對照表，這裡是加上 Hypervisor 層與各家專有元件的完整版。
 
 | 通用階段 | 高通 | 聯發科 |
 |---|---|---|
@@ -728,11 +728,11 @@ sidebar_position: 1
 | **AOP（Always-On Processor）** | 高通的常駐小核（取代舊平台的 `rpm`），管電源域、時脈投票與低功耗狀態機，在 XBL 階段就被載入。**AOP 沒起來的症狀是 kernel log 裡一堆莫名其妙的 device probe timeout——根因卻在 XBL 階段**，是跨階段追根因的經典案例 |
 | **Gunyah** | 高通已開源的 hypervisor（前身 QHEE），跑 EL2 做 Stage-2 記憶體隔離，例如把某段記憶體從 Non-secure kernel 視野中移除交給安全服務獨占 |
 | **GBL（Generic Bootloader）** | Google 主導、跨廠商通用的 UEFI application，把「載入 kernel + 驗證 + 傳參數」從各家 vendor bootloader 抽出來標準化。使高通 BL33 變成**兩段式**：ABL（vendor 專屬）→ GBL（通用）。通用啟示：**每多一個 bootloader 交接點，就多一個必須在設計階段講清楚「誰負責驗誰」的介面合約** |
-| **GBL 的四塊** | core Android boot logic（主迴圈、boot mode、載 kernel）、fastboot、vendor extensions、UEFI protocol handlers。用 no_std Rust 寫成 `.efi`，Bazel 建置，原始碼在 AOSP `bootable/libbootloader` 的 `gbl/`，支援 x86_64／x86_32／aarch64／riscv64。詳見 [GBL 介紹](../android-gbl-intro.md) |
-| **政策在 GBL、機制在韌體** | GBL 分工的核心句：AVB 驗證流程由 GBL 的 libavb 執行，但 public key 放哪、rollback index 存 RPMB 還是 fuse，由韌體透過 `GBL_EFI_AVB_PROTOCOL` 回答。韌體另需提供 `EFI_BLOCK_IO`、`EFI_RNG`、`GBL_EFI_BOOT_CONTROL`（slot metadata）、`GBL_EFI_AVF`（從 DICE chain 產 AVF 設定）等。詳見 [GBL 介紹](../android-gbl-intro.md) |
-| **`android_esp_a` / `android_esp_b`** | GBL 的部署需求：兩個各至少 8 MB 的 FAT 分割區（標準 ESP type GUID），EFI 放在 `/EFI/BOOT/BOOTAA64.EFI`；兩個都要有才支援 OTA 與 rollback，且 OTA 只能整個分割區更新。詳見 [GBL 介紹](../android-gbl-intro.md) |
-| **`gbl_fw_api_level`** | 韌體要提供的 UEFI 變數，值須與 `ro.board.api_level` 一致。詳見 [GBL 介紹](../android-gbl-intro.md) |
-| **Bootloader 的 GKI 化（推論）** | GBL 之於 bootloader，像 GKI 之於 kernel：把 Android 專屬政策收回 Google 手上、廠商只留硬體相關部分，開機端的新功能（AVF/pvmfw、DICE）就不必再等各家 bootloader 的釋出週期。詳見 [GBL 介紹](../android-gbl-intro.md) |
+| **GBL 的四塊** | core Android boot logic（主迴圈、boot mode、載 kernel）、fastboot、vendor extensions、UEFI protocol handlers。用 no_std Rust 寫成 `.efi`，Bazel 建置，原始碼在 AOSP `bootable/libbootloader` 的 `gbl/`，支援 x86_64／x86_32／aarch64／riscv64。詳見 [GBL 介紹](../Android/boot-security/android-gbl-intro.md) |
+| **政策在 GBL、機制在韌體** | GBL 分工的核心句：AVB 驗證流程由 GBL 的 libavb 執行，但 public key 放哪、rollback index 存 RPMB 還是 fuse，由韌體透過 `GBL_EFI_AVB_PROTOCOL` 回答。韌體另需提供 `EFI_BLOCK_IO`、`EFI_RNG`、`GBL_EFI_BOOT_CONTROL`（slot metadata）、`GBL_EFI_AVF`（從 DICE chain 產 AVF 設定）等。詳見 [GBL 介紹](../Android/boot-security/android-gbl-intro.md) |
+| **`android_esp_a` / `android_esp_b`** | GBL 的部署需求：兩個各至少 8 MB 的 FAT 分割區（標準 ESP type GUID），EFI 放在 `/EFI/BOOT/BOOTAA64.EFI`；兩個都要有才支援 OTA 與 rollback，且 OTA 只能整個分割區更新。詳見 [GBL 介紹](../Android/boot-security/android-gbl-intro.md) |
+| **`gbl_fw_api_level`** | 韌體要提供的 UEFI 變數，值須與 `ro.board.api_level` 一致。詳見 [GBL 介紹](../Android/boot-security/android-gbl-intro.md) |
+| **Bootloader 的 GKI 化（推論）** | GBL 之於 bootloader，像 GKI 之於 kernel：把 Android 專屬政策收回 Google 手上、廠商只留硬體相關部分，開機端的新功能（AVF/pvmfw、DICE）就不必再等各家 bootloader 的釋出週期。詳見 [GBL 介紹](../Android/boot-security/android-gbl-intro.md) |
 | **UEFI vs LK 的取捨** | 高通自 SDM845 起 XBL_Core 與 ABL 全面 UEFI 化，換得 DXE driver model、UEFI protocol/variable 與成熟工具生態，代價是體積與開機時間；MTK 維持 LK，換得開機快、程式碼直觀，代價是缺少標準介面。**是「標準化 vs 輕量化」的取捨，沒有絕對優劣** |
 | **DDR training vs EMI calibration** | 同一件事在兩家的不同名字與不同落點：高通在 **XBL_Loader**、MTK 在 **Preloader**。「螢幕不亮、無限重開」時該挖哪份 UART log 完全取決於平台，**是跨平台 debug 最需要換腦袋的一點** |
 | **DTBO 匹配鍵** | 高通用 `qcom,msm-id`（SoC ID + revision）配 `qcom,board-id`（platform ID + subtype），ABL runtime 掃整個 `dtbo` 分割區挑匹配度最高的；MTK 用 `mediatek,mtXXXX` compatible 加專案 board 資訊。**新板 board-id 沒填對會直接卡在 bootloader 找不到 DTB**，是 bring-up 初期高頻踩雷 |
@@ -747,7 +747,7 @@ sidebar_position: 1
 
 ## 二十六、實機 driver 開發、量測與 upstream
 
-> 出自 [Pixel 8 Kernel Driver 開發實戰](../pixel8-kernel-tutorial.md)、[driver 完整歷程](../pixel8-driver-course.md)、[軟體整合層 Bringup](../pixel8-bringup.md)、[送出 kernel patch](../upstream-runbook.md)、[Pixel 8 CPU/GPU/NPU 量測](../pixel8-cpu-gpu-npu-benchmark.md)。Kleaf／KMI 的定義見第十九節。
+> 出自 [Pixel 8 Kernel Driver 開發實戰](../Android/pixel/pixel8-kernel-tutorial.md)、[driver 完整歷程](../Android/pixel/pixel8-driver-course.md)、[軟體整合層 Bringup](../Android/pixel/pixel8-bringup.md)、[送出 kernel patch](../Android/upstream-runbook.md)、[Pixel 8 CPU/GPU/NPU 量測](../Android/pixel/pixel8-cpu-gpu-npu-benchmark.md)。Kleaf／KMI 的定義見第十九節。
 
 | 名詞 | 說明 |
 |---|---|
@@ -773,7 +773,7 @@ sidebar_position: 1
 
 ## 二十七、SoC 專案規劃與人力估算
 
-> 出自 [規劃方法論](../soc-android-planning-methodology.md)、[工作表](../soc-android-planning-worksheet.md)、[規劃書範本](../soc-android-planning-proposal-template.md)、[一頁摘要範本](../soc-android-planning-onepager-template.md)。Vendor API Level／VSR／GRF 的制度面定義見第十八節與 [Vendor Freeze](../vendor-freeze.md)。
+> 出自 [規劃方法論](../Android/soc-planning/soc-android-planning-methodology.md)、[工作表](../Android/soc-planning/soc-android-planning-worksheet.md)、[規劃書範本](../Android/soc-planning/soc-android-planning-proposal-template.md)、[一頁摘要範本](../Android/soc-planning/soc-android-planning-onepager-template.md)。Vendor API Level／VSR／GRF 的制度面定義見第十八節與 [Vendor Freeze](../Android/soc-planning/vendor-freeze.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -786,7 +786,7 @@ sidebar_position: 1
 | **IP Delta Map** | 逐項標記 CPU/GPU/ISP/VPU/NPU/Modem/DSP/TEE 等子系統為「沿用／升版／全新／換供應商」的表。**這是整個專案工時的唯一真實來源**，沒有它人力估算就是拍腦袋 |
 | **整合與 debug 稅** | 由下而上（WBS 逐項加總）估出來的數字要再 **×1.3**。另有常被漏算的 25~35%：測試自動化維護、客戶 FAE 支援、月度 security patch、跨域整合 debug、release engineering |
 | **三法交叉驗證** | 類比法（上一代實際 × delta 比例）／由下而上（WBS ×1.3）／由上而下（競品團隊規模反推）。三者差距超過 30% 代表 Delta Map 有洞，**回頭補資訊而不是取平均** |
-| **EAP / PDK 早期存取** | Google 在公開發布前先把平台交給 SoC 廠與品牌廠（通常發布前 3~6 個月）。**若 MP 排在公開發布後不久，這是 Go/No-Go 級前提而非風險項**——沒有它，整合與 xTS 在物理上不可能趕在發布前完成。制度背景見 [PDK 與 aosp.xml](../android-pdk-aosp-xml.md) |
+| **EAP / PDK 早期存取** | Google 在公開發布前先把平台交給 SoC 廠與品牌廠（通常發布前 3~6 個月）。**若 MP 排在公開發布後不久，這是 Go/No-Go 級前提而非風險項**——沒有它，整合與 xTS 在物理上不可能趕在發布前完成。制度背景見 [PDK 與 aosp.xml](../Android/android-pdk-aosp-xml.md) |
 | **三個外部相依** | 排程必須卡住的：Google AOSP source drop（2026 起每年 Q2/Q4，決定 rebase 窗口）、每月 Android Security Bulletin（SPL 承諾綁住維運人力）、IP 供應商 driver release（GPU/Modem 廠，**最常見的隱形要徑**） |
 | **tape-out / silicon back / 客戶 MP** | 規劃時最常見的雞同鴨講：主管口中的「明年」指哪一個？**三者相差 12~18 個月**，這是第 1 週就要問清楚的第一題 |
 | **pre-silicon 平台** | Emulator / FPGA / Virtual Platform。有的話可提前 6~9 個月開工；沒有的話所有 bring-up 必須排在 silicon back 之後，時程直接往後推 6 個月以上 |
@@ -795,7 +795,7 @@ sidebar_position: 1
 
 ## 二十八、Vendor 升級的四道契約
 
-> 出自 [Android Vendor 升級要跨過的四道牆](../til-android-vendor-upgrade.md)。KMI／symbol list／ABI 檢查見第十九節，VINTF／HIDL／AIDL 的基本定義見第三節，SELinux 見第十節，AVB 見第七節——這裡只列「升級時」才會咬人的部分。
+> 出自 [Android Vendor 升級要跨過的四道牆](../Android/soc-planning/til-android-vendor-upgrade.md)。KMI／symbol list／ABI 檢查見第十九節，VINTF／HIDL／AIDL 的基本定義見第三節，SELinux 見第十節，AVB 見第七節——這裡只列「升級時」才會咬人的部分。
 
 | 名詞 | 說明 |
 |---|---|
