@@ -159,4 +159,4 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 ## Coding
 
 - 无限免费 Claude Code，免费模型有满血版几成功力？ — [影片](https://youtu.be/Hr24rIDDyPU?si=8KZNRJZ0NEuHuSFZ)
-- Claude 與 n8n 串接的自動化流程，見 [automation](./automation.md)
+- Claude 與 n8n 串接的自動化流程，見 [automation](./tools/automation.md)
