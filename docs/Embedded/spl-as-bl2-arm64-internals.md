@@ -7,7 +7,7 @@ description: "用 GDB 實測 arm64 SPL 在 relocation 之前的執行環境：gd
 
 # SPL 當 BL2：arm64 pre-relocation 的三個約束，與 QEMU 的極限
 
-> **相關文章**：[BeagleBone Black 的 SPL 原始碼導讀](./bbb-spl-source-walkthrough.md)（armv7、真板子、從 Boot ROM 講到 DRAM）｜[ARMv8 開機鏈三部曲（三）：U-Boot](../u-boot.md)（BL33 的角色與 relocation 理論）
+> **相關文章**：[BeagleBone Black 的 SPL 原始碼導讀](./bbb-spl-source-walkthrough.md)（armv7、真板子、從 Boot ROM 講到 DRAM）｜[ARMv8 開機鏈三部曲（三）：U-Boot](../booting/u-boot.md)（BL33 的角色與 relocation 理論）
 
 [BBB 那篇](./bbb-spl-source-walkthrough.md)已經把 SPL 的流程走過一遍：Boot ROM 把 SPL 搬進 SRAM、`board_init_f` 只靠 SRAM 把 DDR 叫醒、再搬家到 DRAM。這篇不重複那條路線，而是補三個那篇沒細講、而且**我用 GDB 一個一個量出來**的點：
 

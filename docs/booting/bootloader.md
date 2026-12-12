@@ -62,7 +62,7 @@ DRAM 就緒後跳到這裡。Android 上這一階段通常是 **LK（Little Kern
 
 以 2018 年的統計，Android 市場約 90% 的 SoC 來自 Qualcomm、Samsung、MediaTek，其餘廠商包含 UNISOC、Rockchip、Marvell、Nvidia，以及早期的 Texas Instruments。**各家在這一階段的實作差異最大**，也是移植與逆向工程最常打交道的地方。
 
-Qualcomm 的 ABL 逆向可參考 [ABL / AVB 逆向](./abl-avb-reversing.md)，MediaTek 的 preloader 見 [MTK Boot Deep Dive](./mtk-boot-deep-dive.md)，兩家的比較見 [Qualcomm vs MediaTek boot flow](./qualcomm-vs-mediatek-android-boot-flow.md)。
+Qualcomm 的 ABL 逆向可參考 [ABL / AVB 逆向](../abl-avb-reversing.md)，MediaTek 的 preloader 見 [MTK Boot Deep Dive](../mtk-boot-deep-dive.md)，兩家的比較見 [Qualcomm vs MediaTek boot flow](../qualcomm-vs-mediatek-android-boot-flow.md)。
 
 ## LK（Little Kernel）
 
@@ -91,14 +91,14 @@ Qualcomm 的 ABL 逆向可參考 [ABL / AVB 逆向](./abl-avb-reversing.md)，Me
 - 環境變數系統（`fw_printenv` / `setenv`），可設定開機參數而不必重編
 - `fdt` 指令可在跳轉前臨時修改 device tree
 
-BMC 上的用法見 [BMC 開機流程](./BMC/bootup.md)。
+BMC 上的用法見 [BMC 開機流程](../BMC/bootup.md)。
 
 ## 相關筆記
 
-- [x86 Linux Boot Flow](./booting/x86_linux_boot_flow.md)
-- [RISC-V Linux Boot Flow](./booting/riscv_linux_boot_flow.md)
-- [Android Boot Flow](./android_boot_flow.md)
-- [OpenBMC Boot Flow](./BMC/openbmc_boot_flow.md)
+- [x86 Linux Boot Flow](./x86_linux_boot_flow.md)
+- [RISC-V Linux Boot Flow](./riscv_linux_boot_flow.md)
+- [Android Boot Flow](../android_boot_flow.md)
+- [OpenBMC Boot Flow](../BMC/openbmc_boot_flow.md)
 
 ## 參考
 

@@ -1,3 +1,7 @@
+---
+slug: /embedded
+---
+
 # 嵌入式系統背景知識
 
 Bootloader kernel domain knowledge background — 嵌入式 Linux 系統從開機到執行的主要組成。

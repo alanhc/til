@@ -11,7 +11,7 @@
 - 
 # Learning Android 
 # 問題
-die shot（裸晶照片）可以推測「資源配置」與「可能的瓶頸」? [chip](chip.md)
+die shot（裸晶照片）可以推測「資源配置」與「可能的瓶頸」? [chip](半導體/chip.md)
 OTA是什麼？
 Android Boot Flow
 Kernel Init Flow and init.S

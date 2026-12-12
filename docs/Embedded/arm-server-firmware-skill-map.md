@@ -69,7 +69,7 @@ date: 2026-09-05
 | 3–5 | **EDK2 / OVMF on QEMU**：build OVMF、寫一個 DXE driver 與 UEFI Shell app、搞懂 SEC→PEI→DXE→BDS。關鍵差異化在於 **gdb attach 到 QEMU，在 DXE dispatch 下中斷點單步走** | 中文圈幾乎沒人寫過的「UEFI 階段除錯」筆記 |
 | 5–6 | **Secure Boot + measured boot**：swtpm + OVMF，自簽 PK/KEK/db，簽一個 EFI binary，看它先被擋再被放行，看 PCR 值變化 | Secure Boot / measured boot / attestation 整組可實作驗證 |
 
-延伸閱讀：[Secure Boot 與 Attestation：從信任的起點談起](./secure-boot-attestation.md)。
+延伸閱讀：[Secure Boot 與 Attestation：從信任的起點談起](../booting/secure-boot-attestation.md)。
 
 ---
 

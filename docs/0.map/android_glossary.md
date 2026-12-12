@@ -142,7 +142,7 @@ sidebar_position: 1
 
 ## 五、ARM 安全架構
 
-> 深入說明見 [ARM Trusted Firmware (TF-A) 解析](../ARM_Trusted_Firmware_解析.md)（誰在跑）與 [Secure Boot 解析](../Secure_Boot_解析.md)（憑什麼信任它）；速查見 [ATF](../atf.md) 與 [ARM Trusted Firmware 元件](../arm_trust_firmware.md)。
+> 深入說明見 [ARM Trusted Firmware (TF-A) 解析](../booting/ARM_Trusted_Firmware_解析.md)（誰在跑）與 [Secure Boot 解析](../booting/Secure_Boot_解析.md)（憑什麼信任它）；速查見 [ATF](../booting/atf-glossary.md) 與 [ARM Trusted Firmware 元件](../booting/arm_trust_firmware.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -257,7 +257,7 @@ sidebar_position: 1
 
 ### Verified Boot
 
-> 深入說明見 [Secure Boot 解析](../Secure_Boot_解析.md)。TBBR 鏈驗到 BL33（bootloader）就結束，kernel 之後由 AVB 接手。
+> 深入說明見 [Secure Boot 解析](../booting/Secure_Boot_解析.md)。TBBR 鏈驗到 BL33（bootloader）就結束，kernel 之後由 AVB 接手。
 
 | 名詞 | 說明 |
 |---|---|
@@ -662,7 +662,7 @@ sidebar_position: 1
 
 ## 二十三、裝置信任邊界與 Baseband
 
-> 出自 [一支手機從開機到連上網，中間跨過了幾道信任邊界](../mobile-trust-boundaries.md)（純公開規格整理）。BL1~BL33／TrustZone 見第五節，AVB／dm-verity 見第七節。
+> 出自 [一支手機從開機到連上網，中間跨過了幾道信任邊界](../booting/mobile-trust-boundaries.md)（純公開規格整理）。BL1~BL33／TrustZone 見第五節，AVB／dm-verity 見第七節。
 
 | 名詞 | 說明 |
 |---|---|
