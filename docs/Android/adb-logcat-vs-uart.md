@@ -89,7 +89,7 @@ UART 看到的主要是低階、開機階段的東西:bootloader(U-Boot 等)、k
 
 同一份資訊畫成可用性對照圖會更直觀——縱軸是開機時間先後,實心代表可用、空心代表受限、灰色代表尚未上線:
 
-![開機七階段與 JTAG / UART / adb logcat 的可用性對照](assets/image-2.png)
+![開機七階段與 JTAG / UART / adb logcat 的可用性對照](../assets/image-2.png)
 
 逐段說明:
 
