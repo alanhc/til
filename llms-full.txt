@@ -6882,7 +6882,7 @@ propertyManager.registerCallback(
 | CLI tool                                 | OpenAI CLI、Codex CLI（直接在終端呼叫 OpenAI API / 模型）                    | Gemini CLI（開源 AI agent，帶 Gemini 到你的 terminal）                   | Claude Code CLI（終端內的 Claude coding / agent 工具）          |
 | Research / Note-taking Tools             | （OpenAI：暫無專門筆記工具）                                                | NotebookLM（AI 筆記與研究工具）                                          | （Anthropic：暫無專門工具）                                      |
 
-![alt text](image-19.png)
+![alt text](assets/AI/image-19.png)
 
 ## MCP
 
@@ -8316,13 +8316,13 @@ graph TD
 ```
 
 ## smbus
-![alt text](../../image-4.png)
-![alt text](../../image-5.png)
+![alt text](assets/device_driver/image-4.png)
+![alt text](assets/device_driver/image-5.png)
 
 ## pmbus
 
 ### Linear11 Floating-Point Format
-![alt text](../../image-1.png)
+![alt text](assets/device_driver/image-1.png)
 
 $$
 \text{Value Represented} = Y \times 2^N
@@ -8340,7 +8340,7 @@ mpc42013_read_word_data(client, page, reg)
 
 可以用 `i2cdetect` 查看是否有 driver 佔用
 
-![alt text](../../image.png)
+![alt text](assets/device_driver/image.png)
 
 上圖代表在 i2c-7 有 address `0x63` 的裝置， `63` 代表 no device driver，`UU` 代表目前有 driver 佔用。
 
@@ -8376,10 +8376,10 @@ config {driver}
       }
       ```
 ### Driver Structure
-![alt text](../../image-3.png)
+![alt text](assets/device_driver/image-3.png)
 ### Functions
 - `probe`
-![alt text](../../image-2.png)
+![alt text](assets/device_driver/image-2.png)
 
 ```c
 int pmbus_read_word_data(struct i2c_client *client, u8 page, u8 phase, u8 reg);
@@ -8390,7 +8390,7 @@ int pmbus_write_word_data(struct i2c_client *client, u8 page, u8 reg, u16 word);
 
 ### 觀察
 - `ls /sys/class/hwmon/hwmon16`
-![alt text](../../image-6.png)
+![alt text](assets/device_driver/image-6.png)
 
 ## Ref
 - https://en.wikipedia.org/wiki/Power_Management_Bus
@@ -13256,7 +13256,7 @@ i2cdump -y 7 0x50          # 傾印整顆 EEPROM，看 FRU header 對不對
 ## 參考
 
 - [TMP75 Datasheet（TI）](https://www.ti.com/product/TMP75)
-- [i2c-tools 使用說明](https://www.kernel.org/doc/html/latest/i2c/i2c-tools.html)
+- [i2c-tools 原始碼與說明（kernel.org）](https://git.kernel.org/pub/scm/utils/i2c-tools/i2c-tools.git/)
 
 ---
 
@@ -15622,7 +15622,7 @@ void delete_dup(Node *node);
 
 ### `list.c` 基本的建立節點及結構
 宣告 `Node` 結構，在 `list.h` 中定義 linked list 的節點結構，包含 `data` 和 `next` 指標。
-![alt text](../../image-2.png)
+![alt text](assets/0.linked_list/image-2.png)
 ```c
 typedef struct Node
 {
@@ -15656,7 +15656,7 @@ void insert_tail(Node* node, int n)
 }
 ```
 ### 在 `list.c` 實作新增到頭
-![alt text](../../image.png)
+![alt text](assets/0.linked_list/image.png)
 ```c
 void insert_head(Node* dummy, int value)
 {
@@ -15667,7 +15667,7 @@ void insert_head(Node* dummy, int value)
 }
 ```
 ### 實作刪除特定節點
-![alt text](../../image-3.png)
+![alt text](assets/0.linked_list/image-3.png)
 ```c
 void delete_node(Node* node, int n)
 {
@@ -15690,7 +15690,7 @@ void delete_node(Node* node, int n)
 ```
 ### 實作刪除中間節點
 刪除中間節點，我們可以使用 fast-slow pointer 的方法來找到中間節點。
-![alt text](../../image-4.png)
+![alt text](assets/0.linked_list/image-4.png)
 ```c
 void delete_mid(Node* head)
 {
@@ -15713,7 +15713,7 @@ void delete_mid(Node* head)
 }
 ```
 ### 實作刪除重複節點
-![alt text](../../image-5.png)
+![alt text](assets/0.linked_list/image-5.png)
 ```c
 void delete_dup(Node *head)
 {
@@ -15737,9 +15737,9 @@ void delete_dup(Node *head)
 }
 ```
 ### 實作交換 a、b 節點
-![alt text](../../image-10.png)
-![alt text](../../image-7.png)
-![alt text](../../image-11.png)
+![alt text](assets/0.linked_list/image-10.png)
+![alt text](assets/0.linked_list/image-7.png)
+![alt text](assets/0.linked_list/image-11.png)
 ```c
 void swap(Node *head, int a, int b)
 {
@@ -15793,7 +15793,7 @@ void swap(Node *head, int a, int b)
 }
 ```
 ### 實作反轉 linked list
-![alt text](../../image-9.png)
+![alt text](assets/0.linked_list/image-9.png)
 ```c
 void reverse(Node *head)
 {
@@ -15819,7 +15819,7 @@ void reverse(Node *head)
 ```
 
 ### 實作反轉 K 個節點
-![alt text](../../image-12.png)
+![alt text](assets/0.linked_list/image-12.png)
 ```c
 /* 以 dummy 為鏈首，將串列每 k 個節點反轉 */
 void reverseK(Node *dummy, int k) {
@@ -15853,7 +15853,7 @@ void reverseK(Node *dummy, int k) {
 }
 ```
 ### 實作 merge sort linked list
-![alt text](../../image-14.png)
+![alt text](assets/0.linked_list/image-14.png)
 ```c
 // Merge two sorted lists using comparator
 Node* merge(Node *a, Node *b, int (*cmp)(int, int)) {
@@ -30674,11 +30674,11 @@ Implement a /signup endpoint with email + password validation.
 
 
 目前體感上還蠻喜歡的建立幾個App
-![alt text](image-14.png)
+![alt text](assets/ai_google_ai_studio/image-14.png)
 類似Anki的閃卡App
-![alt text](image-15.png)
+![alt text](assets/ai_google_ai_studio/image-15.png)
 看起來是CSR
-![alt text](image-16.png)
+![alt text](assets/ai_google_ai_studio/image-16.png)
 可以從下載的folder發現
 ```
 .
@@ -30749,12 +30749,12 @@ https://www.youtube.com/watch?v=yiHKlPuZ73c
 - 
 ## 新增 rule
 可以在這新增rule
-![](file-20251213090755274.png)
+![](assets/ai_google_antigravaty/file-20251213090755274.png)
 他會在專案底下
 `.agent/rules > 新增`  `<剛才新增的>.md`
 
 應該要研究一下 MCP Store
-![](file-20251213101447420.png)
+![](assets/ai_google_antigravaty/file-20251213101447420.png)
 
 ## 例子
 ![](assets/ai_google_antigravaty/file-20251228141713489.png)
@@ -32405,17 +32405,17 @@ hook 關掉時，`DECLARE_EVENT_NOP` 只產生空的 `trace_xxx()`，讓呼叫�
 ## Android
 
 
-![](file-20251206231448138.png)
+![](assets/android/file-20251206231448138.png)
 
-![](file-20251206231603405.png)
+![](assets/android/file-20251206231603405.png)
 https://developer.android.com/guide/platform?hl=zh-tw
 ## kernel
-![](file-20251206231507911.png)
+![](assets/android/file-20251206231507911.png)
 
 - adb
 ## android booting
 - [Android白话启动篇（Android booting process](https://blog.csdn.net/eliot_shao/article/details/51800310)
-![alt text](image-android.png)
+![alt text](assets/android/image-android.png)
 A Deep Dive into the Android Boot Process: Step-by-Step Breakdown.https://www.linkedin.com/pulse/deep-dive-android-boot-process-step-by-step-breakdown-santilli-9cdbf/
 
 ## linux boot vs android boot
@@ -32750,8 +32750,8 @@ repo has been initialized in /home/alanhc/aosp
 
 4 directories, 2 files
 ```
-![alt text](<截圖 2025-11-05 晚上7.24.58.png>)
-![alt text](<截圖 2025-11-05 晚上7.24.21.png>)
+![alt text](assets/android_build_project/screenshot-20251105-192458.png)
+![alt text](assets/android_build_project/screenshot-20251105-192421.png)
 
 $ repo sync -c -j1 --fail-fast
 Syncing: 100% (987/987), done in 41m53.124s
@@ -35189,7 +35189,7 @@ BL1 (TF-A stage 1) → BL2 (TF-A stage 2)
 - [ARM-software/arm-trusted-firmware](https://github.com/ARM-software/arm-trusted-firmware)
 - [ARM-software/SCP-firmware](https://github.com/ARM-software/SCP-firmware)
 - [tianocore/edk2-platforms](https://github.com/tianocore/edk2-platforms)
-- [Linux: NVIDIA Tegra241 uncore PMU](https://docs.kernel.org/admin-guide/perf/nvidia-pmu.html)
+- [Linux: NVIDIA Tegra241 uncore PMU](https://docs.kernel.org/admin-guide/perf/nvidia-tegra241-pmu.html)
 - [Linux: Silicon Errata and Software Workarounds](https://www.kernel.org/doc/html/latest/arch/arm64/silicon-errata.html)
 - [LWN: ACPI: APEI: GHES: Add NVIDIA Vera CPER decoding](https://lwn.net/Articles/1087102/)
 - [NVIDIA T241-FABRIC-4 errata](https://developer.nvidia.com/docs/t241-fabric-4/nvidia-t241-fabric-4-errata.pdf)
@@ -35784,14 +35784,14 @@ When Armv8 2013-14第一版ATF 2015 ATF 成標準
 - trustzone
 - secure world
 
-![](file-20251206232407742.png)
+![](assets/arm_trust_firmware/file-20251206232407742.png)
 
 BL1 BL2 BL31 BL32 BL31 BL33 
 
-![](file-20251206232543489.png)
+![](assets/arm_trust_firmware/file-20251206232543489.png)
 https://pyjamabrah.com/posts/arm64-day0-exception-levels/
-![](file-20251206232646002.png)
-![](file-20251206232722738.png)
+![](assets/arm_trust_firmware/file-20251206232646002.png)
+![](assets/arm_trust_firmware/file-20251206232722738.png)
 https://www.cnblogs.com/arnoldlu/p/14175126.html
 
 ---
@@ -35926,7 +35926,7 @@ n8n
 Dify https://dify.ai/
 ## n8n
 先做了財經號角及股癌來測試
-![alt text](image-13.png)
+![alt text](assets/automation/image-13.png)
 缺點應該是這拆不夠細
 
 Summary 的部分是使用 Claude API
@@ -38364,10 +38364,10 @@ https://tfjs-benchmarks.web.app/local-benchmark/
 https://tfjs-benchmarks.web.app/local-benchmark/
 ![](assets/browser_performance_benchmark/file-20260115235820838.png)
 
-https://www.antutu.com/html5/octane.html?inner=1
+`https://www.antutu.com/html5/octane.html?inner=1`（頁面已下線）
 ![](assets/browser_performance_benchmark/file-20260116224456053.png)
 
-https://www.antutu.com/html5/
+`https://www.antutu.com/html5/`（頁面已下線）
 ![](assets/browser_performance_benchmark/file-20260116224611240.png)
 
 https://alanhc.github.io/wasm-coremark/
@@ -38838,7 +38838,7 @@ CPU 很擅長「一件事快速做完」，而 GPU 擅長「同一件事分成�
 
 整個流程可以先用一張圖抓個印象——你寫的 `.cu` 檔會被 `nvcc` 編譯成執行檔，最後丟到 GPU 上跑：
 
-![從原始碼到 GPU 執行的過程：hello.cu 經 nvcc 編譯成 hello 執行檔，再由 GPU 執行](./cuda-build-pipeline.svg)
+![從原始碼到 GPU 執行的過程：hello.cu 經 nvcc 編譯成 hello 執行檔，再由 GPU 執行](assets/cuda-hello-world/cuda-build-pipeline.svg)
 
 接下來我們先把 Toolkit 裝好。
 
@@ -38945,7 +38945,7 @@ __global__ void hello() { ... }
 
 下面這張圖把 `<<<2, 4>>>` 展開，一眼就能看懂 Grid、Block、Thread 三層是怎麼包起來的：
 
-![執行緒階層圖：Grid 內含 Block 0 與 Block 1，每個 block 各有 thread 0 到 3，共 8 條 thread](./cuda-hierarchy.svg)
+![執行緒階層圖：Grid 內含 Block 0 與 Block 1，每個 block 各有 thread 0 到 3，共 8 條 thread](assets/cuda-hello-world/cuda-hierarchy.svg)
 
 ### `hello<<<2, 4>>>()` 那個奇怪的三角括號
 
@@ -38972,7 +38972,7 @@ GPU 和 CPU 是各跑各的。當 CPU 執行到 `hello<<<...>>>()`，它只是�
 
 用一張圖看 CPU 和 GPU 各自的時間線，就明白這個同步在擋什麼：
 
-![CPU 與 GPU 執行流程圖：CPU 啟動 kernel 後不等待，需靠 cudaDeviceSynchronize 停下來等 GPU 印完，否則可能提早 return](./cuda-cpu-gpu-flow.svg)
+![CPU 與 GPU 執行流程圖：CPU 啟動 kernel 後不等待，需靠 cudaDeviceSynchronize 停下來等 GPU 印完，否則可能提早 return](assets/cuda-hello-world/cuda-cpu-gpu-flow.svg)
 
 ---
 
@@ -39026,7 +39026,7 @@ Hello from block 1, thread 3
 ## data viz
 
 ## sankey diagram
-![alt text](image-2.png)
+![alt text](assets/data_viz/image-2.png)
 
 Sankiey Diagram 的重點是能量流向的視覺化，適合用來表示流程、資源分配等情境。
 
@@ -39065,9 +39065,10 @@ fig.show()
 系統 A → 系統 B → 又回 A
 經濟模型中存在雙向交易
 跟sankey diagram 不同的是Chord Diagram強調兩個節點的雙向關係
+![alt text](assets/data_viz/image-3.png)
 
 ## Treemap
-![alt text](image-4.png)
+![alt text](assets/data_viz/image-4.png)
 
 ---
 
@@ -41057,10 +41058,10 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 從 URL 匯入 e.g. `https://information-stationery-nations-conventional.trycloudflare.com/openapi.json`
 
-![alt text](image-11.png)
+![alt text](assets/gpts/image-11.png)
 
 ### 撰寫 prompt 並測試
-![alt text](image-12.png)
+![alt text](assets/gpts/image-12.png)
 
 ---
 
@@ -41137,7 +41138,7 @@ sudo update-grub
 ## health
 
 當你心情不好或處於慢性壓力中，腦下垂體會促使腎上腺分泌大量「皮質醇」（又稱壓力荷爾蒙）。
-![alt text](image-1.png)
+![alt text](assets/health/image-1.png)
 
 ---
 
@@ -43055,7 +43056,7 @@ Android 量產裝置一般不會依賴 kexec，一方面是 Verified Boot 的信
 
 
 Prioritizing your life
-![alt text](image.png)
+![alt text](assets/life/image.png)
 
 [李琳山教授 信號與人生 2023](https://youtu.be/MxoQV4M0jY8)
 - 如何 培養多元能力、體驗
@@ -44368,15 +44369,15 @@ cloudflared tunnel --url http://127.0.0.1:8000
 ## ChatGPT 使用 MCP server
 接下來要去ChatGPT 設定 MCP server
 去設定
-![alt text](image-6.png)
+![alt text](assets/mcp/image-6.png)
 連接器
-![alt text](image-8.png)
+![alt text](assets/mcp/image-8.png)
 建立
 MCP Server URL 要填寫剛才cloudflare tunnel 提供的網址/mcp
-![alt text](image-9.png)
+![alt text](assets/mcp/image-9.png)
 
 ## 直接在 ChatGPT 裡面呼叫剛才新增的 My MCP 
-![alt text](image-10.png)
+![alt text](assets/mcp/image-10.png)
 
 小範例參考
 https://github.com/alanhc/yt-mcp-server
@@ -44712,7 +44713,7 @@ RMA 那一格是最難設計的：你需要能分析退回來的故障品，但�
 r 是我們設定的預期年化報酬，i = r/12 是月化報酬，
 算出來，若以平均複利年報酬8%來算，每個月存 NT$38,958元，14年後可以存到約 1200 萬。
 
-![alt text](image-5.png)
+![alt text](assets/money/image-5.png)
 https://docs.google.com/spreadsheets/d/1YUxhozkRM6cVerxMCcI-50orvxZRavgVtHWyXH8_4RA/edit?usp=sharing
 
 ## 積極與防禦資產
@@ -45805,9 +45806,9 @@ n8n 以節點串接、支援自架，適合把重複的資訊處理流程自動�
 - **Plugin 生態**：豐富的社群外掛（Dataview、Templater、Excalidraw 等）可高度客製。
 - 檔案為本機 markdown，方便用 Git 版控或同步到雲端。
 
-![alt text](image-21.png)
+![alt text](assets/obsidian/image-21.png)
 
-![alt text](image-22.png)
+![alt text](assets/obsidian/image-22.png)
 
 ---
 
@@ -46304,7 +46305,7 @@ openclaw channels status --probe
 
 
 curl -i http://127.0.0.1:1337/v1/models \
-  -H "Authorization: Bearer af58535853"
+  -H "Authorization: Bearer YOUR_JAN_API_KEY"
 
 wsl --version
 wsl -l -v
@@ -46320,7 +46321,7 @@ networkingMode=mirrored
 ## Open WebUI
 
 
-![alt text](image-20.png)
+![alt text](assets/openwebui/image-20.png)
 使用openwebui
 ```
 curl -N \  'https://openwebui.0xfanslab.com/api/chat/completions' \  -H 'Authorization: Bearer <API Key>' \
@@ -51015,9 +51016,9 @@ preflight 在韌體開發中，指的是在正式部署或發布之前對軟體�
 
 ## use case
 由shortcut 輸入
-![alt text](image-17.png)
+![alt text](assets/productivity/image-17.png)
 由n8nwebhook處理
-![alt text](image-18.png)
+![alt text](assets/productivity/image-18.png)
 
 ---
 
@@ -57995,9 +57996,9 @@ E/TC:? 0 tee_ta_open_session:787 Failed for TA c3f6e2c0-... error 0xffff0000
 
 ## 參考資料
 
-- Trusted Firmware-A Documentation — QEMU virt Armv8-A: https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html（兩種開機方式、`ARM_LINUX_KERNEL_AS_BL33` 的權威來源）
-- TF-A 原始碼: https://github.com/ARM-software/arm-trusted-firmware（`bl1/bl1_main.c`、`bl2/bl2_main.c`、`lib/psci/psci_main.c`、`services/spd/opteed/`、`include/lib/smccc.h`）
-- OP-TEE OS: https://github.com/OP-TEE/optee_os（`core/arch/arm/plat-vexpress/platform_config.h`、`core/arch/arm/include/sm/teesmc_opteed.h`）
+- Trusted Firmware-A Documentation — QEMU virt Armv8-A: [https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html](https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html)（兩種開機方式、`ARM_LINUX_KERNEL_AS_BL33` 的權威來源）
+- TF-A 原始碼: [https://github.com/ARM-software/arm-trusted-firmware](https://github.com/ARM-software/arm-trusted-firmware)（`bl1/bl1_main.c`、`bl2/bl2_main.c`、`lib/psci/psci_main.c`、`services/spd/opteed/`、`include/lib/smccc.h`）
+- OP-TEE OS: [https://github.com/OP-TEE/optee_os](https://github.com/OP-TEE/optee_os)（`core/arch/arm/plat-vexpress/platform_config.h`、`core/arch/arm/include/sm/teesmc_opteed.h`）
 - OP-TEE Documentation — QEMU v8: https://optee.readthedocs.io/en/latest/building/devices/qemu.html
 - OP-TEE build repo（官方的一條龍流程，想直接玩的話用這個）: https://github.com/OP-TEE/build
 
