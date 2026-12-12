@@ -18,10 +18,10 @@ kernel 與 driver 層的觀測工具見 [Embedded 系列索引](embedded_index.m
 
 | 文章 | 內容 |
 |---|---|
-| [瀏覽器效能 Benchmark](../browser_performance_benchmark.md) | 用網頁 benchmark 量一台機器的性能：有哪些指標、**CPU／GPU／memory 怎麼可能被網頁量到（底層原理）**、實驗怎麼設計、有哪些工具、以及**限制**——WASM 拿不到的東西決定了網頁跑分的天花板。另含「能不能用 onnx / tensorflow.js / transformers.js 測 AI」的探討 |
-| [功耗 / 效能 Benchmark 工具](../power_benchmark.md) | 工具定位速查：**PCMark** 用貼近真實使用情境的工作負載（文書、瀏覽、視訊、影像編修）評整機，並有 **Battery Life** 測續航；3DMark 偏 GPU／遊戲圖形 |
-| [Benchmark 數據收集](../benchmark.md) | 各層跑分的實測截圖：硬體資訊、CPU、Geekbench、圖形與 GPU，以及 **WASM 的限制與實際表現**對照 |
-| [Benchmark：iPad Air 4](../benchmark_ipad_air.md) | 單一裝置的完整數據點：Geekbench CPU／Compute／**AI**、3DMark、Antutu、Memory、瀏覽器。當作對照組很好用 |
+| [瀏覽器效能 Benchmark](../perf/browser_performance_benchmark.md) | 用網頁 benchmark 量一台機器的性能：有哪些指標、**CPU／GPU／memory 怎麼可能被網頁量到（底層原理）**、實驗怎麼設計、有哪些工具、以及**限制**——WASM 拿不到的東西決定了網頁跑分的天花板。另含「能不能用 onnx / tensorflow.js / transformers.js 測 AI」的探討 |
+| [功耗 / 效能 Benchmark 工具](../perf/power_benchmark.md) | 工具定位速查：**PCMark** 用貼近真實使用情境的工作負載（文書、瀏覽、視訊、影像編修）評整機，並有 **Battery Life** 測續航；3DMark 偏 GPU／遊戲圖形 |
+| [Benchmark 數據收集](../perf/benchmark.md) | 各層跑分的實測截圖：硬體資訊、CPU、Geekbench、圖形與 GPU，以及 **WASM 的限制與實際表現**對照 |
+| [Benchmark：iPad Air 4](../perf/benchmark_ipad_air.md) | 單一裝置的完整數據點：Geekbench CPU／Compute／**AI**、3DMark、Antutu、Memory、瀏覽器。當作對照組很好用 |
 
 ## 二、實作紀錄：沒有現成工具的時候怎麼量
 
@@ -31,16 +31,16 @@ kernel 與 driver 層的觀測工具見 [Embedded 系列索引](embedded_index.m
 | [在 Pixel 8 上追一個 llama.cpp 的 SVE 效能退化](../llama-cpp-pixel8-sve-flash-attention.md) | 起點只是「thread 綁大核到底值不值得」，做完卻拿到四個沒預期的東西。**量測設計 → 異常數字 → 往下追到 SVE 與 flash attention** 的完整過程，是這一類裡最接近真實除錯節奏的一篇 |
 | [Pixel 8 上的 llama.cpp：NEON、SVE、KleidiAI 三種 build 的逐步實測](../llama-cpp-pixel8-neon-sve-kleidiai.md) | 上一篇的**逐步重現版與根因更正**：每一步指令都在，熱點是 `simd-gemm.h` 的 scalar fallback；附 KleidiAI 對 Q8_0／Q6_K 的 1.8–2.3 倍 |
 | [用 ftrace 看 Pixel 8 的熱節流](../pixel8-ftrace-thermal-pressure.md) | 「量到的頻率」跟「實際被壓的 capacity」是兩回事：`cpu_frequency` 看不到節流，要看 `thermal_pressure_update` |
-| [影片解碼效能觀察](../performance_experient.md) | 判讀練習：從 YouTube 偵錯面板的 `Codecs` 與 `Color` 欄位判斷**走軟解還是硬解**（VP9 Profile 2、`smpte2084 (PQ)`／`bt2020` HDR10），以及瀏覽器版與 App 版的關鍵差異 |
+| [影片解碼效能觀察](../perf/performance_experient.md) | 判讀練習：從 YouTube 偵錯面板的 `Codecs` 與 `Color` 欄位判斷**走軟解還是硬解**（VP9 Profile 2、`smpte2084 (PQ)`／`bt2020` HDR10），以及瀏覽器版與 App 版的關鍵差異 |
 
 ## 三、觀測層次與系統機制
 
 | 文章 | 內容 |
 |---|---|
-| [PMU、Ftrace、EMI：SoC 效能問題的三個觀測層次](../pmu-ftrace-emi.md) | **這一節的骨架**：三個縮寫看似無關，放進「一個效能問題該從哪裡看」就是互補的三層——**CPU 微架構層（PMU）、作業系統層（Ftrace）、記憶體子系統層（EMI）**。三個詞都有一詞多義問題，文章先釐清定義再談怎麼串起來用 |
-| [CPU DVFS](../cpu_dvfs.md) | 依負載調頻調壓的基本盤：功耗大致與**電壓平方及頻率**成正比，所以降頻降壓省電有感。Linux `cpufreq` 的 governor（performance／powersave／ondemand 等）、相關 sysfs 路徑與 Intel P-state |
-| [Priority Inversion](../os_priority_inversion.md) | 高優先權 task 被低優先權 task 持有的 lock 卡住，中優先權又搶走 CPU。經典案例是 **Mars Pathfinder** 的系統重啟；解法是 priority inheritance 與 priority ceiling |
-| [Hibernation：一份可以寫回 kernel 記憶體的快照](../hibernation.md) | 從效能／電源的角度看它只是慢版 suspend，但換個敘述——**hibernation image 是一份可以被完整寫回 kernel 記憶體的資料**——它就變成橫跨 driver 生命週期、freezer 協定、開機流程與 Secure Boot 信任鏈的結構性問題。含 `swsusp` snapshot 怎麼做、**「兩個 kernel」這個最反直覺的地方**、`dev_pm_ops` 四組 callback 的語意差異，以及信任鏈在哪裡斷開 |
+| [PMU、Ftrace、EMI：SoC 效能問題的三個觀測層次](../perf/pmu-ftrace-emi.md) | **這一節的骨架**：三個縮寫看似無關，放進「一個效能問題該從哪裡看」就是互補的三層——**CPU 微架構層（PMU）、作業系統層（Ftrace）、記憶體子系統層（EMI）**。三個詞都有一詞多義問題，文章先釐清定義再談怎麼串起來用 |
+| [CPU DVFS](../perf/cpu_dvfs.md) | 依負載調頻調壓的基本盤：功耗大致與**電壓平方及頻率**成正比，所以降頻降壓省電有感。Linux `cpufreq` 的 governor（performance／powersave／ondemand 等）、相關 sysfs 路徑與 Intel P-state |
+| [Priority Inversion](../perf/os_priority_inversion.md) | 高優先權 task 被低優先權 task 持有的 lock 卡住，中優先權又搶走 CPU。經典案例是 **Mars Pathfinder** 的系統重啟；解法是 priority inheritance 與 priority ceiling |
+| [Hibernation：一份可以寫回 kernel 記憶體的快照](../Linux/hibernation.md) | 從效能／電源的角度看它只是慢版 suspend，但換個敘述——**hibernation image 是一份可以被完整寫回 kernel 記憶體的資料**——它就變成橫跨 driver 生命週期、freezer 協定、開機流程與 Secure Boot 信任鏈的結構性問題。含 `swsusp` snapshot 怎麼做、**「兩個 kernel」這個最反直覺的地方**、`dev_pm_ops` 四組 callback 的語意差異，以及信任鏈在哪裡斷開 |
 
 ## 四、平台級的調校與迭代速度
 

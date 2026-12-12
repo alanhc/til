@@ -95,7 +95,7 @@ sidebar_label: Linux 核心名詞表
 - **atomic operation（原子操作）**：執行過程不會被其他執行緒打斷的基本操作，用來避免 data race。
 - **contention（競爭）**：多個執行緒同時搶同一個資源（例如同一把鎖、同一條 cache line）。競爭越多，等待越久。
 - **deadlock（死結）**：多個執行緒互相等待對方手上的資源，全部卡住。
-- **priority inheritance mutex**：低優先權的執行緒持有鎖、高優先權的在等時，暫時提升持鎖者的優先權，避免 priority inversion。詳見 [priority inversion](../os_priority_inversion.md)。
+- **priority inheritance mutex**：低優先權的執行緒持有鎖、高優先權的在等時，暫時提升持鎖者的優先權，避免 priority inversion。詳見 [priority inversion](../perf/os_priority_inversion.md)。
 
 ### 多工模式
 

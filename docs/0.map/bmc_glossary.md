@@ -18,10 +18,10 @@ sidebar_position: 5
 |---|---|---|
 | **BMC (Baseboard Management Controller)** | 主機板上獨立於 Host CPU 的管理控制器。通常是一顆 ARM SoC 跑嵌入式 Linux，即使 Host 關機仍持續運作 | [bootup](../BMC/bootup.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **OpenBMC** | Linux Foundation 主導的開源 BMC 韌體專案，廣泛用於 ASPEED AST2500/AST2600、Nuvoton NPCM 等管理晶片 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md)、[openbmc](../BMC/openbmc.md) |
-| **Canopy (Canopy OpenBMC)** | 建立在 OpenBMC upstream 之上的**企業級發行版**，由 BlindSpot Software GmbH 維護。類比關係：Linux Kernel → Ubuntu，OpenBMC → Canopy | [openbmc_canopybmc](../openbmc_canopybmc.md) |
-| **upstream-first** | Canopy 的核心策略：每週 rebase OpenBMC 最新版本，而非長年維護分叉。好處是不脫節、bug 可回饋社群 | [openbmc_canopybmc](../openbmc_canopybmc.md) |
-| **Hardware CI** | 每個 commit 都真的 build firmware、flash 到實體機（如 Coffee Lake + AST2600）開機並測 IPMI / Redfish / Sensor / GPIO，而不只跑 bitbake 與 unit test | [openbmc_canopybmc](../openbmc_canopybmc.md) |
-| **LTS (Long Term Support)** | Canopy 的長期維護版本（如 2026.06、2028.06），提供 security patch 與 bug fix，不像 upstream 只是不斷往前 | [openbmc_canopybmc](../openbmc_canopybmc.md) |
+| **Canopy (Canopy OpenBMC)** | 建立在 OpenBMC upstream 之上的**企業級發行版**，由 BlindSpot Software GmbH 維護。類比關係：Linux Kernel → Ubuntu，OpenBMC → Canopy | [openbmc_canopybmc](../BMC/openbmc_canopybmc.md) |
+| **upstream-first** | Canopy 的核心策略：每週 rebase OpenBMC 最新版本，而非長年維護分叉。好處是不脫節、bug 可回饋社群 | [openbmc_canopybmc](../BMC/openbmc_canopybmc.md) |
+| **Hardware CI** | 每個 commit 都真的 build firmware、flash 到實體機（如 Coffee Lake + AST2600）開機並測 IPMI / Redfish / Sensor / GPIO，而不只跑 bitbake 與 unit test | [openbmc_canopybmc](../BMC/openbmc_canopybmc.md) |
+| **LTS (Long Term Support)** | Canopy 的長期維護版本（如 2026.06、2028.06），提供 security patch 與 bug fix，不像 upstream 只是不斷往前 | [openbmc_canopybmc](../BMC/openbmc_canopybmc.md) |
 
 ### D-Bus
 
@@ -496,10 +496,10 @@ sidebar_position: 5
 | **storage node（儲存節點）** | 提供共享儲存，常搭配分散式/平行檔案系統（Ceph、Lustre、NFS），讓各 compute node 共用同一份資料 | [data_center](../BMC/data_center.md) |
 | **job scheduler** | headnode 上的作業排程器，如 Slurm、PBS | [data_center](../BMC/data_center.md) |
 | **out-of-band 管理** | 每個節點內建 BMC，透過獨立的管理網路（IPMI/Redfish）遠端開關機、監控感測器、更新韌體，**不必實體接觸機器** | [data_center](../BMC/data_center.md) |
-| **in-band vs out-of-band telemetry** | in-band 是 host 端自己回報（OTel SDK、node_exporter），host 當機就斷；out-of-band 由 BMC 經獨立管理網路回報溫度、電源、風扇與硬體錯誤，host 當機時仍可用 | [telemetry-otel-bmc-grafana](../telemetry-otel-bmc-grafana.md) |
-| **OpenTelemetry（OTel）** | CNCF 專案，2019 年由 OpenTracing 與 OpenCensus 合併；定義 telemetry 的 SDK、OTLP 協定與 Collector，**不負責儲存與視覺化** | [telemetry-otel-bmc-grafana](../telemetry-otel-bmc-grafana.md) |
-| **Redfish TelemetryService** | Redfish 的 metric 報表機制：MetricDefinitions（能收什麼）、MetricReportDefinitions（收哪些、多久收）、MetricReports（實際報表）、Triggers（越限觸發）；OpenBMC 由 telemetry daemon 提供、bmcweb 對外 | [telemetry-otel-bmc-grafana](../telemetry-otel-bmc-grafana.md) |
-| **LGTM stack** | Grafana Labs 的 Loki（logs）、Grafana（UI）、Tempo（traces）、Mimir（metrics）；Loki 不索引 log 內容、只索引 label，所以高基數欄位不要放進 label | [telemetry-otel-bmc-grafana](../telemetry-otel-bmc-grafana.md) |
+| **in-band vs out-of-band telemetry** | in-band 是 host 端自己回報（OTel SDK、node_exporter），host 當機就斷；out-of-band 由 BMC 經獨立管理網路回報溫度、電源、風扇與硬體錯誤，host 當機時仍可用 | [telemetry-otel-bmc-grafana](../BMC/telemetry-otel-bmc-grafana.md) |
+| **OpenTelemetry（OTel）** | CNCF 專案，2019 年由 OpenTracing 與 OpenCensus 合併；定義 telemetry 的 SDK、OTLP 協定與 Collector，**不負責儲存與視覺化** | [telemetry-otel-bmc-grafana](../BMC/telemetry-otel-bmc-grafana.md) |
+| **Redfish TelemetryService** | Redfish 的 metric 報表機制：MetricDefinitions（能收什麼）、MetricReportDefinitions（收哪些、多久收）、MetricReports（實際報表）、Triggers（越限觸發）；OpenBMC 由 telemetry daemon 提供、bmcweb 對外 | [telemetry-otel-bmc-grafana](../BMC/telemetry-otel-bmc-grafana.md) |
+| **LGTM stack** | Grafana Labs 的 Loki（logs）、Grafana（UI）、Tempo（traces）、Mimir（metrics）；Loki 不索引 log 內容、只索引 label，所以高基數欄位不要放進 label | [telemetry-otel-bmc-grafana](../BMC/telemetry-otel-bmc-grafana.md) |
 
 ---
 
