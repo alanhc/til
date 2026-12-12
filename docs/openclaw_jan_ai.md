@@ -1,7 +1,7 @@
 # OpenClaw + JAN AI
 
 curl -i http://127.0.0.1:1337/v1/models \
-  -H "Authorization: Bearer af58535853"
+  -H "Authorization: Bearer <JAN_API_KEY>"
 
 
 wsl --version
