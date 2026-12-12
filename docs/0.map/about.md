@@ -61,8 +61,8 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 
 | 主題 | 文章 |
 |---|---|
-| AI agent 的安全架構 | [Kubernetes 作為 AI 代理系統之縱深防禦平台](../HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md) |
-| AI 輔助韌體開發 | [MCP、Skills 與 Harness 的三層拆解](../ai-firmware-mcp-skills-harness.md) |
+| AI agent 的安全架構 | [Kubernetes 作為 AI 代理系統之縱深防禦平台](../AI/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md) |
+| AI 輔助韌體開發 | [MCP、Skills 與 Harness 的三層拆解](../AI/ai-firmware-mcp-skills-harness.md) |
 | 效能除錯的實戰過程 | [在 Pixel 8 上追一個 llama.cpp 的 SVE 效能退化](../llama-cpp-pixel8-sve-flash-attention.md) |
 | 開機流程的全景 | [從按下電源到 Linux：PC、伺服器、Android、ARM Server](../boot-flow-intro.md) |
 | 設計筆記 | [設備租約與遠端除錯通道](../BMC/device-lease-design.md) |

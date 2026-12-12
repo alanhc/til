@@ -1,6 +1,6 @@
 # Hermes on Kubernetes
 
-![alt text](assets/image.png)
+![alt text](../assets/image.png)
 
 
 可以把 Hermes on Kubernetes 的安全架構想成一句話：
