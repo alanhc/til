@@ -319,8 +319,8 @@ E/TC:? 0 tee_ta_open_session:787 Failed for TA c3f6e2c0-... error 0xffff0000
 
 ## 參考資料
 
-- Trusted Firmware-A Documentation — QEMU virt Armv8-A: https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html（兩種開機方式、`ARM_LINUX_KERNEL_AS_BL33` 的權威來源）
-- TF-A 原始碼: https://github.com/ARM-software/arm-trusted-firmware（`bl1/bl1_main.c`、`bl2/bl2_main.c`、`lib/psci/psci_main.c`、`services/spd/opteed/`、`include/lib/smccc.h`）
-- OP-TEE OS: https://github.com/OP-TEE/optee_os（`core/arch/arm/plat-vexpress/platform_config.h`、`core/arch/arm/include/sm/teesmc_opteed.h`）
+- Trusted Firmware-A Documentation — QEMU virt Armv8-A: [https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html](https://trustedfirmware-a.readthedocs.io/en/latest/plat/qemu.html)（兩種開機方式、`ARM_LINUX_KERNEL_AS_BL33` 的權威來源）
+- TF-A 原始碼: [https://github.com/ARM-software/arm-trusted-firmware](https://github.com/ARM-software/arm-trusted-firmware)（`bl1/bl1_main.c`、`bl2/bl2_main.c`、`lib/psci/psci_main.c`、`services/spd/opteed/`、`include/lib/smccc.h`）
+- OP-TEE OS: [https://github.com/OP-TEE/optee_os](https://github.com/OP-TEE/optee_os)（`core/arch/arm/plat-vexpress/platform_config.h`、`core/arch/arm/include/sm/teesmc_opteed.h`）
 - OP-TEE Documentation — QEMU v8: https://optee.readthedocs.io/en/latest/building/devices/qemu.html
 - OP-TEE build repo（官方的一條龍流程，想直接玩的話用這個）: https://github.com/OP-TEE/build

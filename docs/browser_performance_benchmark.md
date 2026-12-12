@@ -74,10 +74,10 @@ https://tfjs-benchmarks.web.app/local-benchmark/
 ![](assets/browser_performance_benchmark/file-20260115235820838.png)
 
 
-https://www.antutu.com/html5/octane.html?inner=1
+`https://www.antutu.com/html5/octane.html?inner=1`（頁面已下線）
 ![](assets/browser_performance_benchmark/file-20260116224456053.png)
 
-https://www.antutu.com/html5/
+`https://www.antutu.com/html5/`（頁面已下線）
 ![](assets/browser_performance_benchmark/file-20260116224611240.png)
 
 https://alanhc.github.io/wasm-coremark/

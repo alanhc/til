@@ -44,17 +44,25 @@ jobs:
           #     (HTTP/2 protocol error), not a dead page
           #   exclude gemini.google.com: private chat links kept as source
           #     provenance; only openable by the author, never by a reader
+          #   exclude nxp.com: answers 404 to the CI checker for documents
+          #     that load fine in a browser (UM10204, UG10158, PCA9555 page)
+          #   --accept 503: android.googlesource.com rate-limits CI runners
+          #     with 503; a different handful of its URLs fails each week
+          #   --user-agent: several sites (mailing-list archives, personal
+          #     blogs, st.com PDFs) 404 or block lychee's default UA
           args: >-
             --base https://alanhc.github.io
             --exclude "alanhc\.github\.io"
             --exclude "gitbooks\.io"
             --exclude "edn\.com"
             --exclude "gemini\.google\.com"
+            --exclude "nxp\.com"
             --exclude-all-private
             --no-progress
             --max-concurrency 8
             --max-retries 2
             --timeout 30
-            --accept 200,202,206,403,429
+            --accept 200,202,206,403,429,503
+            --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
             "build/**/*.html"
           fail: true

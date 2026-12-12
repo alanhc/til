@@ -128,4 +128,4 @@ i2cdump -y 7 0x50          # 傾印整顆 EEPROM，看 FRU header 對不對
 ## 參考
 
 - [TMP75 Datasheet（TI）](https://www.ti.com/product/TMP75)
-- [i2c-tools 使用說明](https://www.kernel.org/doc/html/latest/i2c/i2c-tools.html)
+- [i2c-tools 原始碼與說明（kernel.org）](https://git.kernel.org/pub/scm/utils/i2c-tools/i2c-tools.git/)

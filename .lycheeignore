@@ -6,3 +6,7 @@ twitter.com
 threads.net
 blog.csdn.net
 www.gnu.org
+# Author's own side-project demos on Vercel; deployments are paused (402).
+# Remove these once the deployments are restored.
+time-management-lime\.vercel\.app
+breathe-journal\.vercel\.app
