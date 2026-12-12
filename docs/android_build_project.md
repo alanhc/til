@@ -38,8 +38,8 @@ repo has been initialized in /home/alanhc/aosp
 
 4 directories, 2 files
 ```
-![alt text](<截圖 2025-11-05 晚上7.24.58.png>)
-![alt text](<截圖 2025-11-05 晚上7.24.21.png>)
+![alt text](assets/android_build_project/screenshot-20251105-192458.png)
+![alt text](assets/android_build_project/screenshot-20251105-192421.png)
 
 $ repo sync -c -j1 --fail-fast
 Syncing: 100% (987/987), done in 41m53.124s

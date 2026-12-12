@@ -1,7 +1,7 @@
 # 人生
 
 Prioritizing your life
-![alt text](image.png)
+![alt text](assets/life/image.png)
 
 
 [李琳山教授 信號與人生 2023](https://youtu.be/MxoQV4M0jY8)

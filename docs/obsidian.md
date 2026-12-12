@@ -9,6 +9,6 @@
 - **Plugin 生態**：豐富的社群外掛（Dataview、Templater、Excalidraw 等）可高度客製。
 - 檔案為本機 markdown，方便用 Git 版控或同步到雲端。
 
-![alt text](image-21.png)
+![alt text](assets/obsidian/image-21.png)
 
-![alt text](image-22.png)
+![alt text](assets/obsidian/image-22.png)
