@@ -91,7 +91,6 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Agent Skills](https://alanhc.github.io/til/docs/AI/skills): Agent skills 讓 AI coding agent（如 Claude Code）以可重複使用的技能模組擴充能力，安裝後即可在對話中被自動或手動觸發。
 - [VAD 是什麼？Silero VAD 跟晶片效能有什麼關係？](https://alanhc.github.io/til/docs/AI/vad-silero-chip-performance): **VAD（Voice Activity Detection，語音活動偵測）** 做的是一個二元判斷：這一小段音訊裡**有沒有人在說話**。
 - [Agent Skills（skills.sh）](https://alanhc.github.io/til/docs/AI/vercel_skills): Vercel 相關的 agent skills 平台，用於瀏覽、安裝與分享可重複使用的 AI agent 技能（skills）。
-- [ARM Trusted Firmware(TF-A)解析:Android 開機前,你的手機都在跑什麼?](https://alanhc.github.io/til/docs/ARM_Trusted_Firmware_解析): > 目標讀者:嵌入式/韌體工程師,或想進入 Android firmware / bootloader 領域的開發者。
 - [Android Verified Boot（AVB）深入解析：從信任根到 vbmeta 的完整開機驗證](https://alanhc.github.io/til/docs/Android-Verified-Boot-AVB): > 給 Android 系統開發者的技術長文——理解 AVB 的設計動機、信任鏈運作、vbmeta 結構、dm-verity 驗證，以及刷機與客製化時最常踩到的雷。
 - [Android Build Number](https://alanhc.github.io/til/docs/Android_build_number): `BP4A.251205.006` 的 Build ID 解析：
 - [BMC 開機流程](https://alanhc.github.io/til/docs/BMC/bootup): BMC 通常是一顆 ARM SoC（如 ASPEED AST2500/AST2600），跑一套嵌入式 Linux。開機大致經過 **bootloader → kernel（zImage）→ rootfs** 三個階段。
@@ -146,8 +145,6 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [韌體測試流程](https://alanhc.github.io/til/docs/BMC/testing): BMC 韌體驗證通常圍繞三件事展開：**test plan（測試計畫）→ functional testing（功能測試）→ report（測試報告）**。
 - [Thermal Management](https://alanhc.github.io/til/docs/BMC/thermal): BMC 的散熱管理：讀溫度感測器，依策略調整風扇轉速，在「不過熱」與「不吵/省電」之間取平衡。
 - [Yocto Project](https://alanhc.github.io/til/docs/BMC/yocto): OpenBMC 用 **Yocto Project** 這套嵌入式 Linux build 框架來產生 BMC firmware image。它不是一個發行版，而是「幫你組出自己發行版」的工具鏈。
-- [DFT（Design for Test）工程實務整理](https://alanhc.github.io/til/docs/DFT_Design_for_Test_工程實務): > 給 IC 工程師的可測試性設計筆記：從為什麼要 DFT，到 scan、ATPG、BIST、boundary scan 的實作重點與量產考量。
-- [DFT Verification 學習筆記](https://alanhc.github.io/til/docs/DFT_Verification_學習筆記): > 整理 DFT Verification（DFT 的 simulation-based 驗證）需要的知識結構。這個領域的核心是**驗證能力**，不是純 DFT 設計：DFT 知識（Scan/ATPG/BIST/JTAG）是差異化的部分，真正的地基是驗證方法、debug、以及對 SoC 架構的理解。
 - [回溯（Backtracking）](https://alanhc.github.io/til/docs/DSA/Backtracking): **回溯（Backtracking）** 是一種系統化窮舉所有可能的方法：一步步做選擇往下探，走到底或走不通就**退回上一步、還原狀態，換另一個選擇再試**。它本質上是帶「撤銷」動作的 DFS，是解決「列出所有排列 / 組合 / 子集 / 路徑」這類題目的萬用框架。面試裡只要你認得出題目在要「...
 - [二分搜尋（Binary Search）](https://alanhc.github.io/til/docs/DSA/Binary-Search): **二分搜尋（Binary Search）** 是「每次把搜尋範圍砍一半」的技巧，在有序資料上把 O(n) 的線性搜尋降到 **O(log n)**。概念人人會講，但真正在面試白板上寫對的人不多——因為它的難不在主概念，而在**邊界處理**。off-by-one、無窮迴圈、`lo`/`hi` ...
 - [位元運算（Bit Manipulation）](https://alanhc.github.io/til/docs/DSA/Bit-Manipulation): **位元運算（Bit Manipulation）** 是直接對整數的二進位表示逐位操作的技巧。對做韌體（firmware）的人來說，這不是「面試才用的花招」，而是每天在讀寫暫存器、拼裝旗標、做記憶體對齊時都會碰到的基本功。這篇用 **C** 來寫，因為底層工作幾乎都在 C 的世界裡。
@@ -170,26 +167,40 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [找出哪幾個 bit 是 1：`%2` 加右移，以及位置計數器放錯地方](https://alanhc.github.io/til/docs/DSA/bit-positions): LeetCode 191 問的是「一個數字有幾個 bit 是 1」。寫之前，我先寫了一個暖身版：**印出哪幾個位置是 1**。例如 37 的二進位是 `100101`，從右邊數第 1、3、6 位是 1，就印出 `1 3 6`。
 - [合併兩個有序陣列：LC88 從後面填，以及我踩過的四個邊界錯誤](https://alanhc.github.io/til/docs/DSA/merge-sorted-array): 合併兩個已排序的陣列，是 merge sort 的核心步驟，也是雙指標最基本的應用。這篇先寫「另外開一個陣列」的一般版本，再寫 LeetCode 88 要求的「原地合併」版本，最後整理實際寫的時候踩到的錯誤，**幾乎全部都是越界**。
 - [刪除有序串列的重複節點：LC83 為什麼內層要用 while](https://alanhc.github.io/til/docs/DSA/remove-duplicates-sorted-list): LeetCode 83：給一條**已排序**的 linked list，把重複的數字刪到只剩一個。因為已經排序，一樣的數字一定排在一起，所以只要比較「自己」和「下一個」就好。
+- [ARM Server 韌體技能地圖：DMTF 協定組、UEFI，與一台桌上型 BMC + ERoT](https://alanhc.github.io/til/docs/Embedded/arm-server-firmware-skill-map): 從公開規格、開源專案與業界常見分工，整理 ARM server 韌體分成哪幾條軌道，每條需要什麼；哪些能用 QEMU 補完、哪些非得碰硬體不可。附一個用 BeagleBone Black + STM32 搭出 BMC + satellite MCU 子系統的練習專案。
+- [Arm 虛擬化的隔離：從 Stage-2 到 Realm，四道邊界怎麼疊起來](https://alanhc.github.io/til/docs/Embedded/arm-virtualization-isolation): > 這篇文章想回答一個問題：當我們說「這個 VM 被隔離了」，到底是誰、在哪一層、用什麼硬體機制擋住了誰？
 - [Booting My Own Linux 7.3 Build on a BeagleBone Black](https://alanhc.github.io/til/docs/Embedded/bbb-kernel-7.3-bringup-en): > 中文版：[在 BeagleBone Black 上把自己編的 Linux 7.3 開起來](./bbb-kernel-7.3-bringup.md)
 - [在 BeagleBone Black 上把自己編的 Linux 7.3 開起來](https://alanhc.github.io/til/docs/Embedded/bbb-kernel-7.3-bringup): > English version: [Booting My Own Linux 7.3 Build on a BeagleBone Black](./bbb-kernel-7.3-bringup-en.md)
 - [在 BeagleBone Black 上驗證 arm32 kexec，順便修掉一個 cpsw 的 kexec bug](https://alanhc.github.io/til/docs/Embedded/bbb-kexec-cpts): 接續[自己編的 Linux 7.3 開機](./bbb-kernel-7.3-bringup.md)：這次要讓 u-root 的 `kexec` 在 32-bit arm 真機上，從一顆 kernel 直接跳進另一顆 kernel，不經過 U-Boot。過程中在 u-root 和 Linux ...
 - [在 BeagleBone Black 上寫一個最小的 platform driver](https://alanhc.github.io/til/docs/Embedded/bbb-platform-driver): [U-Boot 練習](./bbb-uboot-bringup.md)裡用 `md`/`mw` 直接戳 GPIO1 暫存器點亮 USR LED。這次把同一件事交給 kernel：寫一個 platform driver，靠 device tree 找到 LED，先用自己的 sysfs 屬性控制，...
 - [BeagleBone Black 的 SPL 原始碼導讀：從 Boot ROM 到 DRAM](https://alanhc.github.io/til/docs/Embedded/bbb-spl-source-walkthrough): [上一篇](./bbb-uboot-bringup.md)從記憶體的角度走了一次開機：Boot ROM 把 MLO 搬進 SRAM，SPL 叫醒 DDR，再把 U-Boot 搬進 DRAM。那篇只講「搬到哪」，這篇照著 U-Boot 原始碼，一行一行看 SPL 是**怎麼**做到的：上電後第一...
 - [BeagleBone Black bring-up 練習：從 UART 到手動 bootz](https://alanhc.github.io/til/docs/Embedded/bbb-uboot-bringup): 用 BeagleBone Black（AM335x）練 bring-up 的第一天紀錄：接 debug UART、錄完整開機 log、在 U-Boot 裡直接戳 GPIO 暫存器點 LED，最後不靠 `bootcmd`，自己一步步把 Linux 開起來。
+- [Bring-up:新硬體從「不會動」到「能量產」的關鍵戰役](https://alanhc.github.io/til/docs/Embedded/bringup-article): 在晶片與硬體產業,有一個時刻的張力不亞於火箭發射:tape-out 數個月後,第一批工程樣品(engineering sample)從封測廠送回實驗室,bring-up 團隊把晶片放上測試板、接上電源、按下開關。接下來幾小時到幾天內發生的事,將決定這顆花費數千萬甚至上億美元開發的晶片,是走向量...
 - [Bring-up 學習路線：從 Blue Pill、BeagleBone Black 到 Tegra](https://alanhc.github.io/til/docs/Embedded/bringup-learning-path): 這篇整理用手邊開發板學 bring-up 的順序：先在 STM32 Blue Pill 練除錯工具，再用 BeagleBone Black 走完整條 Linux 開機鏈，最後挑一塊 mainline 支援還不完整的板子做真正的 bring-up。各階段已經寫成筆記的部分，直接連到對應文章。
 - [Buildroot](https://alanhc.github.io/til/docs/Embedded/buildroot): `make menuconfig`
 - [C 變數放在哪一區？用 nm、size、readelf、objdump 親眼看 .text／.rodata／.data／.bss](https://alanhc.github.io/til/docs/Embedded/c-sections-nm-size-readelf): 教科書都會畫一張「程式的記憶體分區」圖：`.text`、`.rodata`、`.data`、`.bss`，再加上執行時才有的 stack 和 heap。這張圖背起來不難，但很容易背了就忘，所以這篇反過來：**寫一個六行的 C 檔，編譯成 `.o`，用四個指令看每個變數到底被放進哪一區**，最後...
 - [在 Blue Pill 上跑 dapboot：用 GDB 單步看 bootloader 交棒，再用 USB DFU 換 app](https://alanhc.github.io/til/docs/Embedded/dapboot-bluepill): [上一篇](./ft232h-jtag-stm32.md)用 FT232H 當 JTAG 除錯器，燒了一支裸機 blink。[MT7697 那篇](./mt7697-bootloader-walkthrough.md)則是讀了一份「存在 flash、搬到 RAM 執行、寫死位址跳過去」的 bo...
+- [三個子系統，同一套心法：DRM、V4L2、ASoC 的共通設計模式](https://alanhc.github.io/til/docs/Embedded/drm-v4l2-asoc-common-patterns): 顯示 (DRM/KMS)、視訊 (V4L2 + Media Controller)、音訊 (ALSA/ASoC) 表面上是三套毫不相干的 API，但它們解的是同一類問題：**一條由多顆獨立 IP 串起來的硬體管線，要讓 userspace 能列舉、協商、設定、餵資料，而且 uAPI 一旦公開就...
+- [嵌入式系統背景知識](https://alanhc.github.io/til/docs/embedded): Bootloader kernel domain knowledge background — 嵌入式 Linux 系統從開機到執行的主要組成。
+- [韌體 Image 管理](https://alanhc.github.io/til/docs/Embedded/firmware_image_management): QA 在 XTS 期間可能要image，但一個專案無時無刻要有人上code，要怎麼去透過自動化機制去管理，這就是 會有正式image可以比較嚴謹給QA使用以及用於提前找出問題讓 system integration team 在正式image 前就發現問題
+- [韌體自動化測試](https://alanhc.github.io/til/docs/Embedded/firmware_testing): 韌體測試和一般軟體測試最大的差別是：**測試對象是一塊實體板子**。你不能像跑 unit test 那樣「開一個 container 跑完就丟」，而是要處理燒錄、上電、序列埠輸出、板子當掉要能強制斷電重來這些事。
 - [用 FT232H 當 JTAG 除錯器：掃 STM32 Blue Pill 的 TAP、燒 blink、GDB 停在 main](https://alanhc.github.io/til/docs/Embedded/ft232h-jtag-stm32): 手上那塊驅動 TFT 用的 [FT232H](./ft232h-spi-tft.md)，D0–D3 剛好就是 JTAG 的 TCK／TDI／TDO／TMS。這篇把它接到一塊 STM32F103C8T6 Blue Pill，用 OpenOCD 從 **掃 JTAG 鏈** 開始，一路做到 **燒...
 - [FT232H 驅動 0.96" SPI TFT（ST7735）](https://alanhc.github.io/til/docs/Embedded/ft232h-spi-tft): 用 FT232H 當「USB 轉 SPI」，直接從 Windows 上的 Python 驅動一片 0.96 吋 SPI 彩色 TFT，最後做成新聞 + 時鐘小螢幕。
+- [NVIDIA GPU 檢查](https://alanhc.github.io/til/docs/Embedded/gpu_nvidia): lsmod | grep nvidia
 - [一題經典的 ISR 面試題：compute_area 錯在哪裡？](https://alanhc.github.io/til/docs/Embedded/isr-compute-area-pitfalls): 嵌入式面試很常出這一題，最早出自 Nigel Jones 的〈A 'C' Test: The 0x10 Best Questions for Would-be Embedded Programmers〉，題目只有幾行：
 - [linker script 入門（一）：MEMORY 畫倉庫、SECTIONS 放東西](https://alanhc.github.io/til/docs/Embedded/linker-script-basics-memory-sections): [上一篇](./c-sections-nm-size-readelf.md)看到 `.o` 裡每個 section 的位址都是 0，因為還沒 link。這篇接著問：**link 之後的位址是誰決定的？** 答案是 linker script。
 - [linker script 入門（二）：位置計數器、書籤，與 startup 怎麼搬 .data、清 .bss](https://alanhc.github.io/til/docs/Embedded/linker-script-symbols-startup): [上一篇](./linker-script-basics-memory-sections.md)講到 `.data` 有兩個位址：初始值存在 flash（LMA，書架），執行時在 RAM（VMA，流理台），開機時要由 startup 把書架上的內容影印到流理台。
 - [LinkIt 7697 的 bootloader 原始碼導讀：向量表、自我搬移與 jump_to](https://alanhc.github.io/til/docs/Embedded/mt7697-bootloader-walkthrough): LinkIt 7697 是 MediaTek 的 Wi-Fi + BLE 開發板，晶片是 MT7697（Cortex-M4F）。MediaTek 在 GitHub 上公開了 Arduino 用的 SDK（[`MediaTek-Labs/Arduino-Add-On-for-LinkIt-SDK...
+- [MediaTek UART APDMA：從 Virtual FIFO 硬體模型讀懂 `mtk-uart-apdma.c`](https://alanhc.github.io/til/docs/Embedded/mtk-uart-apdma): > 本文對照 `torvalds/linux` master 分支（2026-07）的 `drivers/dma/mediatek/mtk-uart-apdma.c` 與 `drivers/tty/serial/8250/8250_mtk.c` 撰寫，所有 register offset、常數...
+- [Raspberry Pi](https://alanhc.github.io/til/docs/Embedded/raspberry-pi): 單板電腦 Raspberry Pi 的筆記。
+- [從 Linux 走進 SoC 內部：RTOS 與 co-processor 韌體的學習地圖](https://alanhc.github.io/til/docs/Embedded/rtos-coprocessor-roadmap): > **這篇寫給誰**：已經懂 Linux / Android 平台，想往 SoC 韌體、BSP、平台系統軟體方向走的人。
+- [Rust 韌體筆記：常被追問的那些點](https://alanhc.github.io/til/docs/Embedded/rust-firmware-notes): > 定位：寫給**已經有 C / 系統軟體底子**、想把 Rust 用在 BSP / bare-metal 韌體上的人。
 - [SPL 當 BL2：arm64 pre-relocation 的三個約束，與 QEMU 的極限](https://alanhc.github.io/til/docs/Embedded/spl-as-bl2-arm64-internals): 用 GDB 實測 arm64 SPL 在 relocation 之前的執行環境：gd 為什麼綁 x18、malloc_limit 在 board_init_f 為什麼是 0、BSS 清零的真正時機（下毒驗證）、gd 搬家為什麼要修 DM 的環狀 list，以及 fdtgrep 用 bootph...
 - [State Machine](https://alanhc.github.io/til/docs/Embedded/state_machine): State Machine
 - [把 STM32F103 的 ROM bootloader 讀出來：從向量表、啟動組語一路追到 C 的 main](https://alanhc.github.io/til/docs/Embedded/stm32f103-rom-bootloader): [上一篇](./dapboot-bluepill.md)在 Blue Pill 上跑開源的 dapboot。這篇回頭看晶片**出廠就燒好**的那支 bootloader：BOOT0 拉高開機時執行的 system memory bootloader（`0x1FFF_F000`）。
 - [自己寫 STM32F103 的 startup 和 SysTick 中斷：用 GDB 看 CPU 從向量表走到 main、再被中斷打斷](https://alanhc.github.io/til/docs/Embedded/stm32f103-startup-systick): [上一篇](./stm32f103-rom-bootloader.md)把 ST 的 ROM bootloader 讀出來反組譯，一路追「向量表 → 啟動組語 → RAM 初始化 → `main`」。讀別人的程式碼很容易看過就忘，所以這篇反過來：**自己寫一支最小的程式，把同一條路走一遍**，...
+- [Tegra BSP 學習地圖](https://alanhc.github.io/til/docs/Embedded/tegra-bsp-learning-map): > 更新：2026-09-21 ・ 作者：Alan Tseng
+- [異構 SoC 的 IPC 與三種 Domain：一份自學地圖](https://alanhc.github.io/til/docs/Embedded/til-heterogeneous-ipc-and-domains): > 素材：mainline kernel、TF-A，以及手邊的兩塊開發板。
 - [Das U-Boot](https://alanhc.github.io/til/docs/Embedded/uboot): U-Boot 是 embedded 平台最常見的 bootloader，負責初始化硬體、載入 kernel 與 device tree，並跳入 OS。提供互動式命令列，方便開發與除錯。
 - [Yocto Project](https://alanhc.github.io/til/docs/Embedded/yocto): Yocto 是一套用來「打造客製化 embedded Linux 發行版」的建構框架。它不是一個發行版，而是幫你從原始碼建出專屬的 toolchain、kernel、rootfs image 的工具集。核心建構引擎是 **BitBake** 搭配 **OpenEmbedded**。
 - [在 Arduino 101 上跑 Zephyr（Windows + WSL）](https://alanhc.github.io/til/docs/Embedded/zephyr-arduino-101): Arduino 101（海外版叫 Genuino 101）用的是 Intel Curie 模組，裡面是 Quark SE C1000：一顆 32 MHz 的 x86（Quark）核心加一顆 ARC EM 感測器子系統核心，兩顆共用記憶體、同時運作。這篇記錄在 Windows 11 上用 WSL...
@@ -207,9 +218,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Ubuntu 常用指令](https://alanhc.github.io/til/docs/Linux/ubuntu_cmds): 一些日常會用到的 Ubuntu 指令筆記。
 - [Ubuntu PPA 404 錯誤](https://alanhc.github.io/til/docs/Linux/ubuntu_ppa_error): 有時候會看到類似
 - [Microdroid：Android 為什麼要在手機裡再開一台 Android](https://alanhc.github.io/til/docs/Microdroid): > 讀者定位：知道 Android 開機流程、SELinux、AVB 大概在做什麼，但沒碰過 AVF / pKVM。本文從「為什麼需要」講到「開機鏈每一步在驗什麼」，最後收在實務邊界。
-- [Secure Boot 解析:從一顆 eFuse 到 Android 開機的完整信任鏈](https://alanhc.github.io/til/docs/Secure_Boot_解析): > 目標讀者:嵌入式/韌體工程師。本文是〈ARM Trusted Firmware 解析〉的姊妹篇——上一篇講「誰在跑」,這一篇講「憑什麼信任它」。
 - [把 ABL 拆開看:AVB 驗證在真機上到底怎麼跑](https://alanhc.github.io/til/docs/abl-avb-reversing): > 這是 [vboot vs AVB] 那篇的續集。上一篇談的是「規格上兩套 Verified Boot 的設計差異」——那是紙上的 AVB。這篇要做的是把 Qualcomm 手機的 **ABL(Android Boot Loader)** 反組譯出來,對照 AOSP 的 `libavb` 原...
-- [ACPI 與 Device Tree 到底差在哪:從「kernel 怎麼知道板子上有什麼」講起](https://alanhc.github.io/til/docs/acpi-vs-devicetree): > 本文為入門導向,假設你寫過應用層程式、大致知道 driver 是什麼,但沒實際碰過開機階段的硬體描述。所有範例與引用皆來自公開規格與 mainline kernel 文件,文末附完整出處。
 - [adb logcat 與 UART:Android 除錯的兩把刀](https://alanhc.github.io/til/docs/adb-logcat-vs-uart): 做 Android 開發或板級(BSP)工作時,幾乎一定會碰到兩個抓 log 的手段:`adb logcat` 和 UART 序列埠。新手常有個疑問——「我都能接 UART 了,為什麼還要 logcat?」這篇把兩者的定位、用法與互補關係一次講清楚。
 - [優化 Android Platform Build Time:從 Full Build 到快速迭代工作流](https://alanhc.github.io/til/docs/android-build-time-optimization): 在 Android platform(AOSP / vendor codebase)開發中,最常見的時間黑洞是「改一行 code → full build → 燒錄整包 → 開機驗證」這個迴圈。一次 full build 動輒數十分鐘到數小時,如果每次改動都走完整流程,一天能驗證的次數非常有限。
 - [搞懂 Android 的三種 Build Variant:user、userdebug 與 eng 差在哪](https://alanhc.github.io/til/docs/android-build-variants): 在 Android(AOSP)開發流程裡,`lunch` 選 target 時你一定看過類似 `aosp_arm64-userdebug` 這種寫法。中間那個 `userdebug` 就是 build variant(建置變體),它決定了刷出來的 image「多開放、多好除錯、多接近正式出貨版...
@@ -231,21 +240,34 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [AOSP Codebase：repo 與 manifest](https://alanhc.github.io/til/docs/aosp_codebase): AOSP 不是一個 git repo，而是**上千個 git repo 的集合**。管理它們的工具叫 `repo`（Google 寫的 Python 腳本，包在 git 外面），而「哪些 repo、各自要抓哪個分支、放在哪個目錄」全部記錄在一份 **manifest** 裡。
 - [Pixel 8 AOSP 完整工作流程：從查 build ID、選版本、編譯到燒錄](https://alanhc.github.io/til/docs/aosp_pixel_full_workflow): 本文是給開發者的完整教學，和「把 Pixel 刷回原廠」不同，這篇要做的是：
 - [Pixel 8 AOSP Full Workflow: Build ID, Version Selection, Compilation, and Flashing](https://alanhc.github.io/til/docs/aosp_pixel_full_workflow_EN): This is a complete developer guide. Unlike "restoring a Pixel to stock," this guide covers:
-- [從 coreboot 到 Hafnium：重建 NVIDIA Grace 的 ARM Server Boot Flow](https://alanhc.github.io/til/docs/arm-server-boot-flow-grace): coreboot、depthcharge、TF-A、Hafnium、EDK2 哪些真的出現在 ARM server 開機流程裡？用公開原始碼、upstream commit 與 OpenBMC 下游樹，把 NVIDIA Grace 的完整開機鏈重建出來。
-- [ARM Server 韌體技能地圖：DMTF 協定組、UEFI，與一台桌上型 BMC + ERoT](https://alanhc.github.io/til/docs/arm-server-firmware-skill-map): 從公開規格、開源專案與業界常見分工，整理 ARM server 韌體分成哪幾條軌道，每條需要什麼；哪些能用 QEMU 補完、哪些非得碰硬體不可。附一個用 BeagleBone Black + STM32 搭出 BMC + satellite MCU 子系統的練習專案。
-- [Arm SystemReady：讓 Arm 平台做到「裝了就能開機」](https://alanhc.github.io/til/docs/arm-systemready): 在 x86 上，你拿一個 Ubuntu 或 Fedora 的 ISO，不管是 Dell、HP 還是自己組的電腦，大多直接就能開機安裝。這背後靠的是業界幾十年累積的共同介面：UEFI、ACPI、PCI 列舉。作業系統不必知道板子的細節，韌體會把硬體資訊交給它。
-- [Arm 虛擬化的隔離：從 Stage-2 到 Realm，四道邊界怎麼疊起來](https://alanhc.github.io/til/docs/arm-virtualization-isolation): > 這篇文章想回答一個問題：當我們說「這個 VM 被隔離了」，到底是誰、在哪一層、用什麼硬體機制擋住了誰？
-- [ARM Trusted Firmware](https://alanhc.github.io/til/docs/arm_trust_firmware): What: ARM 官方的Secure World 執行環境的詞作
-- [ATF 名詞整理](https://alanhc.github.io/til/docs/atf): | 階段        | 常見名稱                           | 任務                              | 層級             |
-- [從按下電源到 Linux：PC、伺服器、Android、ARM Server 開機流程由淺入深](https://alanhc.github.io/til/docs/boot-flow-intro): > 這篇從「開機到底在做什麼」講起，一路談到 UEFI、LinuxBoot/u-root、Android/嵌入式，最後到 ARM server 和 NVIDIA Jetson。重點會放在**為什麼**各種平台的開機流程長得不一樣。
+- [ARM Trusted Firmware(TF-A)解析:Android 開機前,你的手機都在跑什麼?](https://alanhc.github.io/til/docs/booting/ARM_Trusted_Firmware_解析): > 目標讀者:嵌入式/韌體工程師,或想進入 Android firmware / bootloader 領域的開發者。
+- [Secure Boot 解析:從一顆 eFuse 到 Android 開機的完整信任鏈](https://alanhc.github.io/til/docs/booting/Secure_Boot_解析): > 目標讀者:嵌入式/韌體工程師。本文是〈ARM Trusted Firmware 解析〉的姊妹篇——上一篇講「誰在跑」,這一篇講「憑什麼信任它」。
+- [ACPI 與 Device Tree 到底差在哪:從「kernel 怎麼知道板子上有什麼」講起](https://alanhc.github.io/til/docs/booting/acpi-vs-devicetree): > 本文為入門導向,假設你寫過應用層程式、大致知道 driver 是什麼,但沒實際碰過開機階段的硬體描述。所有範例與引用皆來自公開規格與 mainline kernel 文件,文末附完整出處。
+- [從 coreboot 到 Hafnium：重建 NVIDIA Grace 的 ARM Server Boot Flow](https://alanhc.github.io/til/docs/booting/arm-server-boot-flow-grace): coreboot、depthcharge、TF-A、Hafnium、EDK2 哪些真的出現在 ARM server 開機流程裡？用公開原始碼、upstream commit 與 OpenBMC 下游樹，把 NVIDIA Grace 的完整開機鏈重建出來。
+- [Arm SystemReady：讓 Arm 平台做到「裝了就能開機」](https://alanhc.github.io/til/docs/booting/arm-systemready): 在 x86 上，你拿一個 Ubuntu 或 Fedora 的 ISO，不管是 Dell、HP 還是自己組的電腦，大多直接就能開機安裝。這背後靠的是業界幾十年累積的共同介面：UEFI、ACPI、PCI 列舉。作業系統不必知道板子的細節，韌體會把硬體資訊交給它。
+- [ARM Trusted Firmware](https://alanhc.github.io/til/docs/booting/arm_trust_firmware): What: ARM 官方的Secure World 執行環境的詞作
+- [ATF 名詞整理](https://alanhc.github.io/til/docs/booting/atf-glossary): | 階段        | 常見名稱                           | 任務                              | 層級             |
 - [ARM Trusted Firmware（TF-A）](https://alanhc.github.io/til/docs/booting/atf): **ARM Trusted Firmware（TF-A）** 是 ARMv8-A/AArch64 平台的參考安全韌體，提供各開機階段（boot stage）與 secure world 的基礎服務，並實作 **PSCI** 等標準介面。開機依序經過 BL1 → BL2 → BL31 → BL3...
 - [從零寫 bootloader（一）：學習路線圖，與在 QEMU 上跑起第一條指令](https://alanhc.github.io/til/docs/booting/bare-metal-boot-lab): 不靠任何韌體，在 QEMU virt 上從 reset 後的第一條指令開始寫 bootloader。本篇是系列起點：整份六階段學習路線圖（RISC-V 與 arm64 兩條線），以及前兩步的實作——讓 CPU 停在自己的程式裡、從暫存器讀出 reset stub 留下的線索、發現 arm64 ...
+- [從按下電源到 Linux：PC、伺服器、Android、ARM Server 開機流程由淺入深](https://alanhc.github.io/til/docs/booting/boot-flow-intro): > 這篇從「開機到底在做什麼」講起，一路談到 UEFI、LinuxBoot/u-root、Android/嵌入式，最後到 ARM server 和 NVIDIA Jetson。重點會放在**為什麼**各種平台的開機流程長得不一樣。
 - [開機流程 (泛用概念)](https://alanhc.github.io/til/docs/booting/boot): 不論 x86、ARM 或 RISC-V，開機都是一段「愈來愈有能力」的接力：每一階段初始化足夠的硬體，把控制權交給下一階段，逐步從幾行 ROM code 走到完整 OS。
+- [Bootloader](https://alanhc.github.io/til/docs/booting/bootloader): **Bootloader** 是 CPU 上電後、OS 接手前跑的那段程式。它的任務很單純：**把硬體初始化到「足以載入 kernel」的程度，然後把 kernel 搬進記憶體並跳過去**。
+- [韌體安全全景：在 OS 之下、開機之前，守住信任的起點](https://alanhc.github.io/til/docs/booting/firmware_security): > 目標讀者：嵌入式／韌體工程師，或想建立韌體安全整體觀的人。
+- [GRUB 被 Windows 覆蓋的修復](https://alanhc.github.io/til/docs/booting/grub): 在原本的ubuntu電腦買了一個新硬碟並灌windows後，發現grub被覆蓋掉了，導致無法進入ubuntu系統。
+- [kexec：讓 Linux kernel 自己當 bootloader](https://alanhc.github.io/til/docs/booting/kexec): > TL;DR：kexec 讓一個正在執行的 Linux kernel 直接載入並跳進另一個 kernel，跳過韌體與 bootloader。它是 kdump 的基礎，也是 LinuxBoot 這類「用 Linux 當韌體」方案的核心。代價是硬體不會被韌體重置，driver 的 shutdow...
+- [LinuxBoot 與 u-root：用 Linux 取代 UEFI DXE 的伺服器韌體架構](https://alanhc.github.io/til/docs/booting/linuxboot-u-root): > TL;DR：LinuxBoot 保留韌體中負責 DRAM／silicon 初始化的 SEC、PEI（或 coreboot romstage），把 DXE 以後那一大段 UEFI 換成一個放在 SPI flash 裡的精簡 Linux kernel，加上 Go 寫的 initramfs（u-...
+- [LinuxBoot：用 Linux 取代韌體的開機流程](https://alanhc.github.io/til/docs/booting/linuxboot): 伺服器開機很慢，工程師早就習慣了。一台資料中心的機器從按下電源到進入作業系統，常常要好幾分鐘，大部分時間花在 UEFI 韌體裡：初始化各種驅動、掃描 PCIe 裝置、找開機裝置。這些工作 OS 起來之後通常還會再做一次。
+- [一支手機從開機到連上網，中間跨過了幾道信任邊界](https://alanhc.github.io/til/docs/booting/mobile-trust-boundaries): > 本文整理自公開規格與業界通用知識（ARM TF-A、GlobalPlatform、Android Verified Boot、3GPP 等），不涉及任何特定廠商的內部設計或未公開資訊。文中描述的是通用架構，實際產品會有各自的差異。
+- [機密要放哪裡？從 OP-TEE Secure Storage 看 HDCP 與 Widevine 的金鑰儲存全景](https://alanhc.github.io/til/docs/booting/optee-hdcp-widevine-storage): > 本文全部內容取自公開資料（OP-TEE 官方文件、JEDEC/DCP 規格公開描述、學術論文、Linaro 簡報、SoC 廠商公開手冊），不包含任何廠內資訊。
+- [ARMv8 開機鏈三部曲（二）：OP-TEE — 在 S-EL1 跑一個可信任的 OS](https://alanhc.github.io/til/docs/booting/optee): 從 BL32 的角度拆解 OP-TEE：TrustZone 基礎、optee_os / tee-supplicant / Linux TEE driver 的分工、GlobalPlatform API、TA 的種類與載入、SMC 與 RPC 呼叫流程、foreign interrupt 處理，...
 - [RISC-V Linux Boot Flow](https://alanhc.github.io/til/docs/booting/riscv_linux_boot_flow): RISC-V 是一個開放的指令集架構（ISA），其開機流程與 x86 或 ARM 有顯著差異，引入了 **SBI（Supervisor Binary Interface）** 作為韌體與 OS 之間的標準介面。本文整理完整的 RISC-V Linux 開機流程，以主流平台（SiFive HiF...
+- [Secure Boot 與 Attestation：從信任的起點談起](https://alanhc.github.io/til/docs/booting/secure-boot-attestation): > 給有技術背景、但還沒真正碰過安全開機與遠端證明的工程師
+- [在 QEMU 上從原始碼拼出完整 Secure Boot 鏈：TF-A + OP-TEE + TA 實作紀錄](https://alanhc.github.io/til/docs/booting/tf-a-optee-qemu-from-source): 不用 OP-TEE build repo，而是分別從原始碼 build TF-A、OP-TEE OS、optee_client、optee_test 和 kernel，拼成 BL1→BL2→BL31→BL32→BL33 五段開機鏈並跑完 xtest。記錄只有自己動手才會遇到的九個坑：QEMU ...
+- [ARMv8 開機鏈三部曲（一）：Trusted Firmware-A — 從 BL1 到 EL3 Runtime](https://alanhc.github.io/til/docs/booting/tf-a): 從 Exception Level、BL1/BL2/BL31 分工、FIP 與 Trusted Board Boot，一路讀到 BL31 的 SMC 分派、PSCI、OP-TEE Dispatcher 與 world switch，並用 OP-TEE 的 QEMU v8 環境觀察 TF-A 開...
+- [ARMv8 開機鏈三部曲（三）：U-Boot — 從 BL33 到 Starting kernel](https://alanhc.github.io/til/docs/booting/u-boot): 以 ARMv8 開機鏈為主軸，拆解 U-Boot 作為 BL33 的角色：TPL/SPL/U-Boot proper、board_init_f/relocation/board_init_r、Driver Model、Standard Boot、FIT verified boot、arm64 ...
+- [u-root 與 LinuxBoot：20 秒伺服器開機是怎麼做到的](https://alanhc.github.io/til/docs/booting/u-root-linuxboot-20s-boot): > 最後更新：2026-10-07
 - [UEFI gdb 除錯](https://alanhc.github.io/til/docs/booting/uefi-gdb-dxe-debugging): 中文圈關於 UEFI 的文章，絕大多數停在「SEC → PEI → DXE → BDS 四個階段」的架構圖。
 - [x86 Linux Boot Flow](https://alanhc.github.io/til/docs/booting/x86_linux_boot_flow): 從按下電源鍵到登入提示符，x86 架構的 Linux 開機流程跨越韌體、Bootloader、Kernel 與 Userspace 四個層次。本文整理完整流程，並涵蓋 BIOS/Legacy 與現代 UEFI 兩種路徑的差異。
-- [Bootloader](https://alanhc.github.io/til/docs/bootloader): **Bootloader** 是 CPU 上電後、OS 接手前跑的那段程式。它的任務很單純：**把硬體初始化到「足以載入 kernel」的程度，然後把 kernel 搬進記憶體並跳過去**。
-- [Bring-up:新硬體從「不會動」到「能量產」的關鍵戰役](https://alanhc.github.io/til/docs/bringup-article): 在晶片與硬體產業,有一個時刻的張力不亞於火箭發射:tape-out 數個月後,第一批工程樣品(engineering sample)從封測廠送回實驗室,bring-up 團隊把晶片放上測試板、接上電源、按下開關。接下來幾小時到幾天內發生的事,將決定這顆花費數千萬甚至上億美元開發的晶片,是走向量...
 - [學習](https://alanhc.github.io/til/docs/career/Learning): https://youtu.be/EViSmcCPK5g?si=vVYVKPKvZ5nQrKLI
 - [職涯](https://alanhc.github.io/til/docs/career): 除了技術能力之外，影片也強調了 協作能力與跨職能影響力，例如成為產品與設計團隊的策略夥伴（4:00），理解需求背後的「為什麼」，並且提出解決方案，而不只是指出問題。
 - [個人成長 / 學習資源](https://alanhc.github.io/til/docs/career/grow): 收集有助於自我成長與拓展視野的演講與學習資源。
@@ -263,17 +285,8 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [當責](https://alanhc.github.io/til/docs/career/當責): root cause analysis
 - [簡報](https://alanhc.github.io/til/docs/career/簡報): As if To be
 - [說不](https://alanhc.github.io/til/docs/career/說不): 1. 問更多問題
-- [晶片（Materials）](https://alanhc.github.io/til/docs/chip): 晶片（Materials）
 - [Dirty SEPolicy 偵測：一種讓所有 Root 方案都現形的新向量](https://alanhc.github.io/til/docs/dirty-sepolicy-detection): 2026 年初，Android root 社群（r/androidroot）開始討論一種被稱為 **dirty sepolicy detection** 的偵測手法。它的特別之處在於：不管你用 Magisk、KernelSU（及其分支）還是 APatch，只要你 root 了，這個手法幾乎都能...
 - [DMA-BUF Heaps 完整導覽：Android 記憶體共享機制的前世今生](https://alanhc.github.io/til/docs/dma-heap-guide): > 從 PMEM 的群雄割據，到 ION 的十年統治，再到 dma-heap 的正式接班。
-- [三個子系統，同一套心法：DRM、V4L2、ASoC 的共通設計模式](https://alanhc.github.io/til/docs/drm-v4l2-asoc-common-patterns): 顯示 (DRM/KMS)、視訊 (V4L2 + Media Controller)、音訊 (ALSA/ASoC) 表面上是三套毫不相干的 API，但它們解的是同一類問題：**一條由多顆獨立 IP 串起來的硬體管線，要讓 userspace 能列舉、協商、設定、餵資料，而且 uAPI 一旦公開就...
-- [嵌入式系統背景知識](https://alanhc.github.io/til/docs/embedded): Bootloader kernel domain knowledge background — 嵌入式 Linux 系統從開機到執行的主要組成。
-- [韌體 Image 管理](https://alanhc.github.io/til/docs/firmware_image_management): QA 在 XTS 期間可能要image，但一個專案無時無刻要有人上code，要怎麼去透過自動化機制去管理，這就是 會有正式image可以比較嚴謹給QA使用以及用於提前找出問題讓 system integration team 在正式image 前就發現問題
-- [韌體安全全景：在 OS 之下、開機之前，守住信任的起點](https://alanhc.github.io/til/docs/firmware_security): > 目標讀者：嵌入式／韌體工程師，或想建立韌體安全整體觀的人。
-- [韌體自動化測試](https://alanhc.github.io/til/docs/firmware_testing): 韌體測試和一般軟體測試最大的差別是：**測試對象是一塊實體板子**。你不能像跑 unit test 那樣「開一個 container 跑完就丟」，而是要處理燒錄、上電、序列埠輸出、板子當掉要能強制斷電重來這些事。
-- [NVIDIA GPU 檢查](https://alanhc.github.io/til/docs/gpu_nvidia): lsmod | grep nvidia
-- [GRUB 被 Windows 覆蓋的修復](https://alanhc.github.io/til/docs/grub): 在原本的ubuntu電腦買了一個新硬碟並灌windows後，發現grub被覆蓋掉了，導致無法進入ubuntu系統。
-- [IC 設計的前段、中段、後段:一條從規格到 GDSII 的路](https://alanhc.github.io/til/docs/ic-design-flow): 跟不同背景的工程師聊天時,「前段 / 後段」這組詞的邊界常常對不起來。做驗證的人講的前段,跟做 Place & Route 的人心裡的前段,切點未必一樣;而「中段」這個詞在台灣業界很常用,到了歐美履歷上卻幾乎看不到。
 - [理財名詞](https://alanhc.github.io/til/docs/investing/money): 名詞
 - [個股風險衡量](https://alanhc.github.io/til/docs/investing/stock_個股風險): 我在想一個問題：到底開怎麼衡量一隻股票的風險，比如台積電跟緯穎哪個股票風險大？
 - [房（買房筆記）](https://alanhc.github.io/til/docs/investing/房): 買房是多數人最大的單筆決策，涉及自住需求與資產配置，需先分清「自住」與「投資」目的。
@@ -282,19 +295,11 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [程式交易](https://alanhc.github.io/til/docs/investing/程式交易): https://havocfuture.tw/blog/python-backtesting-py
 - [酒田戰法（酒田五法）](https://alanhc.github.io/til/docs/investing/酒田戰法): 日本江戶時代米商本間宗久（Honma Munehisa）發展出的 K 線（蠟燭線 candlestick）技術分析方法，是現代 K 線理論的源頭。核心透過多根 K 線的組合型態判斷行情反轉與續勢。
 - [銀行操作](https://alanhc.github.io/til/docs/investing/銀行操作): 銀行操作
-- [kexec：讓 Linux kernel 自己當 bootloader](https://alanhc.github.io/til/docs/kexec): > TL;DR：kexec 讓一個正在執行的 Linux kernel 直接載入並跳進另一個 kernel，跳過韌體與 bootloader。它是 kdump 的基礎，也是 LinuxBoot 這類「用 Linux 當韌體」方案的核心。代價是硬體不會被韌體重置，driver 的 shutdow...
-- [LinuxBoot 與 u-root：用 Linux 取代 UEFI DXE 的伺服器韌體架構](https://alanhc.github.io/til/docs/linuxboot-u-root): > TL;DR：LinuxBoot 保留韌體中負責 DRAM／silicon 初始化的 SEC、PEI（或 coreboot romstage），把 DXE 以後那一大段 UEFI 換成一個放在 SPI flash 裡的精簡 Linux kernel，加上 Go 寫的 initramfs（u-...
-- [LinuxBoot：用 Linux 取代韌體的開機流程](https://alanhc.github.io/til/docs/linuxboot): 伺服器開機很慢，工程師早就習慣了。一台資料中心的機器從按下電源到進入作業系統，常常要好幾分鐘，大部分時間花在 UEFI 韌體裡：初始化各種驅動、掃描 PCIe 裝置、找開機裝置。這些工作 OS 起來之後通常還會再做一次。
 - [Pixel 8 上的 llama.cpp：NEON、SVE、KleidiAI 三種 build 的逐步實測](https://alanhc.github.io/til/docs/llama-cpp-pixel8-neon-sve-kleidiai): 這是一份**照著打就能重現**的學習筆記：在 Pixel 8（Tensor G3）上交叉編譯三種 llama.cpp CPU build，
 - [在 Pixel 8 上追一個 llama.cpp 的 SVE 效能退化：從綁核實驗到 flash attention](https://alanhc.github.io/til/docs/llama-cpp-pixel8-sve-flash-attention): > **2026-11 更正**：本文第五節「真正的原因」把根因歸到 `vec.h` 的展開因子，後來直接反組譯熱點位址，
-- [一支手機從開機到連上網，中間跨過了幾道信任邊界](https://alanhc.github.io/til/docs/mobile-trust-boundaries): > 本文整理自公開規格與業界通用知識（ARM TF-A、GlobalPlatform、Android Verified Boot、3GPP 等），不涉及任何特定廠商的內部設計或未公開資訊。文中描述的是通用架構，實際產品會有各自的差異。
-- [MTBF 是什麼？為什麼它是 Chip Vendor 系統整合工程師的主場](https://alanhc.github.io/til/docs/mtbf-and-why-si-owns-it): > 本文可視為半導體量產測試系列的延伸篇——前面的 [CP/FT/SLT](./semiconductor-test-overview-cp-ft-slt-ate.md) 講的是「矽」的品質怎麼度量，這篇講「軟體堆疊」的品質怎麼度量。
 - [MTK Boot 深入筆記:Preloader/DRAM Init 與 LK/AVB](https://alanhc.github.io/til/docs/mtk-boot-deep-dive): > 通用架構說明,實際檔名、暫存器與流程細節會隨 SoC 世代(MT6xxx)與 Android 版本而異,請以自家 codebase 為準。
 - [MTK Preloader Combo Header 與 Google OTA 流程整理](https://alanhc.github.io/til/docs/mtk-preloader-combo-header-ota): > 整理日期:2026-07-16
-- [MediaTek UART APDMA：從 Virtual FIFO 硬體模型讀懂 `mtk-uart-apdma.c`](https://alanhc.github.io/til/docs/mtk-uart-apdma): > 本文對照 `torvalds/linux` master 分支（2026-07）的 `drivers/dma/mediatek/mtk-uart-apdma.c` 與 `drivers/tty/serial/8250/8250_mtk.c` 撰寫，所有 register offset、常數...
 - [用 n8n 自動總結 YouTube 影片](https://alanhc.github.io/til/docs/n8n/youtube總結): 用 [n8n](https://n8n.io/)（開源 workflow 自動化工具）打造 YouTube 影片自動摘要流程。
-- [機密要放哪裡？從 OP-TEE Secure Storage 看 HDCP 與 Widevine 的金鑰儲存全景](https://alanhc.github.io/til/docs/optee-hdcp-widevine-storage): > 本文全部內容取自公開資料（OP-TEE 官方文件、JEDEC/DCP 規格公開描述、學術論文、Linaro 簡報、SoC 廠商公開手冊），不包含任何廠內資訊。
-- [ARMv8 開機鏈三部曲（二）：OP-TEE — 在 S-EL1 跑一個可信任的 OS](https://alanhc.github.io/til/docs/optee): 從 BL32 的角度拆解 OP-TEE：TrustZone 基礎、optee_os / tee-supplicant / Linux TEE driver 的分工、GlobalPlatform API、TA 的種類與載入、SMC 與 RPC 呼叫流程、foreign interrupt 處理，...
 - [performance](https://alanhc.github.io/til/docs/perf/benchmark): 連線
 - [Benchmark：iPad Air 4](https://alanhc.github.io/til/docs/perf/benchmark_ipad_air): Benchmark Ipad Air 4
 - [瀏覽器效能 Benchmark](https://alanhc.github.io/til/docs/perf/browser_performance_benchmark): 我想透過網頁的benchmark 測試來了解某一台的機體性能
@@ -320,16 +325,9 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Pixel Image 對照](https://alanhc.github.io/til/docs/pixel_img): 我們 build 出來的 (m 編譯)
 - [Pixel Root：Magisk vs KernelSU](https://alanhc.github.io/til/docs/pixel_root): Android 取得 root 權限主要有兩套方案，差別在**它跑在哪一層、因此要改哪一個 image**。
 - [Pixel_study](https://alanhc.github.io/til/docs/pixel_study): ```
-- [Post-Silicon Validation 入門：晶片回來之後，我們在做什麼](https://alanhc.github.io/til/docs/post-silicon-validation-introduction): 假設你是一家 CPU 公司的工程師。設計團隊花了兩年，寫了幾千萬行 RTL，跑了幾十萬個 regression test，模擬結果全綠。專案送去晶圓廠，三個月後，第一批晶片（first silicon）裝在盒子裡送到辦公室。
 - [從 vendor 分割區看 Project Treble](https://alanhc.github.io/til/docs/project-treble-移植開發者筆記): ---
 - [高通與聯發科 Android 開機流程深度解析](https://alanhc.github.io/til/docs/qualcomm-vs-mediatek-android-boot-flow): > 給 BSP / 嵌入式工程師的架構對照筆記
-- [Raspberry Pi](https://alanhc.github.io/til/docs/raspberry pi): 單板電腦 Raspberry Pi 的筆記。
-- [從 Linux 走進 SoC 內部：RTOS 與 co-processor 韌體的學習地圖](https://alanhc.github.io/til/docs/rtos-coprocessor-roadmap): > **這篇寫給誰**：已經懂 Linux / Android 平台，想往 SoC 韌體、BSP、平台系統軟體方向走的人。
-- [Rust 韌體筆記：常被追問的那些點](https://alanhc.github.io/til/docs/rust-firmware-notes): > 定位：寫給**已經有 C / 系統軟體底子**、想把 Rust 用在 BSP / bare-metal 韌體上的人。
-- [Secure Boot 與 Attestation：從信任的起點談起](https://alanhc.github.io/til/docs/secure-boot-attestation): > 給有技術背景、但還沒真正碰過安全開機與遠端證明的工程師
 - [SELinux 是什麼？為什麼 Android 韌體工程師必須懂它](https://alanhc.github.io/til/docs/selinux): 在 Android 平台整合的日常裡，`avc: denied` 大概是最常被丟來丟去的 log 之一——功能壞了、開機卡住、CTS 過不了，最後追下去常常是一條 SELinux denial。這篇文章從基礎概念講起，一路講到 Android 的分層架構與 denial 的 ownership...
-- [半導體量產測試全景：CP、FT、SLT 與 ATE](https://alanhc.github.io/til/docs/semiconductor-test-overview-cp-ft-slt-ate): 一顆晶片從晶圓出廠到交到客戶手上，要經過一連串測試站點（test insertion）：**CP**（晶圓測試）在封裝前篩掉壞 die，**FT**（最終測試）在封裝後驗證成品，**SLT**（系統級測試）在出貨前模擬終端使用情境做最後把關。前兩者在 **ATE**（自動化測試設備）上執行結構...
-- [Shmoo 與電氣驗證：晶片「能不能用」是怎麼被畫出來的](https://alanhc.github.io/til/docs/shmoo-and-electrical-validation): > 這是《Post-Silicon Validation 入門》的延伸篇。前一篇談整體流程，這篇專注在其中最工程、也最常被面試問到的一段：electrical validation / characterization。
 - [device-loop：把手邊散落的開發板變成可預約的裝置 farm](https://alanhc.github.io/til/docs/side-projects/device-loop-裝置預約系統): 原始碼與完整設計文件：[github.com/alanhc/device-loop](https://github.com/alanhc/device-loop)
 - [用問卷找回你的時間精力](https://alanhc.github.io/til/docs/side-projects/用問卷找回你的時間精力): 一個側專案（side project）：用簡短問卷幫助使用者盤點時間與精力的分配，找出消耗與可調整之處。
 - [緩解焦慮 App](https://alanhc.github.io/til/docs/side-projects/緩解焦慮app): 網站：https://breathe-journal.vercel.app/
@@ -339,12 +337,8 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [SoC Android 軟體專案規劃書範本](https://alanhc.github.io/til/docs/soc-android-planning-proposal-template): **Vendor Domain + System Domain**
 - [SoC Android 軟體專案規劃工作表](https://alanhc.github.io/til/docs/soc-android-planning-worksheet): **專案**：［晶片代號］　**版本**：［v0.1］　**更新日**：［YYYY-MM-DD］
 - [SurfaceFlinger：Android 畫面是怎麼被「合成」出來的](https://alanhc.github.io/til/docs/surfaceflinger-composition-and-debugging): 在 Android 上做系統整合，遲早會遇到這類 bug report：
-- [Tegra BSP 學習地圖](https://alanhc.github.io/til/docs/tegra-bsp-learning-map): > 更新：2026-09-21 ・ 作者：Alan Tseng
-- [在 QEMU 上從原始碼拼出完整 Secure Boot 鏈：TF-A + OP-TEE + TA 實作紀錄](https://alanhc.github.io/til/docs/tf-a-optee-qemu-from-source): 不用 OP-TEE build repo，而是分別從原始碼 build TF-A、OP-TEE OS、optee_client、optee_test 和 kernel，拼成 BL1→BL2→BL31→BL32→BL33 五段開機鏈並跑完 xtest。記錄只有自己動手才會遇到的九個坑：QEMU ...
-- [ARMv8 開機鏈三部曲（一）：Trusted Firmware-A — 從 BL1 到 EL3 Runtime](https://alanhc.github.io/til/docs/tf-a): 從 Exception Level、BL1/BL2/BL31 分工、FIP 與 Trusted Board Boot，一路讀到 BL31 的 SMC 分派、PSCI、OP-TEE Dispatcher 與 world switch，並用 OP-TEE 的 QEMU v8 環境觀察 TF-A 開...
 - [用 Coding Agent 讀一棵陌生的 SoC BSP](https://alanhc.github.io/til/docs/til-agent-assisted-bsp-navigation): > 一份可重複使用的導讀清單。重點不是「叫 agent 解釋這段程式碼」，
 - [TIL: Android Vendor 升級要跨過的四道牆](https://alanhc.github.io/til/docs/til-android-vendor-upgrade): 升級 Android 版本時，最直覺的預期是「改一改、重編、修 build error」。
-- [異構 SoC 的 IPC 與三種 Domain：一份自學地圖](https://alanhc.github.io/til/docs/til-heterogeneous-ipc-and-domains): > 素材：mainline kernel、TF-A，以及手邊的兩塊開發板。
 - [自動化工具](https://alanhc.github.io/til/docs/tools/automation): n8n
 - [Chrome 擴充套件](https://alanhc.github.io/til/docs/tools/chrome_extension): - Youtube
 - [Cloudflare Tunnel](https://alanhc.github.io/til/docs/tools/cloudflare): cloudflared tunnel create app-tunnel
@@ -364,19 +358,25 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [把整個 Tailnet 接進 macOS Finder：VNC、Taildrop 與 Taildrive 實戰](https://alanhc.github.io/til/docs/tools/tailscale-finder-vnc-taildrive): > 從「為什麼 Finder 只看得到一台機器」出發，一路踩到 Taildrive 的兩段式授權陷阱，以及一次「看起來完美但其實是巧合」的誤判。本文記錄完整的診斷過程與可直接複製的設定。
 - [畫圖 / 白板工具](https://alanhc.github.io/til/docs/tools/tool): 常用的線上白板與繪圖工具筆記。
 - [好用工具清單](https://alanhc.github.io/til/docs/tools): 平常覺得好用的工具整理。
-- [ARMv8 開機鏈三部曲（三）：U-Boot — 從 BL33 到 Starting kernel](https://alanhc.github.io/til/docs/u-boot): 以 ARMv8 開機鏈為主軸，拆解 U-Boot 作為 BL33 的角色：TPL/SPL/U-Boot proper、board_init_f/relocation/board_init_r、Driver Model、Standard Boot、FIT verified boot、arm64 ...
-- [u-root 與 LinuxBoot：20 秒伺服器開機是怎麼做到的](https://alanhc.github.io/til/docs/u-root-linuxboot-20s-boot): > 最後更新：2026-10-07
 - [送出 kernel patch：實際跑過一遍的步驟](https://alanhc.github.io/til/docs/upstream-runbook): 這份是操作手冊。每個步驟都實際執行過，包含四個中途撞到的錯誤與它們的解法。
 - [Vendor Freeze:一份 BSP 走七年——晶片商、Google 與系統廠的凍結賽局](https://alanhc.github.io/til/docs/vendor-freeze): > 面向對象:Android 產業鏈的工程師與 PM。本文拆解 vendor freeze(以 Google 的 GRF/Longevity GRF 為核心)的技術機制與商業邏輯,並從 chip vendor、Google、系統廠(OEM/ODM)三個角度分析各自的得失與實務眉角。可視為前一篇...
-- [ATE 是什麼：結構性測試的基礎設施](https://alanhc.github.io/til/docs/what-is-ate): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
-- [CP 是什麼：晶圓測試（Chip Probing / Wafer Sort）](https://alanhc.github.io/til/docs/what-is-cp-wafer-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
-- [FT 是什麼：最終測試（Final Test）](https://alanhc.github.io/til/docs/what-is-ft-final-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
-- [SLT 是什麼？為什麼對 Chip Vendor 這麼重要](https://alanhc.github.io/til/docs/what-is-slt-and-why-chip-vendors-care): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
 - [Alanhc Blog Summary](https://alanhc.github.io/til/docs/分析/alanhc-blog-summary): ---FILE_END---
 - [Android 知識整理摘要](https://alanhc.github.io/til/docs/分析/android-summary): > 本文整理自 TIL 知識庫中所有 Android / AOSP / Pixel 相關筆記，涵蓋從硬體到系統、從開發環境到 Root 的完整脈絡。
+- [DFT（Design for Test）工程實務整理](https://alanhc.github.io/til/docs/半導體/DFT_Design_for_Test_工程實務): > 給 IC 工程師的可測試性設計筆記：從為什麼要 DFT，到 scan、ATPG、BIST、boundary scan 的實作重點與量產考量。
+- [DFT Verification 學習筆記](https://alanhc.github.io/til/docs/半導體/DFT_Verification_學習筆記): > 整理 DFT Verification（DFT 的 simulation-based 驗證）需要的知識結構。這個領域的核心是**驗證能力**，不是純 DFT 設計：DFT 知識（Scan/ATPG/BIST/JTAG）是差異化的部分，真正的地基是驗證方法、debug、以及對 SoC 架構的理解。
+- [晶片（Materials）](https://alanhc.github.io/til/docs/半導體/chip): 晶片（Materials）
+- [IC 設計的前段、中段、後段:一條從規格到 GDSII 的路](https://alanhc.github.io/til/docs/半導體/ic-design-flow): 跟不同背景的工程師聊天時,「前段 / 後段」這組詞的邊界常常對不起來。做驗證的人講的前段,跟做 Place & Route 的人心裡的前段,切點未必一樣;而「中段」這個詞在台灣業界很常用,到了歐美履歷上卻幾乎看不到。
+- [MTBF 是什麼？為什麼它是 Chip Vendor 系統整合工程師的主場](https://alanhc.github.io/til/docs/半導體/mtbf-and-why-si-owns-it): > 本文可視為半導體量產測試系列的延伸篇——前面的 [CP/FT/SLT](./semiconductor-test-overview-cp-ft-slt-ate.md) 講的是「矽」的品質怎麼度量，這篇講「軟體堆疊」的品質怎麼度量。
+- [Post-Silicon Validation 入門：晶片回來之後，我們在做什麼](https://alanhc.github.io/til/docs/半導體/post-silicon-validation-introduction): 假設你是一家 CPU 公司的工程師。設計團隊花了兩年，寫了幾千萬行 RTL，跑了幾十萬個 regression test，模擬結果全綠。專案送去晶圓廠，三個月後，第一批晶片（first silicon）裝在盒子裡送到辦公室。
+- [半導體量產測試全景：CP、FT、SLT 與 ATE](https://alanhc.github.io/til/docs/半導體/semiconductor-test-overview-cp-ft-slt-ate): 一顆晶片從晶圓出廠到交到客戶手上，要經過一連串測試站點（test insertion）：**CP**（晶圓測試）在封裝前篩掉壞 die，**FT**（最終測試）在封裝後驗證成品，**SLT**（系統級測試）在出貨前模擬終端使用情境做最後把關。前兩者在 **ATE**（自動化測試設備）上執行結構...
+- [Shmoo 與電氣驗證：晶片「能不能用」是怎麼被畫出來的](https://alanhc.github.io/til/docs/半導體/shmoo-and-electrical-validation): > 這是《Post-Silicon Validation 入門》的延伸篇。前一篇談整體流程，這篇專注在其中最工程、也最常被面試問到的一段：electrical validation / characterization。
+- [ATE 是什麼：結構性測試的基礎設施](https://alanhc.github.io/til/docs/半導體/what-is-ate): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
+- [CP 是什麼：晶圓測試（Chip Probing / Wafer Sort）](https://alanhc.github.io/til/docs/半導體/what-is-cp-wafer-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
+- [FT 是什麼：最終測試（Final Test）](https://alanhc.github.io/til/docs/半導體/what-is-ft-final-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
+- [SLT 是什麼？為什麼對 Chip Vendor 這麼重要](https://alanhc.github.io/til/docs/半導體/what-is-slt-and-why-chip-vendors-care): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
 - [半導體](https://alanhc.github.io/til/docs/半導體): 導電性介於導體與絕緣體之間的材料（最常見為矽 Si），可透過摻雜（doping）與外加電壓控制其導電行為，是 IC 的基礎。
+- [晶片](https://alanhc.github.io/til/docs/半導體/晶片): Copying Nvidia? After using it for three months, I've discovered that the M5 is Apple's most unde...
 - [工程機（Engineering Sample）](https://alanhc.github.io/til/docs/工程機): **工程機**指的是還沒進入量產、只在開發與驗證階段流通的機器。它們不對外販售，但因為各種原因偶爾會流出到二手市場。
-- [晶片](https://alanhc.github.io/til/docs/晶片): Copying Nvidia? After using it for three months, I've discovered that the M5 is Apple's most unde...
 - [英文學習](https://alanhc.github.io/til/docs/英文/英文學習): 累積可理解輸入（comprehensible input）+ 持續輸出練習，比背單字表更有效。
 - [鏈鋸人 蘲潔篇](https://alanhc.github.io/til/docs/電影/鏈鋸人蘲潔篇): 瑪奇瑪 一開始無關緊要電影 被感動 相擁抱再一起
 - [hello world](https://alanhc.github.io/til/blog/first-post): Blog posts support [Docusaurus Markdown features](https://docusaurus.io/docs/markdown-features), such as [MDX](https://mdxjs.com/).
