@@ -20,6 +20,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [資料結構與演算法（DSA）文章索引](https://alanhc.github.io/til/docs/map/dsa_index): 本頁整理知識庫中所有資料結構與演算法筆記，依主題分類。文章以 C／Python 從零實作為主線，輔以複雜度分析、常見陷阱與 LeetCode 對照。
 - [Embedded / 韌體 / 硬體 名詞表](https://alanhc.github.io/til/docs/map/embedded_glossary): 彙整知識庫中所有嵌入式系統、韌體、硬體與半導體筆記出現過的名詞，用於**從名詞反查回原始筆記**。文章清單見 [Embedded 系列索引](embedded_index.md)。
 - [Embedded / 韌體 / 硬體 文章索引](https://alanhc.github.io/til/docs/map/embedded_index): 本頁整理知識庫中所有嵌入式系統、韌體與硬體相關筆記，依主題分類：從開機流程、Bootloader、建置系統，到韌體工程實踐與底層硬體知識。
+- [投資 / 理財 文章索引](https://alanhc.github.io/til/docs/map/investing_index): 本頁整理知識庫中投資與個人理財相關的筆記，全部放在 `investing/` 資料夾。這一類篇數不多，性質偏個人筆記與名詞整理，有幾篇目前只是連結收藏或操作備忘（下表會註明）。
 - [效能 / Benchmark 名詞表](https://alanhc.github.io/til/docs/map/perf_glossary): 從一個陌生的縮寫反查回原始筆記。文章清單見 [效能 / Benchmark 索引](perf_index.md)。
 - [效能 / Benchmark 文章索引](https://alanhc.github.io/til/docs/map/perf_index): 這一類回答的是同一個問題的不同層次：**「它到底快不快，以及你憑什麼這樣說」**。
 - [工具 / 其他 文章索引](https://alanhc.github.io/til/docs/map/tools_index): 這是**雜項分類**：收的是不屬於其他大類的筆記——開發工具速查、雲端服務、自動化、資安、side project 構想。性質偏向速查與隨手紀錄，篇幅落差很大，有幾篇目前仍是佔位頁（下表會逐一註明）。
@@ -78,6 +79,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [NTP 時間同步](https://alanhc.github.io/til/docs/BMC/ntp): BMC 需要正確時間，讓 event log、SEL、憑證有效期等有一致的時間戳。透過 **NTP** 與外部時間伺服器同步。
 - [OpenBMC](https://alanhc.github.io/til/docs/BMC/openbmc): **OpenBMC** 是 Linux Foundation 底下的開源 BMC 韌體專案，由 IBM、Intel、Google、Microsoft 等共同維護。它取代過去各家自行開發的封閉 BMC 韌體，提供一套可共用、可審計的基礎。
 - [OpenBMC Boot Flow](https://alanhc.github.io/til/docs/BMC/openbmc_boot_flow): OpenBMC 是由 Linux Foundation 主導的開源 BMC（Baseboard Management Controller）韌體專案，廣泛應用於伺服器管理晶片（如 ASPEED AST2500/AST2600、Nuvoton NPCM）。本文整理完整的 OpenBMC 開機流程...
+- [CanopyBMC](https://alanhc.github.io/til/docs/BMC/openbmc_canopybmc): https://canopybmc.org/blog/qemu-to-hardware-testing-approach/
 - [PID Control (phosphor-pid-control)](https://alanhc.github.io/til/docs/BMC/pid_control): OpenBMC 的風扇/散熱閉迴路控制 daemon，依感測器讀值動態調整風扇 PWM，避免過熱也避免全速空轉。
 - [PMBus](https://alanhc.github.io/til/docs/BMC/pmbus): **PMBus**（Power Management Bus）是電源管理裝置的標準通訊協定，建立在 [SMBus](./hardware.md) 之上（SMBus 又建立在 I2C 之上）。伺服器上的 PSU、VRM、hot-swap controller、eFuse 都用它，讓 BMC 可以...
 - [pyftdi / FT2232H / PCA9555 筆記](https://alanhc.github.io/til/docs/BMC/pyftdi-ft2232h-pca9555): 用 PC 當主機去控制硬體低階匯流排（SPI / I²C / JTAG / GPIO）時常見的一組東西。
@@ -91,6 +93,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [讀 Datasheet / Spec](https://alanhc.github.io/til/docs/BMC/spec): 移植一顆新的 I2C 裝置時，手上會有兩份文件：**datasheet**（晶片廠給的規格書）與 **schematic**（板廠給的電路圖，見 [schemantic](./schemantic.md)）。Datasheet 動輒幾十上百頁，但寫 driver 真正會用到的其實只有固定幾個章節。
 - [Server-Sent Events (SSE)](https://alanhc.github.io/til/docs/BMC/sse): **SSE** 是一種基於 HTTP 的單向串流技術：client 開一條長連線，server 持續往下推送文字事件。Redfish 用它做事件即時推送。
 - [systemd](https://alanhc.github.io/til/docs/BMC/systemd): **systemd** 是現代 Linux 的 init 系統與服務管理員，PID 1 就是它。OpenBMC 直接採用 systemd 管理所有背景服務：Redfish server、IPMI daemon、感測器監控、電源狀態機……全部都是 systemd unit。
+- [Telemetry、OpenTelemetry、BMC 與 Grafana/Loki 的關係](https://alanhc.github.io/til/docs/BMC/telemetry-otel-bmc-grafana): > 一句話總結：**Telemetry 是資料本身；OpenTelemetry 是收集與傳輸的標準和工具；BMC 是硬體層的資料來源之一；Loki / Prometheus / Tempo 負責存，Grafana 負責看。**
 - [韌體測試流程](https://alanhc.github.io/til/docs/BMC/testing): BMC 韌體驗證通常圍繞三件事展開：**test plan（測試計畫）→ functional testing（功能測試）→ report（測試報告）**。
 - [Thermal Management](https://alanhc.github.io/til/docs/BMC/thermal): BMC 的散熱管理：讀溫度感測器，依策略調整風扇轉速，在「不過熱」與「不吵/省電」之間取平衡。
 - [Yocto Project](https://alanhc.github.io/til/docs/BMC/yocto): OpenBMC 用 **Yocto Project** 這套嵌入式 Linux build 框架來產生 BMC firmware image。它不是一個發行版，而是「幫你組出自己發行版」的工具鏈。
@@ -114,6 +117,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Binary Tree](https://alanhc.github.io/til/docs/DSA/Tree/binary_tree): 每個節點最多有兩個子節點（left、right）的樹結構。
 - [Heap](https://alanhc.github.io/til/docs/DSA/Tree/heap): Heap 是一種完全二元樹（complete binary tree），滿足 **heap property**：
 - [雙指標與滑動視窗（Two Pointers / Sliding Window）](https://alanhc.github.io/til/docs/DSA/Two-Pointers-Sliding-Window): **雙指標**與**滑動視窗**是同一個核心思想的不同面貌：與其用兩層迴圈把所有配對都掃一遍（O(n²)），不如用兩個索引在陣列／字串上移動，讓每個元素只被看常數次，把問題壓到 **O(n)**。它們是陣列與字串題最主力的手法，面試出現率極高——認得出模式，題目就從「想不到」變「照套」。
+- [潛伏九年的 bug：Java 標準函式庫的 binarySearch 是怎麼壞掉的](https://alanhc.github.io/til/docs/DSA/binary-search-bug): 2006 年 6 月 2 日，當時任職於 Google 的 Joshua Bloch 在 Google Research Blog 上發表了一篇標題聳動的文章：〈Extra, Extra — Read All About It: Nearly All Binary Searches and M...
 - [找出哪幾個 bit 是 1：`%2` 加右移，以及位置計數器放錯地方](https://alanhc.github.io/til/docs/DSA/bit-positions): LeetCode 191 問的是「一個數字有幾個 bit 是 1」。寫之前，我先寫了一個暖身版：**印出哪幾個位置是 1**。例如 37 的二進位是 `100101`，從右邊數第 1、3、6 位是 1，就印出 `1 3 6`。
 - [合併兩個有序陣列：LC88 從後面填，以及我踩過的四個邊界錯誤](https://alanhc.github.io/til/docs/DSA/merge-sorted-array): 合併兩個已排序的陣列，是 merge sort 的核心步驟，也是雙指標最基本的應用。這篇先寫「另外開一個陣列」的一般版本，再寫 LeetCode 88 要求的「原地合併」版本，最後整理實際寫的時候踩到的錯誤，**幾乎全部都是越界**。
 - [刪除有序串列的重複節點：LC83 為什麼內層要用 while](https://alanhc.github.io/til/docs/DSA/remove-duplicates-sorted-list): LeetCode 83：給一條**已排序**的 linked list，把重複的數字刪到只剩一個。因為已經排序，一樣的數字一定排在一起，所以只要比較「自己」和「下一個」就好。
@@ -143,16 +147,18 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [在 STM32 Blue Pill 上跑 Zephyr（只接 ST-Link）](https://alanhc.github.io/til/docs/Embedded/zephyr-stm32-bluepill): 手上有一塊 STM32F103C8T6 的 Blue Pill，只用一支 ST-Link V2 接 SWD 四條線（3.3V、SWDIO、SWCLK、GND），**沒有接 NRST，也沒有接 UART**。這篇記錄從確認晶片、備份原廠韌體、架 Zephyr 4.4 環境，到把 blinky 燒...
 - [Kubernetes 作為 AI 代理系統之縱深防禦平台：以 Hermes 為例的安全架構設計](https://alanhc.github.io/til/docs/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE): **Alan Tseng**
 - [Kubernetes as a Defense-in-Depth Platform for AI Agent Systems: A Security Architecture Design Using Hermes as an Example](https://alanhc.github.io/til/docs/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE_EN): **Alan Tseng**
-- [學習](https://alanhc.github.io/til/docs/Learning): https://youtu.be/EViSmcCPK5g?si=vVYVKPKvZ5nQrKLI
 - [Linux Kernel Image 名詞對照](https://alanhc.github.io/til/docs/Linux): - vmlinux
 - [Linux 開機流程](https://alanhc.github.io/til/docs/Linux/booting): 從按下電源到看到登入畫面，大致經過以下階段：
 - [Device Driver](https://alanhc.github.io/til/docs/Linux/device_driver): Device Driver
 - [Device Tree](https://alanhc.github.io/til/docs/Linux/device_tree): Device Tree (DT) 是一種描述硬體的資料結構，用來告訴 kernel 那些「無法自我探測 (non-discoverable)」的硬體。常見於 ARM、RISC-V 等 embedded 平台；x86 多半靠 ACPI/PCI 自動列舉，較少用 DT。
+- [Hibernation:一份可以寫回 kernel 記憶體的快照](https://alanhc.github.io/til/docs/Linux/hibernation): 大部分人對 hibernation 的理解停在一句話:「把記憶體存到硬碟,然後關機。」
 - [Linux Kernel 概觀](https://alanhc.github.io/til/docs/Linux/kernel): Linux 是 monolithic kernel：排程、記憶體管理、檔案系統、網路、driver 都跑在同一個 kernel address space。但它支援 loadable kernel module (`.ko`)，可在執行期動態載入/卸載，兼具模組化彈性。
 - [Linux 核心除錯案例分析 — 學習筆記](https://alanhc.github.io/til/docs/Linux/kernel_debugging): > 原文：jserv〈[Linux 核心除錯案例分析](https://hackmd.io/@sysprog/kernel-debugging)〉
 - [Linux 核心與作業系統名詞表](https://alanhc.github.io/til/docs/Linux/linux-kernel-terms): 讀 Linux kernel 文件、效能分析文章或面試考古題時，常會一次出現一大串名詞：page fault、TLB、CFS、futex、softirq、io_uring……這篇把它們依主題整理成名詞表，每個詞用一兩句話說明「它是什麼、為什麼重要」，並附上建議的學習順序。
 - [Linux 記憶體管理](https://alanhc.github.io/til/docs/Linux/memory): 每個 process 看到的是自己獨立的 **virtual address space**，實體記憶體（physical memory）由 kernel 統一管理。virtual → physical 的轉換靠 **MMU** 搭配 page table 完成。
 - [systemd](https://alanhc.github.io/til/docs/Linux/systemd): systemd 是現代多數 Linux 發行版的 **init system**（PID 1），負責開機後拉起並管理服務、掛載、裝置、socket 等。以平行化啟動與相依關係管理取代傳統 SysV init 的循序 script。
+- [Ubuntu 常用指令](https://alanhc.github.io/til/docs/Linux/ubuntu_cmds): 一些日常會用到的 Ubuntu 指令筆記。
+- [Ubuntu PPA 404 錯誤](https://alanhc.github.io/til/docs/Linux/ubuntu_ppa_error): 有時候會看到類似
 - [Microdroid：Android 為什麼要在手機裡再開一台 Android](https://alanhc.github.io/til/docs/Microdroid): > 讀者定位：知道 Android 開機流程、SELinux、AVB 大概在做什麼，但沒碰過 AVF / pKVM。本文從「為什麼需要」講到「開機鏈每一步在驗什麼」，最後收在實務邊界。
 - [Secure Boot 解析:從一顆 eFuse 到 Android 開機的完整信任鏈](https://alanhc.github.io/til/docs/Secure_Boot_解析): > 目標讀者:嵌入式/韌體工程師。本文是〈ARM Trusted Firmware 解析〉的姊妹篇——上一篇講「誰在跑」,這一篇講「憑什麼信任它」。
 - [VAD 語音喚醒](https://alanhc.github.io/til/docs/VAD語音喚醒): 浏览器语音活动检测实战指南：3种方法快速集成VAD功能https://blog.csdn.net/gitblog_00517/article/details/156661924
@@ -204,10 +210,6 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Arm 虛擬化的隔離：從 Stage-2 到 Realm，四道邊界怎麼疊起來](https://alanhc.github.io/til/docs/arm-virtualization-isolation): > 這篇文章想回答一個問題：當我們說「這個 VM 被隔離了」，到底是誰、在哪一層、用什麼硬體機制擋住了誰？
 - [ARM Trusted Firmware](https://alanhc.github.io/til/docs/arm_trust_firmware): What: ARM 官方的Secure World 執行環境的詞作
 - [ATF 名詞整理](https://alanhc.github.io/til/docs/atf): | 階段        | 常見名稱                           | 任務                              | 層級             |
-- [自動化工具](https://alanhc.github.io/til/docs/automation): n8n
-- [performance](https://alanhc.github.io/til/docs/benchmark): 連線
-- [Benchmark：iPad Air 4](https://alanhc.github.io/til/docs/benchmark_ipad_air): Benchmark Ipad Air 4
-- [潛伏九年的 bug：Java 標準函式庫的 binarySearch 是怎麼壞掉的](https://alanhc.github.io/til/docs/binary-search-bug): 2006 年 6 月 2 日，當時任職於 Google 的 Joshua Bloch 在 Google Research Blog 上發表了一篇標題聳動的文章：〈Extra, Extra — Read All About It: Nearly All Binary Searches and M...
 - [從按下電源到 Linux：PC、伺服器、Android、ARM Server 開機流程由淺入深](https://alanhc.github.io/til/docs/boot-flow-intro): > 這篇從「開機到底在做什麼」講起，一路談到 UEFI、LinuxBoot/u-root、Android/嵌入式，最後到 ARM server 和 NVIDIA Jetson。重點會放在**為什麼**各種平台的開機流程長得不一樣。
 - [ARM Trusted Firmware（TF-A）](https://alanhc.github.io/til/docs/booting/atf): **ARM Trusted Firmware（TF-A）** 是 ARMv8-A/AArch64 平台的參考安全韌體，提供各開機階段（boot stage）與 secure world 的基礎服務，並實作 **PSCI** 等標準介面。開機依序經過 BL1 → BL2 → BL31 → BL3...
 - [從零寫 bootloader（一）：學習路線圖，與在 QEMU 上跑起第一條指令](https://alanhc.github.io/til/docs/booting/bare-metal-boot-lab): 不靠任何韌體，在 QEMU virt 上從 reset 後的第一條指令開始寫 bootloader。本篇是系列起點：整份六階段學習路線圖（RISC-V 與 arm64 兩條線），以及前兩步的實作——讓 CPU 停在自己的程式裡、從暫存器讀出 reset stub 留下的線索、發現 arm64 ...
@@ -217,10 +219,24 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [x86 Linux Boot Flow](https://alanhc.github.io/til/docs/booting/x86_linux_boot_flow): 從按下電源鍵到登入提示符，x86 架構的 Linux 開機流程跨越韌體、Bootloader、Kernel 與 Userspace 四個層次。本文整理完整流程，並涵蓋 BIOS/Legacy 與現代 UEFI 兩種路徑的差異。
 - [Bootloader](https://alanhc.github.io/til/docs/bootloader): **Bootloader** 是 CPU 上電後、OS 接手前跑的那段程式。它的任務很單純：**把硬體初始化到「足以載入 kernel」的程度，然後把 kernel 搬進記憶體並跳過去**。
 - [Bring-up:新硬體從「不會動」到「能量產」的關鍵戰役](https://alanhc.github.io/til/docs/bringup-article): 在晶片與硬體產業,有一個時刻的張力不亞於火箭發射:tape-out 數個月後,第一批工程樣品(engineering sample)從封測廠送回實驗室,bring-up 團隊把晶片放上測試板、接上電源、按下開關。接下來幾小時到幾天內發生的事,將決定這顆花費數千萬甚至上億美元開發的晶片,是走向量...
-- [瀏覽器效能 Benchmark](https://alanhc.github.io/til/docs/browser_performance_benchmark): 我想透過網頁的benchmark 測試來了解某一台的機體性能
+- [學習](https://alanhc.github.io/til/docs/career/Learning): https://youtu.be/EViSmcCPK5g?si=vVYVKPKvZ5nQrKLI
 - [職涯](https://alanhc.github.io/til/docs/career): 除了技術能力之外，影片也強調了 協作能力與跨職能影響力，例如成為產品與設計團隊的策略夥伴（4:00），理解需求背後的「為什麼」，並且提出解決方案，而不只是指出問題。
+- [個人成長 / 學習資源](https://alanhc.github.io/til/docs/career/grow): 收集有助於自我成長與拓展視野的演講與學習資源。
+- [health](https://alanhc.github.io/til/docs/career/health): health
+- [刷題面試：一場決策外包的共謀](https://alanhc.github.io/til/docs/career/job_interview): 每個工程師大概都經歷過這樣的時刻：深夜盯著 LeetCode 上第三百題，心裡冒出一個念頭——「我未來的工作內容，跟反轉二元樹到底有什麼關係？」
+- [人生](https://alanhc.github.io/til/docs/career/life): Prioritizing your life
+- [生產力](https://alanhc.github.io/til/docs/career/productivity): [How to actually stick to your plans with ADHD (it's not discipline)](https://www.youtube.com/watch?v=U6O95TeUPZw)
+- [當組織把你設計成備援:單點故障恐懼、過載,與成就感的消失](https://alanhc.github.io/til/docs/career/redundancy-overload): > 本文為「組織設計」系列之一。關於 owner 制度與問責結構,見〈為什麼大公司永遠在找 Owner?〉;關於組織對 agentic AI 的抗拒,見〈為什麼公司推不動 Agentic AI〉。三篇共用部分理論底座,可獨立閱讀。
+- [Why Big Companies Are Forever Hunting for an Owner — From the Problem of Many Hands to Accountability Sinks, and How AI Agents Are Reshuffling the Deck](https://alanhc.github.io/til/docs/career/why-big-companies-hunt-for-owners-en): Something breaks. A cross-team meeting convenes. The dashboard on the screen is red. The first thing out of the manager's mouth is not "what's the ...
+- [為什麼大公司永遠在找 Owner?——從眾手問題到問責黑洞,以及 AI Agent 如何讓這一切重新洗牌](https://alanhc.github.io/til/docs/career/why-big-companies-hunt-for-owners): 系統出問題了。跨部門會議開起來,螢幕上是一張紅色的 dashboard。主管開口的第一句話,不是「問題的根因是什麼」,而是——
+- [人際](https://alanhc.github.io/til/docs/career/人際): 人際
+- [反直覺](https://alanhc.github.io/til/docs/career/反直覺): https://www.threads.com/@alanhc.316/post/DKuHilNSEfq
+- [學習](https://alanhc.github.io/til/docs/career/學習): https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md
+- [振奮人心的音樂](https://alanhc.github.io/til/docs/career/振奮人心的音樂): Queen - Don't Stop Me Now (Official Video)
+- [當責](https://alanhc.github.io/til/docs/career/當責): root cause analysis
+- [簡報](https://alanhc.github.io/til/docs/career/簡報): As if To be
+- [說不](https://alanhc.github.io/til/docs/career/說不): 1. 問更多問題
 - [晶片（Materials）](https://alanhc.github.io/til/docs/chip): 晶片（Materials）
-- [Chrome 擴充套件](https://alanhc.github.io/til/docs/chrome_extension): - Youtube
 - [Claude](https://alanhc.github.io/til/docs/claude): ![](assets/claude/file-20260405203359007.png)
 - [Claude Code Channels](https://alanhc.github.io/til/docs/claude_channel): Claude Code 的 channels 功能，用於在不同介面/管道與 Claude Code 互動。詳細用法與設定請參考官方文件。
 - [Claude Code](https://alanhc.github.io/til/docs/claude_code): Anthropic 官方的 agentic 命令列工具，可在終端機中讓 Claude 讀取專案、編輯檔案、執行指令並完成多步驟開發任務。
@@ -229,16 +245,9 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Claude Skills](https://alanhc.github.io/til/docs/claude_skills): ```
 - [Claude UI](https://alanhc.github.io/til/docs/claude_ui): Claude 使用介面的相關筆記與截圖。
 - [Claude 接 Ollama](https://alanhc.github.io/til/docs/claude_use_ollama): ```
-- [Cloudflare Tunnel](https://alanhc.github.io/til/docs/cloudflare): cloudflared tunnel create app-tunnel
-- [CPU DVFS（Dynamic Voltage and Frequency Scaling）](https://alanhc.github.io/til/docs/cpu_dvfs): DVFS 是依負載動態調整 CPU 的頻率與電壓，以在效能與功耗之間取得平衡。功耗大致與電壓平方及頻率成正比，因此降頻降壓能顯著省電。
-- [網路爬蟲 (Web Crawler / Scraper)](https://alanhc.github.io/til/docs/crawler): 爬蟲工具與相關概念筆記。
-- [CUDA 入門第一步：安裝 Toolkit，跑出你的第一支 GPU 程式](https://alanhc.github.io/til/docs/cuda-hello-world): 如果你聽過「用 GPU 做平行運算」，卻不知道從哪裡開始，這篇就是為你寫的。我們會從零開始：先把 NVIDIA 官方的 CUDA Toolkit 裝好，接著寫一支只有十幾行的 `Hello World`，讓數千個執行緒（thread）同時跟你打招呼。全程不需要任何背景，跟著做就會動。
-- [data viz](https://alanhc.github.io/til/docs/data_viz): Sankiey Diagram 的重點是能量流向的視覺化，適合用來表示流程、資源分配等情境。
 - [aisuite](https://alanhc.github.io/til/docs/deeplearning_ai_aisuite): aisuite 是 Andrew Ng 團隊開源的 Python 套件，提供統一介面來呼叫多家 LLM 供應商的 API，讓你用一致的寫法切換不同模型。
 - [Dirty SEPolicy 偵測：一種讓所有 Root 方案都現形的新向量](https://alanhc.github.io/til/docs/dirty-sepolicy-detection): 2026 年初，Android root 社群（r/androidroot）開始討論一種被稱為 **dirty sepolicy detection** 的偵測手法。它的特別之處在於：不管你用 Magisk、KernelSU（及其分支）還是 APatch，只要你 root 了，這個手法幾乎都能...
-- [Discord Bot 開發](https://alanhc.github.io/til/docs/discord): 開發 Discord bot 的筆記。
 - [DMA-BUF Heaps 完整導覽：Android 記憶體共享機制的前世今生](https://alanhc.github.io/til/docs/dma-heap-guide): > 從 PMEM 的群雄割據，到 ION 的十年統治，再到 dma-heap 的正式接班。
-- [Docker 網路除錯](https://alanhc.github.io/til/docs/docker_debug_network): ```
 - [三個子系統，同一套心法：DRM、V4L2、ASoC 的共通設計模式](https://alanhc.github.io/til/docs/drm-v4l2-asoc-common-patterns): 顯示 (DRM/KMS)、視訊 (V4L2 + Media Controller)、音訊 (ALSA/ASoC) 表面上是三套毫不相干的 API，但它們解的是同一類問題：**一條由多顆獨立 IP 串起來的硬體管線，要讓 userspace 能列舉、協商、設定、餵資料，而且 uAPI 一旦公開就...
 - [嵌入式系統背景知識](https://alanhc.github.io/til/docs/embedded): Bootloader kernel domain knowledge background — 嵌入式 Linux 系統從開機到執行的主要組成。
 - [Firecrawl](https://alanhc.github.io/til/docs/firecrawl): [Firecrawl](https://www.firecrawl.dev/) 是一個把網站轉成 LLM 可用資料的爬取工具。
@@ -247,43 +256,48 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [韌體自動化測試](https://alanhc.github.io/til/docs/firmware_testing): 韌體測試和一般軟體測試最大的差別是：**測試對象是一塊實體板子**。你不能像跑 unit test 那樣「開一個 container 跑完就丟」，而是要處理燒錄、上電、序列埠輸出、板子當掉要能強制斷電重來這些事。
 - [Gemini CLI](https://alanhc.github.io/til/docs/gemini): Google Gemini 的命令列 AI agent 工具，可在終端機直接與 Gemini 模型互動並操作檔案。
 - [Gemini + Google Sheet](https://alanhc.github.io/til/docs/gemini_google_sheet): ✦ 我已經透過我的視覺能力幫你辨識完這兩張圖片的金額，並且把金額與對應的帳號關聯起來了！
-- [Git 常用指令](https://alanhc.github.io/til/docs/git): - `git diff`
 - [使用自訂義的GPTs](https://alanhc.github.io/til/docs/gpts): ```python
 - [NVIDIA GPU 檢查](https://alanhc.github.io/til/docs/gpu_nvidia): lsmod | grep nvidia
-- [個人成長 / 學習資源](https://alanhc.github.io/til/docs/grow): 收集有助於自我成長與拓展視野的演講與學習資源。
 - [GRUB 被 Windows 覆蓋的修復](https://alanhc.github.io/til/docs/grub): 在原本的ubuntu電腦買了一個新硬碟並灌windows後，發現grub被覆蓋掉了，導致無法進入ubuntu系統。
-- [health](https://alanhc.github.io/til/docs/health): health
 - [Hermes Agent](https://alanhc.github.io/til/docs/hermes): Nous Research 的 Hermes Agent，基於其 Hermes 系列開源模型打造的 agent 系統。
 - [Hermes on Kubernetes](https://alanhc.github.io/til/docs/hermes_kubernetes): ![alt text](assets/image.png)
-- [Hibernation:一份可以寫回 kernel 記憶體的快照](https://alanhc.github.io/til/docs/hibernation): 大部分人對 hibernation 的理解停在一句話:「把記憶體存到硬碟,然後關機。」
 - [IC 設計的前段、中段、後段:一條從規格到 GDSII 的路](https://alanhc.github.io/til/docs/ic-design-flow): 跟不同背景的工程師聊天時,「前段 / 後段」這組詞的邊界常常對不起來。做驗證的人講的前段,跟做 Place & Route 的人心裡的前段,切點未必一樣;而「中段」這個詞在台灣業界很常用,到了歐美履歷上卻幾乎看不到。
+- [理財名詞](https://alanhc.github.io/til/docs/investing/money): 名詞
+- [個股風險衡量](https://alanhc.github.io/til/docs/investing/stock_個股風險): 我在想一個問題：到底開怎麼衡量一隻股票的風險，比如台積電跟緯穎哪個股票風險大？
+- [房（買房筆記）](https://alanhc.github.io/til/docs/investing/房): 買房是多數人最大的單筆決策，涉及自住需求與資產配置，需先分清「自住」與「投資」目的。
+- [投資](https://alanhc.github.io/til/docs/investing/投資): 技術指標大致分三類：**趨勢型**（判斷方向）、**擺盪型**（判斷超買超賣）、**量能型**（判斷參與度）。單一指標都會失效，實務上是組合使用——用趨勢型定方向，用擺盪型抓進場時機，用量能型確認訊號真假。
+- [投資計劃](https://alanhc.github.io/til/docs/investing/投資計劃): 1. 目標
+- [程式交易](https://alanhc.github.io/til/docs/investing/程式交易): https://havocfuture.tw/blog/python-backtesting-py
+- [酒田戰法（酒田五法）](https://alanhc.github.io/til/docs/investing/酒田戰法): 日本江戶時代米商本間宗久（Honma Munehisa）發展出的 K 線（蠟燭線 candlestick）技術分析方法，是現代 K 線理論的源頭。核心透過多根 K 線的組合型態判斷行情反轉與續勢。
+- [銀行操作](https://alanhc.github.io/til/docs/investing/銀行操作): 銀行操作
 - [Jev 是什麼？從 System One 決策模型看韌體 CI 自動化](https://alanhc.github.io/til/docs/jev-decision-model-for-firmware-ci): - **Jev** 是 TypeSafe AI 在 2026 年 9 月推出的「System One Model」（也叫 decision model）。它**不生成文字，只回傳帶機率的型別化判斷**。
-- [刷題面試：一場決策外包的共謀](https://alanhc.github.io/til/docs/job_interview): 每個工程師大概都經歷過這樣的時刻：深夜盯著 LeetCode 上第三百題，心裡冒出一個念頭——「我未來的工作內容，跟反轉二元樹到底有什麼關係？」
 - [kexec：讓 Linux kernel 自己當 bootloader](https://alanhc.github.io/til/docs/kexec): > TL;DR：kexec 讓一個正在執行的 Linux kernel 直接載入並跳進另一個 kernel，跳過韌體與 bootloader。它是 kdump 的基礎，也是 LinuxBoot 這類「用 Linux 當韌體」方案的核心。代價是硬體不會被韌體重置，driver 的 shutdow...
-- [人生](https://alanhc.github.io/til/docs/life): Prioritizing your life
 - [LinuxBoot 與 u-root：用 Linux 取代 UEFI DXE 的伺服器韌體架構](https://alanhc.github.io/til/docs/linuxboot-u-root): > TL;DR：LinuxBoot 保留韌體中負責 DRAM／silicon 初始化的 SEC、PEI（或 coreboot romstage），把 DXE 以後那一大段 UEFI 換成一個放在 SPI flash 裡的精簡 Linux kernel，加上 Go 寫的 initramfs（u-...
 - [LinuxBoot：用 Linux 取代韌體的開機流程](https://alanhc.github.io/til/docs/linuxboot): 伺服器開機很慢，工程師早就習慣了。一台資料中心的機器從按下電源到進入作業系統，常常要好幾分鐘，大部分時間花在 UEFI 韌體裡：初始化各種驅動、掃描 PCIe 裝置、找開機裝置。這些工作 OS 起來之後通常還會再做一次。
 - [Pixel 8 上的 llama.cpp：NEON、SVE、KleidiAI 三種 build 的逐步實測](https://alanhc.github.io/til/docs/llama-cpp-pixel8-neon-sve-kleidiai): 這是一份**照著打就能重現**的學習筆記：在 Pixel 8（Tensor G3）上交叉編譯三種 llama.cpp CPU build，
 - [在 Pixel 8 上追一個 llama.cpp 的 SVE 效能退化：從綁核實驗到 flash attention](https://alanhc.github.io/til/docs/llama-cpp-pixel8-sve-flash-attention): > **2026-11 更正**：本文第五節「真正的原因」把根因歸到 `vec.h` 的展開因子，後來直接反組譯熱點位址，
 - [Mcp](https://alanhc.github.io/til/docs/mcp): https://github.com/modelcontextprotocol/servers
 - [一支手機從開機到連上網，中間跨過了幾道信任邊界](https://alanhc.github.io/til/docs/mobile-trust-boundaries): > 本文整理自公開規格與業界通用知識（ARM TF-A、GlobalPlatform、Android Verified Boot、3GPP 等），不涉及任何特定廠商的內部設計或未公開資訊。文中描述的是通用架構，實際產品會有各自的差異。
-- [理財名詞](https://alanhc.github.io/til/docs/money): 名詞
 - [MTBF 是什麼？為什麼它是 Chip Vendor 系統整合工程師的主場](https://alanhc.github.io/til/docs/mtbf-and-why-si-owns-it): > 本文可視為半導體量產測試系列的延伸篇——前面的 [CP/FT/SLT](./semiconductor-test-overview-cp-ft-slt-ate.md) 講的是「矽」的品質怎麼度量，這篇講「軟體堆疊」的品質怎麼度量。
 - [MTK Boot 深入筆記:Preloader/DRAM Init 與 LK/AVB](https://alanhc.github.io/til/docs/mtk-boot-deep-dive): > 通用架構說明,實際檔名、暫存器與流程細節會隨 SoC 世代(MT6xxx)與 Android 版本而異,請以自家 codebase 為準。
 - [MTK Preloader Combo Header 與 Google OTA 流程整理](https://alanhc.github.io/til/docs/mtk-preloader-combo-header-ota): > 整理日期:2026-07-16
 - [MediaTek UART APDMA：從 Virtual FIFO 硬體模型讀懂 `mtk-uart-apdma.c`](https://alanhc.github.io/til/docs/mtk-uart-apdma): > 本文對照 `torvalds/linux` master 分支（2026-07）的 `drivers/dma/mediatek/mtk-uart-apdma.c` 與 `drivers/tty/serial/8250/8250_mtk.c` 撰寫，所有 register offset、常數...
 - [用 n8n 自動總結 YouTube 影片](https://alanhc.github.io/til/docs/n8n/youtube總結): 用 [n8n](https://n8n.io/)（開源 workflow 自動化工具）打造 YouTube 影片自動摘要流程。
-- [Obsidian](https://alanhc.github.io/til/docs/obsidian): [Obsidian](https://obsidian.md/) 是本機優先 (local-first) 的 markdown 筆記軟體，筆記以純文字檔存在自己的資料夾（vault）中。
 - [讓 Ollama 對區網/VPN 開放存取](https://alanhc.github.io/til/docs/ollama_export_in_vpn): 預設 Ollama 只監聽本機（127.0.0.1）。將 `OLLAMA_HOST` 設為 `0.0.0.0` 可讓它監聽所有網路介面，方便同區網或 VPN 內其他裝置存取這台的 Ollama API。
 - [Open-weight LLM 是什麼？](https://alanhc.github.io/til/docs/open-weight-llm): **Open-weight LLM（開放權重大型語言模型）**：模型訓練完成後的**權重（weights / parameters）公開釋出**，任何人都可以下載到自己的機器上執行、微調或部署的語言模型。
-- [CanopyBMC](https://alanhc.github.io/til/docs/openbmc_canopybmc): https://canopybmc.org/blog/qemu-to-hardware-testing-approach/
 - [OpenClaw](https://alanhc.github.io/til/docs/openclaw): ![](assets/openclaw/file-20260316205958715.png)
 - [OpenClaw + JAN AI](https://alanhc.github.io/til/docs/openclaw_jan_ai): curl -i http://127.0.0.1:1337/v1/models \
 - [Open WebUI](https://alanhc.github.io/til/docs/openwebui): ![alt text](assets/openwebui/image-20.png)
 - [機密要放哪裡？從 OP-TEE Secure Storage 看 HDCP 與 Widevine 的金鑰儲存全景](https://alanhc.github.io/til/docs/optee-hdcp-widevine-storage): > 本文全部內容取自公開資料（OP-TEE 官方文件、JEDEC/DCP 規格公開描述、學術論文、Linaro 簡報、SoC 廠商公開手冊），不包含任何廠內資訊。
 - [ARMv8 開機鏈三部曲（二）：OP-TEE — 在 S-EL1 跑一個可信任的 OS](https://alanhc.github.io/til/docs/optee): 從 BL32 的角度拆解 OP-TEE：TrustZone 基礎、optee_os / tee-supplicant / Linux TEE driver 的分工、GlobalPlatform API、TA 的種類與載入、SMC 與 RPC 呼叫流程、foreign interrupt 處理，...
-- [Priority Inversion（優先權反轉）](https://alanhc.github.io/til/docs/os_priority_inversion): 作業系統排程中的經典問題。
-- [影片解碼效能觀察](https://alanhc.github.io/til/docs/performance_experient): 這張是**瀏覽器版 (m.youtube.com)** 的偵錯面板,跟第一張(原版 YouTube App)很像,但有個關鍵差異值得注意。
+- [performance](https://alanhc.github.io/til/docs/perf/benchmark): 連線
+- [Benchmark：iPad Air 4](https://alanhc.github.io/til/docs/perf/benchmark_ipad_air): Benchmark Ipad Air 4
+- [瀏覽器效能 Benchmark](https://alanhc.github.io/til/docs/perf/browser_performance_benchmark): 我想透過網頁的benchmark 測試來了解某一台的機體性能
+- [CPU DVFS（Dynamic Voltage and Frequency Scaling）](https://alanhc.github.io/til/docs/perf/cpu_dvfs): DVFS 是依負載動態調整 CPU 的頻率與電壓，以在效能與功耗之間取得平衡。功耗大致與電壓平方及頻率成正比，因此降頻降壓能顯著省電。
+- [Priority Inversion（優先權反轉）](https://alanhc.github.io/til/docs/perf/os_priority_inversion): 作業系統排程中的經典問題。
+- [影片解碼效能觀察](https://alanhc.github.io/til/docs/perf/performance_experient): 這張是**瀏覽器版 (m.youtube.com)** 的偵錯面板,跟第一張(原版 YouTube App)很像,但有個關鍵差異值得注意。
+- [PMU、Ftrace、EMI：SoC 效能問題的三個觀測層次](https://alanhc.github.io/til/docs/perf/pmu-ftrace-emi): 在讀韌體或 kernel 相關的討論串時，PMU、Ftrace、EMI 這三個縮寫常常混在同一段話裡出現。第一次遇到會覺得毫無關聯 —— 一個像硬體、一個像 kernel 工具、一個看起來像電磁相容測試。但如果把它們放在「一個效能問題該從哪裡看」這個脈絡下，其實是三個互補的觀測層次：**CPU...
+- [功耗 / 效能 Benchmark 工具](https://alanhc.github.io/til/docs/perf/power_benchmark): 測試裝置功耗與效能的 benchmark 工具筆記。
 - [Pixel 8 軟體整合層 Bringup：boot 流程、device tree、vendor HAL](https://alanhc.github.io/til/docs/pixel8-bringup): 這份文件記錄在一台 Pixel 8(shiba)上,把「driver 能載入」推進到「裝置從 device tree 描述它」的過程,以及沿路把 boot 流程拆開驗證的結果。
 - [在沒有 Play 商店的 Pixel 8 上，把 CPU、GPU、NPU 都量出來](https://alanhc.github.io/til/docs/pixel8-cpu-gpu-npu-benchmark): 我手上這台 Pixel 8（代號 shiba，Tensor G3）跑的是自己編的 `AOSP_on_shiba` userdebug build。沒有 GMS、沒有 Play 商店，所以 Geekbench、3DMark、AITuTu 那條路一開始就斷了。
 - [從 hello world 到 Binder:一支 Android driver 的完整歷程](https://alanhc.github.io/til/docs/pixel8-driver-course): 這份文件記錄在一台 Pixel 8 上,從零寫出一支 kernel driver 並逐步加上真實硬體驅動所需的每項機制的過程。
@@ -301,20 +315,13 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Pixel Image 對照](https://alanhc.github.io/til/docs/pixel_img): 我們 build 出來的 (m 編譯)
 - [Pixel Root：Magisk vs KernelSU](https://alanhc.github.io/til/docs/pixel_root): Android 取得 root 權限主要有兩套方案，差別在**它跑在哪一層、因此要改哪一個 image**。
 - [Pixel_study](https://alanhc.github.io/til/docs/pixel_study): ```
-- [PMU、Ftrace、EMI：SoC 效能問題的三個觀測層次](https://alanhc.github.io/til/docs/pmu-ftrace-emi): 在讀韌體或 kernel 相關的討論串時，PMU、Ftrace、EMI 這三個縮寫常常混在同一段話裡出現。第一次遇到會覺得毫無關聯 —— 一個像硬體、一個像 kernel 工具、一個看起來像電磁相容測試。但如果把它們放在「一個效能問題該從哪裡看」這個脈絡下，其實是三個互補的觀測層次：**CPU...
 - [Post-Silicon Validation 入門：晶片回來之後，我們在做什麼](https://alanhc.github.io/til/docs/post-silicon-validation-introduction): 假設你是一家 CPU 公司的工程師。設計團隊花了兩年，寫了幾千萬行 RTL，跑了幾十萬個 regression test，模擬結果全綠。專案送去晶圓廠，三個月後，第一批晶片（first silicon）裝在盒子裡送到辦公室。
-- [功耗 / 效能 Benchmark 工具](https://alanhc.github.io/til/docs/power_benchmark): 測試裝置功耗與效能的 benchmark 工具筆記。
-- [Preflight Check](https://alanhc.github.io/til/docs/preflight): what is preflight check?Preflight check is a process of verifying that all necessary conditions and requirements are met before proceeding with a s...
-- [生產力](https://alanhc.github.io/til/docs/productivity): [How to actually stick to your plans with ADHD (it's not discipline)](https://www.youtube.com/watch?v=U6O95TeUPZw)
 - [從 vendor 分割區看 Project Treble](https://alanhc.github.io/til/docs/project-treble-移植開發者筆記): ---
 - [高通與聯發科 Android 開機流程深度解析](https://alanhc.github.io/til/docs/qualcomm-vs-mediatek-android-boot-flow): > 給 BSP / 嵌入式工程師的架構對照筆記
 - [Raspberry Pi](https://alanhc.github.io/til/docs/raspberry pi): 單板電腦 Raspberry Pi 的筆記。
-- [當組織把你設計成備援:單點故障恐懼、過載,與成就感的消失](https://alanhc.github.io/til/docs/redundancy-overload): > 本文為「組織設計」系列之一。關於 owner 制度與問責結構,見〈為什麼大公司永遠在找 Owner?〉;關於組織對 agentic AI 的抗拒,見〈為什麼公司推不動 Agentic AI〉。三篇共用部分理論底座,可獨立閱讀。
-- [遠端控制 Server 的方式選擇](https://alanhc.github.io/til/docs/remote_server_idea): 我需要從本機傳送一些操作指令到遠端 server 去控制它。方式很多，差別在於**資料量、頻率、以及是單向下指令還是雙向互動**。
 - [從 Linux 走進 SoC 內部：RTOS 與 co-processor 韌體的學習地圖](https://alanhc.github.io/til/docs/rtos-coprocessor-roadmap): > **這篇寫給誰**：已經懂 Linux / Android 平台，想往 SoC 韌體、BSP、平台系統軟體方向走的人。
 - [Rust 韌體筆記：常被追問的那些點](https://alanhc.github.io/til/docs/rust-firmware-notes): > 定位：寫給**已經有 C / 系統軟體底子**、想把 Rust 用在 BSP / bare-metal 韌體上的人。
 - [Secure Boot 與 Attestation：從信任的起點談起](https://alanhc.github.io/til/docs/secure-boot-attestation): > 給有技術背景、但還沒真正碰過安全開機與遠端證明的工程師
-- [資安 / LLM 測試工具](https://alanhc.github.io/til/docs/security): 資安 / LLM 測試工具
 - [我們的 AI Agent 防護，可能正在為了 1% 的攻擊，懲罰 99% 的正常工作](https://alanhc.github.io/til/docs/security_paper_CausalArmor): > 寫給正在評估或已經導入 AI agent 的主管與決策者。技術細節我會盡量翻成人話，但結論的重量請不要打折。
 - [SELinux 是什麼？為什麼 Android 韌體工程師必須懂它](https://alanhc.github.io/til/docs/selinux): 在 Android 平台整合的日常裡，`avc: denied` 大概是最常被丟來丟去的 log 之一——功能壞了、開機卡住、CTS 過不了，最後追下去常常是一條 SELinux denial。這篇文章從基礎概念講起，一路講到 Android 的分層架構與 denial 的 ownership...
 - [半導體量產測試全景：CP、FT、SLT 與 ATE](https://alanhc.github.io/til/docs/semiconductor-test-overview-cp-ft-slt-ate): 一顆晶片從晶圓出廠到交到客戶手上，要經過一連串測試站點（test insertion）：**CP**（晶圓測試）在封裝前篩掉壞 die，**FT**（最終測試）在封裝後驗證成品，**SLT**（系統級測試）在出貨前模擬終端使用情境做最後把關。前兩者在 **ATE**（自動化測試設備）上執行結構...
@@ -328,25 +335,34 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [SoC Android 專案一頁摘要範本](https://alanhc.github.io/til/docs/soc-android-planning-onepager-template): **撰寫人**：［姓名］　**日期**：［YYYY-MM-DD］　**狀態**：［初版，多項待確認］
 - [SoC Android 軟體專案規劃書範本](https://alanhc.github.io/til/docs/soc-android-planning-proposal-template): **Vendor Domain + System Domain**
 - [SoC Android 軟體專案規劃工作表](https://alanhc.github.io/til/docs/soc-android-planning-worksheet): **專案**：［晶片代號］　**版本**：［v0.1］　**更新日**：［YYYY-MM-DD］
-- [軟體工程](https://alanhc.github.io/til/docs/software_engineering): 軟體工程中，sustainability 是很重要的議題是核心，scale也翅
-- [SSH Tunnel：從協定機制到多人系統下的安全邊界](https://alanhc.github.io/til/docs/ssh-tunnel): > 本文整理 SSH port forwarding 的協定層原理、實務操作，以及在共用（multi-user）機器上使用時真正的威脅模型。內容全部取材自公開規格（RFC 4251/4253/4254）與 OpenSSH man page，不涉及任何非公開資訊。
-- [個股風險衡量](https://alanhc.github.io/til/docs/stock_個股風險): 我在想一個問題：到底開怎麼衡量一隻股票的風險，比如台積電跟緯穎哪個股票風險大？
-- [Supabase](https://alanhc.github.io/til/docs/supabase): [Supabase](https://supabase.com/) 是開源的 Firebase 替代方案，以 PostgreSQL 為核心。
 - [SurfaceFlinger：Android 畫面是怎麼被「合成」出來的](https://alanhc.github.io/til/docs/surfaceflinger-composition-and-debugging): 在 Android 上做系統整合，遲早會遇到這類 bug report：
-- [把整個 Tailnet 接進 macOS Finder：VNC、Taildrop 與 Taildrive 實戰](https://alanhc.github.io/til/docs/tailscale-finder-vnc-taildrive): > 從「為什麼 Finder 只看得到一台機器」出發，一路踩到 Taildrive 的兩段式授權陷阱，以及一次「看起來完美但其實是巧合」的誤判。本文記錄完整的診斷過程與可直接複製的設定。
 - [Tegra BSP 學習地圖](https://alanhc.github.io/til/docs/tegra-bsp-learning-map): > 更新：2026-09-21 ・ 作者：Alan Tseng
-- [Telemetry、OpenTelemetry、BMC 與 Grafana/Loki 的關係](https://alanhc.github.io/til/docs/telemetry-otel-bmc-grafana): > 一句話總結：**Telemetry 是資料本身；OpenTelemetry 是收集與傳輸的標準和工具；BMC 是硬體層的資料來源之一；Loki / Prometheus / Tempo 負責存，Grafana 負責看。**
 - [在 QEMU 上從原始碼拼出完整 Secure Boot 鏈：TF-A + OP-TEE + TA 實作紀錄](https://alanhc.github.io/til/docs/tf-a-optee-qemu-from-source): 不用 OP-TEE build repo，而是分別從原始碼 build TF-A、OP-TEE OS、optee_client、optee_test 和 kernel，拼成 BL1→BL2→BL31→BL32→BL33 五段開機鏈並跑完 xtest。記錄只有自己動手才會遇到的九個坑：QEMU ...
 - [ARMv8 開機鏈三部曲（一）：Trusted Firmware-A — 從 BL1 到 EL3 Runtime](https://alanhc.github.io/til/docs/tf-a): 從 Exception Level、BL1/BL2/BL31 分工、FIP 與 Trusted Board Boot，一路讀到 BL31 的 SMC 分派、PSCI、OP-TEE Dispatcher 與 world switch，並用 OP-TEE 的 QEMU v8 環境觀察 TF-A 開...
 - [用 Coding Agent 讀一棵陌生的 SoC BSP](https://alanhc.github.io/til/docs/til-agent-assisted-bsp-navigation): > 一份可重複使用的導讀清單。重點不是「叫 agent 解釋這段程式碼」，
 - [TIL: Android Vendor 升級要跨過的四道牆](https://alanhc.github.io/til/docs/til-android-vendor-upgrade): 升級 Android 版本時，最直覺的預期是「改一改、重編、修 build error」。
 - [異構 SoC 的 IPC 與三種 Domain：一份自學地圖](https://alanhc.github.io/til/docs/til-heterogeneous-ipc-and-domains): > 素材：mainline kernel、TF-A，以及手邊的兩塊開發板。
-- [畫圖 / 白板工具](https://alanhc.github.io/til/docs/tool): 常用的線上白板與繪圖工具筆記。
+- [自動化工具](https://alanhc.github.io/til/docs/tools/automation): n8n
+- [Chrome 擴充套件](https://alanhc.github.io/til/docs/tools/chrome_extension): - Youtube
+- [Cloudflare Tunnel](https://alanhc.github.io/til/docs/tools/cloudflare): cloudflared tunnel create app-tunnel
+- [網路爬蟲 (Web Crawler / Scraper)](https://alanhc.github.io/til/docs/tools/crawler): 爬蟲工具與相關概念筆記。
+- [CUDA 入門第一步：安裝 Toolkit，跑出你的第一支 GPU 程式](https://alanhc.github.io/til/docs/tools/cuda-hello-world): 如果你聽過「用 GPU 做平行運算」，卻不知道從哪裡開始，這篇就是為你寫的。我們會從零開始：先把 NVIDIA 官方的 CUDA Toolkit 裝好，接著寫一支只有十幾行的 `Hello World`，讓數千個執行緒（thread）同時跟你打招呼。全程不需要任何背景，跟著做就會動。
+- [data viz](https://alanhc.github.io/til/docs/tools/data_viz): Sankiey Diagram 的重點是能量流向的視覺化，適合用來表示流程、資源分配等情境。
+- [Discord Bot 開發](https://alanhc.github.io/til/docs/tools/discord): 開發 Discord bot 的筆記。
+- [Docker 網路除錯](https://alanhc.github.io/til/docs/tools/docker_debug_network): ```
+- [Git 常用指令](https://alanhc.github.io/til/docs/tools/git): - `git diff`
+- [Obsidian](https://alanhc.github.io/til/docs/tools/obsidian): [Obsidian](https://obsidian.md/) 是本機優先 (local-first) 的 markdown 筆記軟體，筆記以純文字檔存在自己的資料夾（vault）中。
+- [Preflight Check](https://alanhc.github.io/til/docs/tools/preflight): what is preflight check?Preflight check is a process of verifying that all necessary conditions and requirements are met before proceeding with a s...
+- [遠端控制 Server 的方式選擇](https://alanhc.github.io/til/docs/tools/remote_server_idea): 我需要從本機傳送一些操作指令到遠端 server 去控制它。方式很多，差別在於**資料量、頻率、以及是單向下指令還是雙向互動**。
+- [資安 / LLM 測試工具](https://alanhc.github.io/til/docs/tools/security): 資安 / LLM 測試工具
+- [軟體工程](https://alanhc.github.io/til/docs/tools/software_engineering): 軟體工程中，sustainability 是很重要的議題是核心，scale也翅
+- [SSH Tunnel：從協定機制到多人系統下的安全邊界](https://alanhc.github.io/til/docs/tools/ssh-tunnel): > 本文整理 SSH port forwarding 的協定層原理、實務操作，以及在共用（multi-user）機器上使用時真正的威脅模型。內容全部取材自公開規格（RFC 4251/4253/4254）與 OpenSSH man page，不涉及任何非公開資訊。
+- [Supabase](https://alanhc.github.io/til/docs/tools/supabase): [Supabase](https://supabase.com/) 是開源的 Firebase 替代方案，以 PostgreSQL 為核心。
+- [把整個 Tailnet 接進 macOS Finder：VNC、Taildrop 與 Taildrive 實戰](https://alanhc.github.io/til/docs/tools/tailscale-finder-vnc-taildrive): > 從「為什麼 Finder 只看得到一台機器」出發，一路踩到 Taildrive 的兩段式授權陷阱，以及一次「看起來完美但其實是巧合」的誤判。本文記錄完整的診斷過程與可直接複製的設定。
+- [畫圖 / 白板工具](https://alanhc.github.io/til/docs/tools/tool): 常用的線上白板與繪圖工具筆記。
 - [好用工具清單](https://alanhc.github.io/til/docs/tools): 平常覺得好用的工具整理。
 - [ARMv8 開機鏈三部曲（三）：U-Boot — 從 BL33 到 Starting kernel](https://alanhc.github.io/til/docs/u-boot): 以 ARMv8 開機鏈為主軸，拆解 U-Boot 作為 BL33 的角色：TPL/SPL/U-Boot proper、board_init_f/relocation/board_init_r、Driver Model、Standard Boot、FIT verified boot、arm64 ...
 - [u-root 與 LinuxBoot：20 秒伺服器開機是怎麼做到的](https://alanhc.github.io/til/docs/u-root-linuxboot-20s-boot): > 最後更新：2026-10-07
-- [Ubuntu 常用指令](https://alanhc.github.io/til/docs/ubuntu_cmds): 一些日常會用到的 Ubuntu 指令筆記。
-- [Ubuntu PPA 404 錯誤](https://alanhc.github.io/til/docs/ubuntu_ppa_error): 有時候會看到類似
 - [送出 kernel patch：實際跑過一遍的步驟](https://alanhc.github.io/til/docs/upstream-runbook): 這份是操作手冊。每個步驟都實際執行過，包含四個中途撞到的錯誤與它們的解法。
 - [VAD 是什麼？Silero VAD 跟晶片效能有什麼關係？](https://alanhc.github.io/til/docs/vad-silero-chip-performance): **VAD（Voice Activity Detection，語音活動偵測）** 做的是一個二元判斷：這一小段音訊裡**有沒有人在說話**。
 - [Vendor Freeze:一份 BSP 走七年——晶片商、Google 與系統廠的凍結賽局](https://alanhc.github.io/til/docs/vendor-freeze): > 面向對象:Android 產業鏈的工程師與 PM。本文拆解 vendor freeze(以 Google 的 GRF/Longevity GRF 為核心)的技術機制與商業邏輯,並從 chip vendor、Google、系統廠(OEM/ODM)三個角度分析各自的得失與實務眉角。可視為前一篇...
@@ -355,26 +371,11 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [CP 是什麼：晶圓測試（Chip Probing / Wafer Sort）](https://alanhc.github.io/til/docs/what-is-cp-wafer-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
 - [FT 是什麼：最終測試（Final Test）](https://alanhc.github.io/til/docs/what-is-ft-final-test): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
 - [SLT 是什麼？為什麼對 Chip Vendor 這麼重要](https://alanhc.github.io/til/docs/what-is-slt-and-why-chip-vendors-care): > 本文是半導體量產測試系列的一篇，全流程概觀見[〈半導體量產測試全景：CP、FT、SLT 與 ATE〉](./semiconductor-test-overview-cp-ft-slt-ate.md)。
-- [Why Big Companies Are Forever Hunting for an Owner — From the Problem of Many Hands to Accountability Sinks, and How AI Agents Are Reshuffling the Deck](https://alanhc.github.io/til/docs/why-big-companies-hunt-for-owners-en): Something breaks. A cross-team meeting convenes. The dashboard on the screen is red. The first thing out of the manager's mouth is not "what's the ...
-- [為什麼大公司永遠在找 Owner?——從眾手問題到問責黑洞,以及 AI Agent 如何讓這一切重新洗牌](https://alanhc.github.io/til/docs/why-big-companies-hunt-for-owners): 系統出問題了。跨部門會議開起來,螢幕上是一張紅色的 dashboard。主管開口的第一句話,不是「問題的根因是什麼」,而是——
-- [人際](https://alanhc.github.io/til/docs/人際): 人際
 - [Alanhc Blog Summary](https://alanhc.github.io/til/docs/分析/alanhc-blog-summary): ---FILE_END---
 - [Android 知識整理摘要](https://alanhc.github.io/til/docs/分析/android-summary): > 本文整理自 TIL 知識庫中所有 Android / AOSP / Pixel 相關筆記，涵蓋從硬體到系統、從開發環境到 Root 的完整脈絡。
 - [半導體](https://alanhc.github.io/til/docs/半導體): 導電性介於導體與絕緣體之間的材料（最常見為矽 Si），可透過摻雜（doping）與外加電壓控制其導電行為，是 IC 的基礎。
-- [反直覺](https://alanhc.github.io/til/docs/反直覺): https://www.threads.com/@alanhc.316/post/DKuHilNSEfq
-- [學習](https://alanhc.github.io/til/docs/學習): https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md
 - [工程機（Engineering Sample）](https://alanhc.github.io/til/docs/工程機): **工程機**指的是還沒進入量產、只在開發與驗證階段流通的機器。它們不對外販售，但因為各種原因偶爾會流出到二手市場。
-- [房（買房筆記）](https://alanhc.github.io/til/docs/房): 買房是多數人最大的單筆決策，涉及自住需求與資產配置，需先分清「自住」與「投資」目的。
-- [投資](https://alanhc.github.io/til/docs/投資): 技術指標大致分三類：**趨勢型**（判斷方向）、**擺盪型**（判斷超買超賣）、**量能型**（判斷參與度）。單一指標都會失效，實務上是組合使用——用趨勢型定方向，用擺盪型抓進場時機，用量能型確認訊號真假。
-- [投資計劃](https://alanhc.github.io/til/docs/投資計劃): 1. 目標
-- [振奮人心的音樂](https://alanhc.github.io/til/docs/振奮人心的音樂): Queen - Don't Stop Me Now (Official Video)
 - [晶片](https://alanhc.github.io/til/docs/晶片): Copying Nvidia? After using it for three months, I've discovered that the M5 is Apple's most unde...
-- [當責](https://alanhc.github.io/til/docs/當責): root cause analysis
-- [程式交易](https://alanhc.github.io/til/docs/程式交易): https://havocfuture.tw/blog/python-backtesting-py
-- [簡報](https://alanhc.github.io/til/docs/簡報): As if To be
 - [英文學習](https://alanhc.github.io/til/docs/英文/英文學習): 累積可理解輸入（comprehensible input）+ 持續輸出練習，比背單字表更有效。
-- [說不](https://alanhc.github.io/til/docs/說不): 1. 問更多問題
-- [酒田戰法（酒田五法）](https://alanhc.github.io/til/docs/酒田戰法): 日本江戶時代米商本間宗久（Honma Munehisa）發展出的 K 線（蠟燭線 candlestick）技術分析方法，是現代 K 線理論的源頭。核心透過多根 K 線的組合型態判斷行情反轉與續勢。
-- [銀行操作](https://alanhc.github.io/til/docs/銀行操作): 銀行操作
 - [鏈鋸人 蘲潔篇](https://alanhc.github.io/til/docs/電影/鏈鋸人蘲潔篇): 瑪奇瑪 一開始無關緊要電影 被感動 相擁抱再一起
 - [hello world](https://alanhc.github.io/til/blog/first-post): Blog posts support [Docusaurus Markdown features](https://docusaurus.io/docs/markdown-features), such as [MDX](https://mdxjs.com/).
