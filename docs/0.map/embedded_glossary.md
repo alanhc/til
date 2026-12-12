@@ -47,7 +47,7 @@ sidebar_position: 7
 | **`pivot_root` / `switch_root`** | 從 initramfs 切換到真正 rootfs 並執行 `/sbin/init` 的動作 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
 | **MBR vs GPT** | 分割表格式：MBR 上限 2TB、4 主分割區；GPT 上限 9.4ZB、預設 128 分割區、有備份表與 GUID，配 UEFI 使用 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
 | **`systemd-analyze`** | 分析開機時間：`blame`（各服務耗時）、`critical-chain`（關鍵路徑）、`plot`（視覺化） | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
-| **`os-prober` / `update-grub`** | 灌 Windows 覆蓋 GRUB 後修復：`sudo os-prober` 找出其他 OS 分割區、`sudo update-grub` 重建選單 | [GRUB 修復](../grub.md) |
+| **`os-prober` / `update-grub`** | 灌 Windows 覆蓋 GRUB 後修復：`sudo os-prober` 找出其他 OS 分割區、`sudo update-grub` 重建選單 | [GRUB 修復](../booting/grub.md) |
 
 ### RISC-V（OpenSBI / SBI）
 
@@ -75,7 +75,7 @@ sidebar_position: 7
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **U-Boot（Das U-Boot）** | 嵌入式平台最常見的開源 bootloader，初始化硬體、載入 kernel 與 device tree，提供互動式命令列 | [Das U-Boot](../Embedded/uboot.md)、[嵌入式系統背景知識](../embedded.md) |
+| **U-Boot（Das U-Boot）** | 嵌入式平台最常見的開源 bootloader，初始化硬體、載入 kernel 與 device tree，提供互動式命令列 | [Das U-Boot](../Embedded/uboot.md)、[嵌入式系統背景知識](../Embedded/embedded.md) |
 | **U-Boot SPL vs Proper** | SoC 剛上電只有小容量 SRAM，先跑輕量 **SPL** 初始化 DRAM，再載入完整的 **U-Boot Proper** | [RISC-V Linux Boot Flow](../booting/riscv_linux_boot_flow.md) |
 | **`bootcmd`** | U-Boot 環境變數：自動開機倒數結束後執行的指令 | [Das U-Boot](../Embedded/uboot.md) |
 | **`bootargs`** | U-Boot 環境變數：傳給 Linux kernel 的 cmdline（如 `console=ttyS0,115200 root=/dev/mmcblk0p2`） | [Das U-Boot](../Embedded/uboot.md) |
@@ -132,10 +132,10 @@ sidebar_position: 7
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **Buildroot** | 另一套嵌入式建置系統，統管 kernel 與 U-Boot，kernel 底下再掛 Driver 與 Device Tree | [Buildroot](../Embedded/buildroot.md)、[嵌入式系統背景知識](../embedded.md) |
+| **Buildroot** | 另一套嵌入式建置系統，統管 kernel 與 U-Boot，kernel 底下再掛 Driver 與 Device Tree | [Buildroot](../Embedded/buildroot.md)、[嵌入式系統背景知識](../Embedded/embedded.md) |
 | **`make menuconfig`** | Buildroot 主設定入口（選套件、kernel、rootfs 等） | [Buildroot](../Embedded/buildroot.md) |
 | **`make uboot-menuconfig`** | 設定 U-Boot 的入口 | [Buildroot](../Embedded/buildroot.md) |
-| **`defconfig`** | 預設設定檔，建置系統與 kernel／U-Boot 設定的起點 | [嵌入式系統背景知識](../embedded.md) |
+| **`defconfig`** | 預設設定檔，建置系統與 kernel／U-Boot 設定的起點 | [嵌入式系統背景知識](../Embedded/embedded.md) |
 
 ---
 
@@ -143,20 +143,20 @@ sidebar_position: 7
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **Release Channel（發布通道）** | 「正式 vs 非正式 image」對應的概念，經典是 Chrome 四通道 **Canary → Dev → Beta → Stable**：越前面越新越不穩、給早期測試踩雷，越後面越嚴謹 | [Firmware Image 管理](../firmware_image_management.md) |
-| **Build Promotion（建置晉升）** | 同一個 build artifact 不重編譯，「一路晉升」通過各 gate（自動測試 → 候選 → 整合測試 → 正式），保證位元層級相同——**build once, promote many** | [Firmware Image 管理](../firmware_image_management.md) |
-| **Nightly Build** | 每日／每晚自動出的 build，搭配 trunk-based development 隨時可產出非正式 image | [Firmware Image 管理](../firmware_image_management.md) |
-| **Trunk-Based Development** | 主線隨時可出 build 的持續整合模式，原則是 **"master/trunk is always green"**，靠自動化擋掉壞 commit | [Firmware Image 管理](../firmware_image_management.md) |
-| **Shift-Left Testing（測試左移）** | 把測試／整合往開發前段推，越早發現 bug 修復成本越低；非正式 image 是其載體 | [Firmware Image 管理](../firmware_image_management.md) |
-| **Release Candidate（RC）** | 從 release branch 切出、凍結功能（feature freeze）、只修 bug、經完整 regression 才 sign-off 給 QA 的正式 image | [Firmware Image 管理](../firmware_image_management.md) |
-| **CI/CD pipeline** | 承載 build promotion 與分支策略的自動化骨幹（Jenkins、GitLab CI 等） | [Firmware Image 管理](../firmware_image_management.md) |
-| **LAVA** | Linaro 的自動化韌體/OS 測試框架，把 build flash 到實體板開機測試 | [Firmware Testing](../firmware_testing.md) |
-| **openQA** | 開源自動化 OS 測試工具，常與 LAVA 一同出現在韌體 CI 議程 | [Firmware Testing](../firmware_testing.md) |
-| **Linaro validation** | Linaro 的 validation 平台（validation.linaro.org），韌體驗證的參考基礎設施 | [Firmware Testing](../firmware_testing.md) |
-| **「有支援」≠「有生效」** | BSP 支援某安全機制 ＝ 程式碼寫好了，不等於出貨裝置上它正在運作；中間隔著 efuse 有沒有真的燒、燒的是量產還是開發金鑰、生命週期狀態有沒有推進、量產 build 有沒有真的關掉除錯 | [信任邊界](../mobile-trust-boundaries.md) |
-| **驗證「攻擊失敗」而非「機制存在」** | 弱驗證查設定檔（secure boot enabled、JTAG disabled）；強驗證做實測（刷未簽章映像確認拒絕開機、實接除錯器確認連不上、刷舊版確認被 anti-rollback 擋下）。**設定檔會說謊，實測不會** | [信任邊界](../mobile-trust-boundaries.md) |
-| **量產殘留** | 測試憑證、內部特權介面、產線快速刷機路徑——當初都有正當理由，然後沒人負責移除，因為**沒有人會因為多留一個 debug hook 而測試失敗**。要靠流程關卡攔截而非測試 | [信任邊界](../mobile-trust-boundaries.md) |
-| **PSA 生命週期狀態 / ADAC** | Arm PSA Security Model 的 Blank／Development／Production／RMA 四階段記在 efuse、由硬體強制；PSA ADAC 定義受控的除錯重開授權（用晶片唯一 ID 挑戰值回原廠簽章，只解鎖那一顆） | [信任邊界](../mobile-trust-boundaries.md) |
+| **Release Channel（發布通道）** | 「正式 vs 非正式 image」對應的概念，經典是 Chrome 四通道 **Canary → Dev → Beta → Stable**：越前面越新越不穩、給早期測試踩雷，越後面越嚴謹 | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **Build Promotion（建置晉升）** | 同一個 build artifact 不重編譯，「一路晉升」通過各 gate（自動測試 → 候選 → 整合測試 → 正式），保證位元層級相同——**build once, promote many** | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **Nightly Build** | 每日／每晚自動出的 build，搭配 trunk-based development 隨時可產出非正式 image | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **Trunk-Based Development** | 主線隨時可出 build 的持續整合模式，原則是 **"master/trunk is always green"**，靠自動化擋掉壞 commit | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **Shift-Left Testing（測試左移）** | 把測試／整合往開發前段推，越早發現 bug 修復成本越低；非正式 image 是其載體 | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **Release Candidate（RC）** | 從 release branch 切出、凍結功能（feature freeze）、只修 bug、經完整 regression 才 sign-off 給 QA 的正式 image | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **CI/CD pipeline** | 承載 build promotion 與分支策略的自動化骨幹（Jenkins、GitLab CI 等） | [Firmware Image 管理](../Embedded/firmware_image_management.md) |
+| **LAVA** | Linaro 的自動化韌體/OS 測試框架，把 build flash 到實體板開機測試 | [Firmware Testing](../Embedded/firmware_testing.md) |
+| **openQA** | 開源自動化 OS 測試工具，常與 LAVA 一同出現在韌體 CI 議程 | [Firmware Testing](../Embedded/firmware_testing.md) |
+| **Linaro validation** | Linaro 的 validation 平台（validation.linaro.org），韌體驗證的參考基礎設施 | [Firmware Testing](../Embedded/firmware_testing.md) |
+| **「有支援」≠「有生效」** | BSP 支援某安全機制 ＝ 程式碼寫好了，不等於出貨裝置上它正在運作；中間隔著 efuse 有沒有真的燒、燒的是量產還是開發金鑰、生命週期狀態有沒有推進、量產 build 有沒有真的關掉除錯 | [信任邊界](../booting/mobile-trust-boundaries.md) |
+| **驗證「攻擊失敗」而非「機制存在」** | 弱驗證查設定檔（secure boot enabled、JTAG disabled）；強驗證做實測（刷未簽章映像確認拒絕開機、實接除錯器確認連不上、刷舊版確認被 anti-rollback 擋下）。**設定檔會說謊，實測不會** | [信任邊界](../booting/mobile-trust-boundaries.md) |
+| **量產殘留** | 測試憑證、內部特權介面、產線快速刷機路徑——當初都有正當理由，然後沒人負責移除，因為**沒有人會因為多留一個 debug hook 而測試失敗**。要靠流程關卡攔截而非測試 | [信任邊界](../booting/mobile-trust-boundaries.md) |
+| **PSA 生命週期狀態 / ADAC** | Arm PSA Security Model 的 Blank／Development／Production／RMA 四階段記在 efuse、由硬體強制；PSA ADAC 定義受控的除錯重開授權（用晶片唯一 ID 挑戰值回原廠簽章，只解鎖那一顆） | [信任邊界](../booting/mobile-trust-boundaries.md) |
 
 ---
 
@@ -164,17 +164,17 @@ sidebar_position: 7
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **嵌入式 Linux 四大組成** | Bootloader（上電最先執行、載入 kernel）→ Kernel（管理記憶體/排程/檔案系統/driver）→ rootfs（使用者空間、init 與應用）→ Driver（kernel 與硬體周邊的橋樑） | [嵌入式系統背景知識](../embedded.md) |
-| **Device Tree（`.dts` / `.dtb`）** | 描述板上硬體資訊的資料結構，`.dts` 原始檔編譯成 `.dtb`，由 bootloader 傳給 kernel | [嵌入式系統背景知識](../embedded.md) |
-| **交叉編譯（cross-compile）** | 在一個架構的主機上編譯出另一架構可執行的程式，需對應的 toolchain | [嵌入式系統背景知識](../embedded.md) |
-| **kernel space vs user space** | 核心空間（driver、排程、記憶體管理）與使用者空間（函式庫、應用程式）的權限分界 | [嵌入式系統背景知識](../embedded.md) |
-| **init（BusyBox init / systemd）** | rootfs 掛載後執行的第一個使用者空間程式，管理服務啟動 | [嵌入式系統背景知識](../embedded.md) |
+| **嵌入式 Linux 四大組成** | Bootloader（上電最先執行、載入 kernel）→ Kernel（管理記憶體/排程/檔案系統/driver）→ rootfs（使用者空間、init 與應用）→ Driver（kernel 與硬體周邊的橋樑） | [嵌入式系統背景知識](../Embedded/embedded.md) |
+| **Device Tree（`.dts` / `.dtb`）** | 描述板上硬體資訊的資料結構，`.dts` 原始檔編譯成 `.dtb`，由 bootloader 傳給 kernel | [嵌入式系統背景知識](../Embedded/embedded.md) |
+| **交叉編譯（cross-compile）** | 在一個架構的主機上編譯出另一架構可執行的程式，需對應的 toolchain | [嵌入式系統背景知識](../Embedded/embedded.md) |
+| **kernel space vs user space** | 核心空間（driver、排程、記憶體管理）與使用者空間（函式庫、應用程式）的權限分界 | [嵌入式系統背景知識](../Embedded/embedded.md) |
+| **init（BusyBox init / systemd）** | rootfs 掛載後執行的第一個使用者空間程式，管理服務啟動 | [嵌入式系統背景知識](../Embedded/embedded.md) |
 | **State Machine（狀態機）** | 用「狀態＋事件＋轉換規則」描述系統行為的模型，嵌入式常用來管理開機/待機/工作等狀態；實作四步驟：定義狀態 → 定義事件 → 定義轉換規則 → 實作狀態機 | [State Machine](../Embedded/state_machine.md) |
-| **`nvidia-smi`** | 查 NVIDIA GPU 狀態的指令：驅動版本、CUDA 版本、溫度功耗、佔用 VRAM 的 process | [NVIDIA GPU](../gpu_nvidia.md) |
-| **`lsmod \| grep nvidia`** | 查 NVIDIA kernel 模組相依：`nvidia`、`nvidia_uvm`、`nvidia_drm`、`nvidia_modeset` | [NVIDIA GPU](../gpu_nvidia.md) |
-| **CUDA** | NVIDIA 的 GPU 運算平台，`nvidia-smi` 會顯示其版本 | [NVIDIA GPU](../gpu_nvidia.md) |
-| **Raspberry Pi Imager** | 官方燒錄工具，把 OS 寫入 microSD，開機前可預設 SSH／Wi-Fi／帳號 | [Raspberry Pi](<../raspberry pi.md>) |
-| **GPIO** | 通用輸入輸出腳位，可接感測器與周邊，常用於 IoT、home server、自動化 | [Raspberry Pi](<../raspberry pi.md>)、[嵌入式系統背景知識](../embedded.md) |
+| **`nvidia-smi`** | 查 NVIDIA GPU 狀態的指令：驅動版本、CUDA 版本、溫度功耗、佔用 VRAM 的 process | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
+| **`lsmod \| grep nvidia`** | 查 NVIDIA kernel 模組相依：`nvidia`、`nvidia_uvm`、`nvidia_drm`、`nvidia_modeset` | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
+| **CUDA** | NVIDIA 的 GPU 運算平台，`nvidia-smi` 會顯示其版本 | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
+| **Raspberry Pi Imager** | 官方燒錄工具，把 OS 寫入 microSD，開機前可預設 SSH／Wi-Fi／帳號 | [Raspberry Pi](<../Embedded/raspberry-pi.md>) |
+| **GPIO** | 通用輸入輸出腳位，可接感測器與周邊，常用於 IoT、home server、自動化 | [Raspberry Pi](<../Embedded/raspberry-pi.md>)、[嵌入式系統背景知識](../Embedded/embedded.md) |
 
 ---
 
@@ -194,14 +194,14 @@ sidebar_position: 7
 | **IDM** | 設計＋製造整合（如 Intel、三星） | [半導體](../半導體/半導體.md) |
 | **光罩 / 微影 / 蝕刻 / 沉積 / 離子佈植** | 反覆堆疊的核心製程：photomask、lithography、etch、deposition、implant | [半導體](../半導體/半導體.md) |
 | **製程節點** | 如 3nm、5nm，越先進單位面積電晶體越多、效能/功耗越好 | [半導體](../半導體/半導體.md) |
-| **IC 設計前段／中段／後段** | 數位 IC 流程的三段切分：前段 Spec → 可合成的 RTL 與驗證；中段 RTL → Netlist（合成、DFT 插入、LEC）；後段 Physical Design 與 Signoff，產出 GDSII。中段的邊界依公司而浮動 | [IC 設計流程](../ic-design-flow.md) |
-| **RTL** | Register Transfer Level，用 Verilog／SystemVerilog 描述暫存器之間資料怎麼流動，是前段的主要產出與合成的輸入 | [IC 設計流程](../ic-design-flow.md) |
-| **邏輯合成（Synthesis）／Netlist** | 把 RTL 轉成由 standard cell 組成的閘級電路（netlist），並依 SDC 時序約束最佳化 | [IC 設計流程](../ic-design-flow.md) |
-| **LEC（Logic Equivalence Check）** | 用 formal 方法證明合成與 DFT 插入後的 netlist 在功能上等價於原 RTL，取代重跑大量 simulation，是中段的 gatekeeper | [IC 設計流程](../ic-design-flow.md) |
-| **STA（Static Timing Analysis）** | 不跑 simulation、窮舉所有路徑檢查 setup／hold 是否滿足；中段做初步評估，後段在所有 PVT corner 下做時序簽核 | [IC 設計流程](../ic-design-flow.md) |
-| **CTS（Clock Tree Synthesis）** | 後段專門建時脈樹，讓 clock 到各正反器的時間盡量一致；skew 過大會吃掉時序餘裕，hold violation 在 silicon 上無解 | [IC 設計流程](../ic-design-flow.md) |
-| **Signoff** | 下線前必須全部通過的檢查組合，例如 STA、DRC、LVS 等 | [IC 設計流程](../ic-design-flow.md) |
-| **GDSII／Tape-out** | GDSII（或 OASIS）是後段產出的版圖檔，交給晶圓廠做光罩；送出這一步稱為 tape-out（下線） | [IC 設計流程](../ic-design-flow.md) |
+| **IC 設計前段／中段／後段** | 數位 IC 流程的三段切分：前段 Spec → 可合成的 RTL 與驗證；中段 RTL → Netlist（合成、DFT 插入、LEC）；後段 Physical Design 與 Signoff，產出 GDSII。中段的邊界依公司而浮動 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **RTL** | Register Transfer Level，用 Verilog／SystemVerilog 描述暫存器之間資料怎麼流動，是前段的主要產出與合成的輸入 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **邏輯合成（Synthesis）／Netlist** | 把 RTL 轉成由 standard cell 組成的閘級電路（netlist），並依 SDC 時序約束最佳化 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **LEC（Logic Equivalence Check）** | 用 formal 方法證明合成與 DFT 插入後的 netlist 在功能上等價於原 RTL，取代重跑大量 simulation，是中段的 gatekeeper | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **STA（Static Timing Analysis）** | 不跑 simulation、窮舉所有路徑檢查 setup／hold 是否滿足；中段做初步評估，後段在所有 PVT corner 下做時序簽核 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **CTS（Clock Tree Synthesis）** | 後段專門建時脈樹，讓 clock 到各正反器的時間盡量一致；skew 過大會吃掉時序餘裕，hold violation 在 silicon 上無解 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **Signoff** | 下線前必須全部通過的檢查組合，例如 STA、DRC、LVS 等 | [IC 設計流程](../半導體/ic-design-flow.md) |
+| **GDSII／Tape-out** | GDSII（或 OASIS）是後段產出的版圖檔，交給晶圓廠做光罩；送出這一步稱為 tape-out（下線） | [IC 設計流程](../半導體/ic-design-flow.md) |
 
 ---
 
@@ -211,119 +211,119 @@ sidebar_position: 7
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **post-silicon validation（矽後驗證 / post-Si）** | first silicon 回來之後、量產之前的驗證工作。與 pre-silicon 的根本差別是取捨方向相反：**pre-Si 什麼都看得到但跑不快，post-Si 跑得飛快但什麼都看不到** | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **first silicon** | 第一批從晶圓廠回來的晶片，bring-up 的對象 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **DFD（Design-for-Debug）** | 為了 debug 而放進晶片的硬體：trace buffer、trigger 邏輯、breakpoint、可觀測的 debug bus。佔面積耗電，永遠在跟設計搶資源，但**tape-out 之後就沒得加**——first silicon 出問題時它是唯一的眼睛。與 DFT（為量產測試而設計）目的不同 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **RIT（Random Instruction Test）** | 用亂數產生大量合法指令序列，跟 golden reference model（架構模擬器）比對結果，是找 CPU corner case 的主力 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **golden reference model** | 架構層級的參考模擬器，post-Si 拿它當「正確答案」比對真晶片的執行結果 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **power virus** | 刻意寫出讓功耗與切換率飆到極限的程式，用來壓供電、散熱與最壞的 IR drop／di/dt 情境 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md)、[Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **敏感度掃描（sensitivity sweep）** | Post-Si debug 最便宜的診斷工具：轉電壓／頻率／溫度三個旋鈕看失效變好或變壞。**加壓變好 + 降頻變好 + 升溫變壞 → setup violation**；加壓反而變糟 → 疑 hold；三者都沒差 → 比較像純邏輯 bug | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **加速條件（acceleration condition）** | 刻意讓晶片更容易失效的設定（例如降 50mV），把 MTTF 從數小時壓到數十分鐘。**壓縮 MTTF 就是壓縮 debug 週期**，是 post-Si 的核心技巧 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **test narrowing / bisection** | 把 failing case 從「幾十億條指令的 OS 壓測」縮到「幾百行、幾十秒的裸機程式」。價值不只在好 debug——**縮小到這個尺寸才拿得回 pre-Si simulator 用完整可觀測性定案** | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **scan dump** | 失效當下用 JTAG 把整顆晶片的 flip-flop 狀態掃出來看。缺點是掃描時晶片必須停住，只能得到 snapshot 而看不到動態過程 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **on-chip trace buffer** | 晶片內建的環形紀錄區，設好 trigger 條件後錄下失效前最後數千個 cycle 的內部交易，事後回放 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **stepping / metal fix / all-layer respin** | 晶片改版。只改上層金屬層叫 metal fix（較便宜快，能改的有限）；全部重做叫 all-layer respin（貴、以月計）。因此 post-Si 的隱含 KPI 是**在下一次 respin 前把該找的 bug 一次找完** | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **errata（勘誤表）** | 確認是 bug 但決定不修（或來不及修）的問題，寫進公開文件給客戶。各家 CPU 的 "specification update" PDF 基本上就是 post-Si 團隊的工作成果目錄 | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
-| **workaround** | 用 microcode patch、firmware、BIOS、driver 或 compiler 繞過硬體 bug，通常付出效能代價換取不 respin | [Post-Silicon Validation 入門](../post-silicon-validation-introduction.md) |
+| **post-silicon validation（矽後驗證 / post-Si）** | first silicon 回來之後、量產之前的驗證工作。與 pre-silicon 的根本差別是取捨方向相反：**pre-Si 什麼都看得到但跑不快，post-Si 跑得飛快但什麼都看不到** | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **first silicon** | 第一批從晶圓廠回來的晶片，bring-up 的對象 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **DFD（Design-for-Debug）** | 為了 debug 而放進晶片的硬體：trace buffer、trigger 邏輯、breakpoint、可觀測的 debug bus。佔面積耗電，永遠在跟設計搶資源，但**tape-out 之後就沒得加**——first silicon 出問題時它是唯一的眼睛。與 DFT（為量產測試而設計）目的不同 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **RIT（Random Instruction Test）** | 用亂數產生大量合法指令序列，跟 golden reference model（架構模擬器）比對結果，是找 CPU corner case 的主力 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **golden reference model** | 架構層級的參考模擬器，post-Si 拿它當「正確答案」比對真晶片的執行結果 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **power virus** | 刻意寫出讓功耗與切換率飆到極限的程式，用來壓供電、散熱與最壞的 IR drop／di/dt 情境 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md)、[Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **敏感度掃描（sensitivity sweep）** | Post-Si debug 最便宜的診斷工具：轉電壓／頻率／溫度三個旋鈕看失效變好或變壞。**加壓變好 + 降頻變好 + 升溫變壞 → setup violation**；加壓反而變糟 → 疑 hold；三者都沒差 → 比較像純邏輯 bug | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **加速條件（acceleration condition）** | 刻意讓晶片更容易失效的設定（例如降 50mV），把 MTTF 從數小時壓到數十分鐘。**壓縮 MTTF 就是壓縮 debug 週期**，是 post-Si 的核心技巧 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **test narrowing / bisection** | 把 failing case 從「幾十億條指令的 OS 壓測」縮到「幾百行、幾十秒的裸機程式」。價值不只在好 debug——**縮小到這個尺寸才拿得回 pre-Si simulator 用完整可觀測性定案** | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **scan dump** | 失效當下用 JTAG 把整顆晶片的 flip-flop 狀態掃出來看。缺點是掃描時晶片必須停住，只能得到 snapshot 而看不到動態過程 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **on-chip trace buffer** | 晶片內建的環形紀錄區，設好 trigger 條件後錄下失效前最後數千個 cycle 的內部交易，事後回放 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **stepping / metal fix / all-layer respin** | 晶片改版。只改上層金屬層叫 metal fix（較便宜快，能改的有限）；全部重做叫 all-layer respin（貴、以月計）。因此 post-Si 的隱含 KPI 是**在下一次 respin 前把該找的 bug 一次找完** | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **errata（勘誤表）** | 確認是 bug 但決定不修（或來不及修）的問題，寫進公開文件給客戶。各家 CPU 的 "specification update" PDF 基本上就是 post-Si 團隊的工作成果目錄 | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
+| **workaround** | 用 microcode patch、firmware、BIOS、driver 或 compiler 繞過硬體 bug，通常付出效能代價換取不 respin | [Post-Silicon Validation 入門](../半導體/post-silicon-validation-introduction.md) |
 
 ### 電氣驗證與 Shmoo
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **electrical validation / characterization** | 回答「這顆晶片在什麼條件下才不會算錯」，與功能驗證問的「會不會算錯」是兩件事。產出是 datasheet 規格、binning 規則與 DVFS 表 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **shmoo plot** | 固定其他條件，取兩個參數當座標軸（最常見 電壓 × 頻率），逐格跑測試畫出 pass/fail 邊界圖。**形狀本身就是診斷資訊**。名稱來自 1940 年代漫畫《Li'l Abner》裡的圓胖生物 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md)、[MTK Boot 深入筆記](../mtk-boot-deep-dive.md) |
-| **shmoo hole** | 邊界中間出現的破洞——某個特定電壓反而失敗，更高更低都過。常見成因：PLL 在某分頻設定下 jitter 大、on-chip regulator／LDO 在某負載點不穩、PDN 在某切換頻率有 impedance peak（共振）、DLL/SerDes lock 範圍邊界 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **fuzzy boundary（邊界毛躁）** | Pass/fail 交錯不可重複，通常代表測試本身是機率性的，或環境有問題（電源 ripple、接觸不良、溫度沒穩定）。老手的直覺是**先懷疑環境，再懷疑晶片** | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **setup violation vs hold violation（shmoo 判讀）** | setup 是「跑不完」——低壓高頻的右上角失敗，加壓或降頻可救；hold 是「跑太快、下一級還沒 latch 就被蓋掉」——**高壓低頻的左下角失敗，跟頻率無關、降頻救不了** | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **Vmin 曲線** | 每個頻率下能正常工作的最低電壓，也就是 shmoo 邊界那條斜線。因為功耗約正比於 V²，把 Vmin 壓低是省電的主戰場 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md)、[FT 最終測試](../what-is-ft-final-test.md) |
-| **Vmin 是分布不是數字** | 一批晶片的 Vmin 是一個有尾巴的分布。出貨規格要靠大量取樣後外推到目標良率，再疊上 aging margin、量測誤差與電源雜訊 margin；離群的那顆要去查原因 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **guardband（安全餘裕）** | 規格與實測邊界之間刻意留的距離。留太少會出貨後翻車，留太多等於白白浪費效能與功耗 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **Vmin limiter** | 限制 Vmin 的通常不是邏輯 critical path，而是 **SRAM 6T bitcell 的讀寫穩定性**，其次是 PLL／SerDes／ADC 等類比 IP 與 level shifter。所以很多設計給 SRAM 獨立電壓域或加 assist circuit | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **process corner（SS / TT / FF）** | 描述 NMOS 與 PMOS 快慢組合的製程角落（slow-slow／typical／fast-fast）。同一張光罩出來的晶片速度就是會不一樣，validation 必須刻意挑不同 corner 的樣品測 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **temperature inversion** | 傳統上溫度越高電路越慢，但在先進製程的低電壓區會反過來——升溫反而變快。因此**最壞的 timing corner 可能是低溫**，是很容易踩到的直覺陷阱 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **aging（NBTI / HCI / 電遷移）** | 電晶體隨使用時間變慢的老化機制。出貨規格必須預留 aging margin——今天剛好過的晶片三年後可能就不過 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **Kelvin sensing / on-die voltage monitor** | 電源供應器輸出 1.0V，經線材、PCB、封裝、on-die 電阻後電晶體看到的可能只剩 0.93V。要用四線量測或晶片內建監測器才知道真值 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md) |
-| **DVFS 表** | 「哪個頻率配哪個電壓」的對照表，由 characterization 資料產生後燒進 firmware 或 fuse。高階設計會做 per-part 客製，每顆晶片燒進自己的 Vmin 把 guardband 榨到極致 | [Shmoo 與電氣驗證](../shmoo-and-electrical-validation.md)、[FT 最終測試](../what-is-ft-final-test.md) |
+| **electrical validation / characterization** | 回答「這顆晶片在什麼條件下才不會算錯」，與功能驗證問的「會不會算錯」是兩件事。產出是 datasheet 規格、binning 規則與 DVFS 表 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **shmoo plot** | 固定其他條件，取兩個參數當座標軸（最常見 電壓 × 頻率），逐格跑測試畫出 pass/fail 邊界圖。**形狀本身就是診斷資訊**。名稱來自 1940 年代漫畫《Li'l Abner》裡的圓胖生物 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md)、[MTK Boot 深入筆記](../mtk-boot-deep-dive.md) |
+| **shmoo hole** | 邊界中間出現的破洞——某個特定電壓反而失敗，更高更低都過。常見成因：PLL 在某分頻設定下 jitter 大、on-chip regulator／LDO 在某負載點不穩、PDN 在某切換頻率有 impedance peak（共振）、DLL/SerDes lock 範圍邊界 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **fuzzy boundary（邊界毛躁）** | Pass/fail 交錯不可重複，通常代表測試本身是機率性的，或環境有問題（電源 ripple、接觸不良、溫度沒穩定）。老手的直覺是**先懷疑環境，再懷疑晶片** | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **setup violation vs hold violation（shmoo 判讀）** | setup 是「跑不完」——低壓高頻的右上角失敗，加壓或降頻可救；hold 是「跑太快、下一級還沒 latch 就被蓋掉」——**高壓低頻的左下角失敗，跟頻率無關、降頻救不了** | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **Vmin 曲線** | 每個頻率下能正常工作的最低電壓，也就是 shmoo 邊界那條斜線。因為功耗約正比於 V²，把 Vmin 壓低是省電的主戰場 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md)、[FT 最終測試](../半導體/what-is-ft-final-test.md) |
+| **Vmin 是分布不是數字** | 一批晶片的 Vmin 是一個有尾巴的分布。出貨規格要靠大量取樣後外推到目標良率，再疊上 aging margin、量測誤差與電源雜訊 margin；離群的那顆要去查原因 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **guardband（安全餘裕）** | 規格與實測邊界之間刻意留的距離。留太少會出貨後翻車，留太多等於白白浪費效能與功耗 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **Vmin limiter** | 限制 Vmin 的通常不是邏輯 critical path，而是 **SRAM 6T bitcell 的讀寫穩定性**，其次是 PLL／SerDes／ADC 等類比 IP 與 level shifter。所以很多設計給 SRAM 獨立電壓域或加 assist circuit | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **process corner（SS / TT / FF）** | 描述 NMOS 與 PMOS 快慢組合的製程角落（slow-slow／typical／fast-fast）。同一張光罩出來的晶片速度就是會不一樣，validation 必須刻意挑不同 corner 的樣品測 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **temperature inversion** | 傳統上溫度越高電路越慢，但在先進製程的低電壓區會反過來——升溫反而變快。因此**最壞的 timing corner 可能是低溫**，是很容易踩到的直覺陷阱 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **aging（NBTI / HCI / 電遷移）** | 電晶體隨使用時間變慢的老化機制。出貨規格必須預留 aging margin——今天剛好過的晶片三年後可能就不過 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **Kelvin sensing / on-die voltage monitor** | 電源供應器輸出 1.0V，經線材、PCB、封裝、on-die 電阻後電晶體看到的可能只剩 0.93V。要用四線量測或晶片內建監測器才知道真值 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md) |
+| **DVFS 表** | 「哪個頻率配哪個電壓」的對照表，由 characterization 資料產生後燒進 firmware 或 fuse。高階設計會做 per-part 客製，每顆晶片燒進自己的 Vmin 把 guardband 榨到極致 | [Shmoo 與電氣驗證](../半導體/shmoo-and-electrical-validation.md)、[FT 最終測試](../半導體/what-is-ft-final-test.md) |
 
 ### 測試站點與設備
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **test insertion（測試站點）** | 晶片從晶圓到客戶手上經過的一連串測試站點，每加一站成本顯著上升 | [半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **CP（Chip Probing / Wafer Sort）** | 晶圓切割封裝**前**的測試，用探針卡扎裸 die 接點透過 ATE 篩壞品；核心價值是省封裝費並回饋晶圓良率給 fab | [CP 晶圓測試](../what-is-cp-wafer-test.md)、[半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **FT（Final Test）** | 晶片**封裝後**的測試，放進 socket 經 load board 接 ATE，驗封裝製程有無引入缺陷、補測 CP 測不了的項目、分 bin 出貨 | [FT 最終測試](../what-is-ft-final-test.md) |
-| **SLT（System-Level Test）** | 出貨前把晶片放進類產品板開機跑韌體/OS，攔 ATE 結構性測試抓不到的漏網缺陷（test escape），把品質壓到客戶要求的 DPPM | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **ATE（Automated Test Equipment）** | 自動化測試**設備**（不是測試階段），CP 與 FT 共用的機台平台，把測試向量以電訊號打進接腳比對輸出 | [ATE 是什麼](../what-is-ate.md) |
-| **Tester / Handler / Prober** | ATE 環境三要素：tester（機台本體）、prober（移動晶圓對準探針）、handler（抓取封裝品放進 socket、依結果分料） | [ATE 是什麼](../what-is-ate.md)、[FT 最終測試](../what-is-ft-final-test.md) |
-| **probe card（探針卡）** | CP 用來接觸裸 die pad 的介面；分懸臂樑（Cantilever/CPC）、垂直（Vertical/VPC）、MEMS 三類，接觸電阻與寄生電感限制了高頻與大電流測試 | [CP 晶圓測試](../what-is-cp-wafer-test.md)、[ATE 是什麼](../what-is-ate.md) |
-| **load board + socket** | FT/SLT 用來連接封裝品與機台的介面硬體 | [FT 最終測試](../what-is-ft-final-test.md) |
-| **DUT（Device Under Test）** | 受測晶片 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **wafer map** | CP 產出的晶圓好壞分布圖（以 ink 點或電子紀錄），封裝廠只取 good die | [CP 晶圓測試](../what-is-cp-wafer-test.md) |
-| **WAT / PCM** | Wafer Acceptance Test（也稱 PCM），測晶圓切割道（scribe line）上的 test key 元件電性參數，監控 **fab 製程**是否穩定——與測產品的 CP 完全不同層次 | [CP 晶圓測試](../what-is-cp-wafer-test.md)、[半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **WLCSP** | 晶圓級封裝，產品在晶圓階段就完成封裝，CP 測完切割即出貨，無傳統 FT | [CP 晶圓測試](../what-is-cp-wafer-test.md)、[半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **盲封** | 製程成熟、良率穩定時跳過 CP 直接封裝的做法，風險自負 | [CP 晶圓測試](../what-is-cp-wafer-test.md) |
-| **redundancy analysis / laser repair** | 記憶體 CP 特有：算出可修復位址，用雷射把 repairable die 救回，同時提升良率與可靠度 | [CP 晶圓測試](../what-is-cp-wafer-test.md) |
+| **test insertion（測試站點）** | 晶片從晶圓到客戶手上經過的一連串測試站點，每加一站成本顯著上升 | [半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **CP（Chip Probing / Wafer Sort）** | 晶圓切割封裝**前**的測試，用探針卡扎裸 die 接點透過 ATE 篩壞品；核心價值是省封裝費並回饋晶圓良率給 fab | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md)、[半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **FT（Final Test）** | 晶片**封裝後**的測試，放進 socket 經 load board 接 ATE，驗封裝製程有無引入缺陷、補測 CP 測不了的項目、分 bin 出貨 | [FT 最終測試](../半導體/what-is-ft-final-test.md) |
+| **SLT（System-Level Test）** | 出貨前把晶片放進類產品板開機跑韌體/OS，攔 ATE 結構性測試抓不到的漏網缺陷（test escape），把品質壓到客戶要求的 DPPM | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **ATE（Automated Test Equipment）** | 自動化測試**設備**（不是測試階段），CP 與 FT 共用的機台平台，把測試向量以電訊號打進接腳比對輸出 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **Tester / Handler / Prober** | ATE 環境三要素：tester（機台本體）、prober（移動晶圓對準探針）、handler（抓取封裝品放進 socket、依結果分料） | [ATE 是什麼](../半導體/what-is-ate.md)、[FT 最終測試](../半導體/what-is-ft-final-test.md) |
+| **probe card（探針卡）** | CP 用來接觸裸 die pad 的介面；分懸臂樑（Cantilever/CPC）、垂直（Vertical/VPC）、MEMS 三類，接觸電阻與寄生電感限制了高頻與大電流測試 | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md)、[ATE 是什麼](../半導體/what-is-ate.md) |
+| **load board + socket** | FT/SLT 用來連接封裝品與機台的介面硬體 | [FT 最終測試](../半導體/what-is-ft-final-test.md) |
+| **DUT（Device Under Test）** | 受測晶片 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **wafer map** | CP 產出的晶圓好壞分布圖（以 ink 點或電子紀錄），封裝廠只取 good die | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md) |
+| **WAT / PCM** | Wafer Acceptance Test（也稱 PCM），測晶圓切割道（scribe line）上的 test key 元件電性參數，監控 **fab 製程**是否穩定——與測產品的 CP 完全不同層次 | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md)、[半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **WLCSP** | 晶圓級封裝，產品在晶圓階段就完成封裝，CP 測完切割即出貨，無傳統 FT | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md)、[半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **盲封** | 製程成熟、良率穩定時跳過 CP 直接封裝的做法，風險自負 | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md) |
+| **redundancy analysis / laser repair** | 記憶體 CP 特有：算出可修復位址，用雷射把 repairable die 救回，同時提升良率與可靠度 | [CP 晶圓測試](../半導體/what-is-cp-wafer-test.md) |
 
 ### 測試哲學與 DFT
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **結構性測試（Structural Test）** | CP/FT 主體：不驗功能而驗「電路結構有沒有做對」，依賴 DFT，有 fault model 可量化 coverage、測試時間秒級 | [半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md)、[ATE 是什麼](../what-is-ate.md) |
-| **功能性測試（Functional Test）** | SLT 主體：直接模擬終端使用情境（開機、跑 OS、真實 workload），抓結構測試抓不到的缺陷，但無 coverage 理論、時間長、fail 難除錯 | [半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **DFT（Design for Test）** | 設計階段就埋進晶片的測試電路（scan chain、MBIST），讓 ATE 能控制與觀測內部節點 | [ATE 是什麼](../what-is-ate.md) |
-| **ATPG（Automatic Test Pattern Generation）** | 自動產生測試向量的工具，配合 scan chain 控制/觀測內部節點 | [ATE 是什麼](../what-is-ate.md) |
-| **scan chain** | 把晶片內部暫存器串成移位鏈，把深埋電路「攤開」給機台看 | [ATE 是什麼](../what-is-ate.md) |
-| **MBIST（Memory Built-In Self-Test）** | 記憶體區塊內建自我測試電路，機台下指令收結果即可 | [ATE 是什麼](../what-is-ate.md) |
-| **fault model（故障模型）** | 讓覆蓋率可精確計算的模型：stuck-at、transition、bridging 等 | [ATE 是什麼](../what-is-ate.md)、[半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **stuck-at fault** | 最常見的故障模型（節點卡在固定 0 或 1），可計算「pattern 覆蓋了 98.5% stuck-at fault」這類工程陳述 | [ATE 是什麼](../what-is-ate.md) |
-| **fault coverage** | 一組 pattern 對某 fault model 的覆蓋率，可量化 | [ATE 是什麼](../what-is-ate.md)、[DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **transition / at-speed fault** | 節點會翻轉但翻得太慢的延遲型故障，需在功能頻率下用兩個 pattern（launch → capture）測 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **shift / capture** | scan test 的兩個階段：shift 把測試向量沿 scan chain 移入移出（慢速時脈），capture 讓組合邏輯在一個時脈內把結果打進 FF | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **scan FF（scan flip-flop）** | 多一個 scan input 與 scan enable 的 FF，測試模式下串成 scan chain，是 scan design 的基本單元 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **test compression** | 用解壓縮器／壓縮器把少量外部 channel 展開成大量內部 scan chain，壓 pattern 資料量與測試時間 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **LBIST（Logic BIST）** | 邏輯自測：LFSR 產生偽隨機 pattern、MISR 把回應壓成 signature 比對，車用／安全等級晶片常要求開機自測 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **LFSR / MISR** | 線性回授移位暫存器（產生偽隨機測試向量）與多輸入簽章暫存器（把大量回應壓成一個 signature），LBIST 的兩端 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **Boundary Scan（IEEE 1149.1 / JTAG）** | 在 IO pad 旁串一圈 boundary scan cell，用 TAP（TCK/TMS/TDI/TDO）測板級焊接與晶片間連線，也是進 scan/BIST 的入口 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md) |
-| **TAP controller** | JTAG 的 16 狀態機，由 TMS 驅動在 instruction／data register 之間切換；bringup 時讀得到 IDCODE 是第一個里程碑 | [DFT 工程實務](../DFT_Design_for_Test_工程實務.md)、[DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **OCC（On-Chip Clock Controller）** | at-speed test 時在晶片內部切換 shift 慢速時脈與 capture 功能時脈的控制電路 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
+| **結構性測試（Structural Test）** | CP/FT 主體：不驗功能而驗「電路結構有沒有做對」，依賴 DFT，有 fault model 可量化 coverage、測試時間秒級 | [半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md)、[ATE 是什麼](../半導體/what-is-ate.md) |
+| **功能性測試（Functional Test）** | SLT 主體：直接模擬終端使用情境（開機、跑 OS、真實 workload），抓結構測試抓不到的缺陷，但無 coverage 理論、時間長、fail 難除錯 | [半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **DFT（Design for Test）** | 設計階段就埋進晶片的測試電路（scan chain、MBIST），讓 ATE 能控制與觀測內部節點 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **ATPG（Automatic Test Pattern Generation）** | 自動產生測試向量的工具，配合 scan chain 控制/觀測內部節點 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **scan chain** | 把晶片內部暫存器串成移位鏈，把深埋電路「攤開」給機台看 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **MBIST（Memory Built-In Self-Test）** | 記憶體區塊內建自我測試電路，機台下指令收結果即可 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **fault model（故障模型）** | 讓覆蓋率可精確計算的模型：stuck-at、transition、bridging 等 | [ATE 是什麼](../半導體/what-is-ate.md)、[半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **stuck-at fault** | 最常見的故障模型（節點卡在固定 0 或 1），可計算「pattern 覆蓋了 98.5% stuck-at fault」這類工程陳述 | [ATE 是什麼](../半導體/what-is-ate.md) |
+| **fault coverage** | 一組 pattern 對某 fault model 的覆蓋率，可量化 | [ATE 是什麼](../半導體/what-is-ate.md)、[DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **transition / at-speed fault** | 節點會翻轉但翻得太慢的延遲型故障，需在功能頻率下用兩個 pattern（launch → capture）測 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **shift / capture** | scan test 的兩個階段：shift 把測試向量沿 scan chain 移入移出（慢速時脈），capture 讓組合邏輯在一個時脈內把結果打進 FF | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **scan FF（scan flip-flop）** | 多一個 scan input 與 scan enable 的 FF，測試模式下串成 scan chain，是 scan design 的基本單元 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **test compression** | 用解壓縮器／壓縮器把少量外部 channel 展開成大量內部 scan chain，壓 pattern 資料量與測試時間 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **LBIST（Logic BIST）** | 邏輯自測：LFSR 產生偽隨機 pattern、MISR 把回應壓成 signature 比對，車用／安全等級晶片常要求開機自測 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **LFSR / MISR** | 線性回授移位暫存器（產生偽隨機測試向量）與多輸入簽章暫存器（把大量回應壓成一個 signature），LBIST 的兩端 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **Boundary Scan（IEEE 1149.1 / JTAG）** | 在 IO pad 旁串一圈 boundary scan cell，用 TAP（TCK/TMS/TDI/TDO）測板級焊接與晶片間連線，也是進 scan/BIST 的入口 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md) |
+| **TAP controller** | JTAG 的 16 狀態機，由 TMS 驅動在 instruction／data register 之間切換；bringup 時讀得到 IDCODE 是第一個里程碑 | [DFT 工程實務](../半導體/DFT_Design_for_Test_工程實務.md)、[DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **OCC（On-Chip Clock Controller）** | at-speed test 時在晶片內部切換 shift 慢速時脈與 capture 功能時脈的控制電路 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
 
 ### DFT 驗證（simulation 端）
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **VCS / Verdi** | Synopsys 的模擬器與 debug／波形工具；DFT verification 的日常組合——VCS 跑 RTL/gate sim，Verdi 做 signal tracing 與 FSDB 波形 debug | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **gate-level simulation** | 在合成後 netlist 上跑模擬，用來驗 ATPG 產出的 pattern 與 ATE 預期一致 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **SDF back-annotation** | 把 Standard Delay Format 的實際延遲反標進 gate-level sim，才驗得到 setup/hold 相關問題 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **X-propagation** | 未初始化 FF／時脈 reset 問題導致的未知值在 netlist 上擴散，是 gate sim 最常見的殺手，debug 靠 driver trace 往回追 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **hierarchical verification（IP／cluster／full chip）** | 三層驗證策略：單一 macro 獨立驗 → 數個 IP 整合驗介面 → 整顆晶片驗 top 連線與 DFT mode 切換 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md) |
-| **chip bringup** | 矽從 fab 回來後第一次點亮：scan chain 通不通、JTAG IDCODE 讀不讀得到是早期關鍵里程碑 | [DFT Verification 學習筆記](../DFT_Verification_學習筆記.md)、[Bring-up 全紀錄](../bringup-article.md) |
+| **VCS / Verdi** | Synopsys 的模擬器與 debug／波形工具；DFT verification 的日常組合——VCS 跑 RTL/gate sim，Verdi 做 signal tracing 與 FSDB 波形 debug | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **gate-level simulation** | 在合成後 netlist 上跑模擬，用來驗 ATPG 產出的 pattern 與 ATE 預期一致 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **SDF back-annotation** | 把 Standard Delay Format 的實際延遲反標進 gate-level sim，才驗得到 setup/hold 相關問題 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **X-propagation** | 未初始化 FF／時脈 reset 問題導致的未知值在 netlist 上擴散，是 gate sim 最常見的殺手，debug 靠 driver trace 往回追 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **hierarchical verification（IP／cluster／full chip）** | 三層驗證策略：單一 macro 獨立驗 → 數個 IP 整合驗介面 → 整顆晶片驗 top 連線與 DFT mode 切換 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md) |
+| **chip bringup** | 矽從 fab 回來後第一次點亮：scan chain 通不通、JTAG IDCODE 讀不讀得到是早期關鍵里程碑 | [DFT Verification 學習筆記](../半導體/DFT_Verification_學習筆記.md)、[Bring-up 全紀錄](../Embedded/bringup-article.md) |
 
 ### 分級、良率與品質度量
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **binning** | 依測試結果把晶片實體分料（physical binning），除好壞外還依效能等級分級 | [FT 最終測試](../what-is-ft-final-test.md) |
-| **speed binning** | 依 Fmax／Vmin 把同一顆設計分成不同 speed grade 販售，決定 SKU 與定價 | [FT 最終測試](../what-is-ft-final-test.md)、[半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **Fmax / Vmin** | 最高工作頻率／最低工作電壓，FT 量測用於 speed binning 與系統軟體 DVFS 設定 | [FT 最終測試](../what-is-ft-final-test.md)、[ATE 是什麼](../what-is-ate.md) |
-| **DPPM（Defective Parts Per Million）** | 每百萬顆的不良數，chip vendor 寫進合約的品質承諾；汽車客戶動輒要求個位數 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **十倍法則** | 缺陷越晚被發現越貴：CP 攔到損失一顆 die、FT 多賠封裝費、逃到客戶產線要拆板重工、逃到終端是 field return 與品牌傷害 | [半導體量產測試全景](../semiconductor-test-overview-cp-ft-slt-ate.md) |
-| **test escape** | 逃過測試站點的漏網缺陷，SLT 的攔截對象 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **SDC（Silent Data Corruption）** | 晶片不當機、只默默算錯的靜默資料損毀，多源自 timing margin 勉強及格的邊際缺陷，需特定指令/資料才觸發 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md)、[ATE 是什麼](../what-is-ate.md) |
-| **邊際缺陷（marginal defect）** | 電性「勉強及格」（timing margin 偏低但未低到 scan fail），特定電壓/溫度/資料下才出錯 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **Shift Right + Shift Left** | 先在 SLT 攔系統級失效（shift right），再把失效模式回饋給 ATE pattern 與設計規則（shift left）形成閉環 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **adaptive SLT** | 依前段測試資料用預測模型給每顆晶片打 DPPM 風險標籤，高風險跑完整測項、低風險精簡或跳過 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
-| **chiplet / 2.5D/3D 封裝** | 先進封裝讓「每顆 die 都 known-good」不等於「組起來 known-good-system」，引入 die-to-die interconnect、封裝應力、熱耦合等新失效模式 | [SLT 系統級測試](../what-is-slt-and-why-chip-vendors-care.md) |
+| **binning** | 依測試結果把晶片實體分料（physical binning），除好壞外還依效能等級分級 | [FT 最終測試](../半導體/what-is-ft-final-test.md) |
+| **speed binning** | 依 Fmax／Vmin 把同一顆設計分成不同 speed grade 販售，決定 SKU 與定價 | [FT 最終測試](../半導體/what-is-ft-final-test.md)、[半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **Fmax / Vmin** | 最高工作頻率／最低工作電壓，FT 量測用於 speed binning 與系統軟體 DVFS 設定 | [FT 最終測試](../半導體/what-is-ft-final-test.md)、[ATE 是什麼](../半導體/what-is-ate.md) |
+| **DPPM（Defective Parts Per Million）** | 每百萬顆的不良數，chip vendor 寫進合約的品質承諾；汽車客戶動輒要求個位數 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **十倍法則** | 缺陷越晚被發現越貴：CP 攔到損失一顆 die、FT 多賠封裝費、逃到客戶產線要拆板重工、逃到終端是 field return 與品牌傷害 | [半導體量產測試全景](../半導體/semiconductor-test-overview-cp-ft-slt-ate.md) |
+| **test escape** | 逃過測試站點的漏網缺陷，SLT 的攔截對象 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **SDC（Silent Data Corruption）** | 晶片不當機、只默默算錯的靜默資料損毀，多源自 timing margin 勉強及格的邊際缺陷，需特定指令/資料才觸發 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md)、[ATE 是什麼](../半導體/what-is-ate.md) |
+| **邊際缺陷（marginal defect）** | 電性「勉強及格」（timing margin 偏低但未低到 scan fail），特定電壓/溫度/資料下才出錯 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **Shift Right + Shift Left** | 先在 SLT 攔系統級失效（shift right），再把失效模式回饋給 ATE pattern 與設計規則（shift left）形成閉環 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **adaptive SLT** | 依前段測試資料用預測模型給每顆晶片打 DPPM 風險標籤，高風險跑完整測項、低風險精簡或跳過 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
+| **chiplet / 2.5D/3D 封裝** | 先進封裝讓「每顆 die 都 known-good」不等於「組起來 known-good-system」，引入 die-to-die interconnect、封裝應力、熱耦合等新失效模式 | [SLT 系統級測試](../半導體/what-is-slt-and-why-chip-vendors-care.md) |
 
 ### MTBF 與系統整合
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **MTBF（Mean Time Between Failures）** | 教科書上是可修復系統的平均故障間隔（總運作時間 ÷ 故障次數）；在行動裝置產品線語境更常指**整機軟體穩定性指標**，客戶把門檻寫進出貨 exit criteria | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
-| **MTTF（Mean Time To Failure）** | 用於不可修復元件（壞了就換）的平均壽命，晶片、燈泡講 MTTF | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
-| **MTTR（Mean Time To Repair）** | 平均修復時間；`MTBF = MTTF + MTTR`，可用度 = `MTBF / (MTBF + MTTR)` | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
-| **Monkey** | Android 內建壓測工具，注入偽隨機（seed 可重現）使用者事件流對整個軟體堆疊施壓，是 MTBF 壓測核心 | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
-| **MTBF triage** | 把壓測收集的 crash 去重、初判、跨 stack log 分析後分派給 owner 團隊的循環；本質是「以統計形式呈現的跨團隊 log 分析」，落在系統整合（SI）團隊 | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
-| **系統整合（SI）** | 模組團隊對零件負責、SI 對「組起來撐不撐得住」負責；MTBF 與 SLT 都是其主場，需跨層 debug 能力歸因失效 | [MTBF 與系統整合](../mtbf-and-why-si-owns-it.md) |
+| **MTBF（Mean Time Between Failures）** | 教科書上是可修復系統的平均故障間隔（總運作時間 ÷ 故障次數）；在行動裝置產品線語境更常指**整機軟體穩定性指標**，客戶把門檻寫進出貨 exit criteria | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
+| **MTTF（Mean Time To Failure）** | 用於不可修復元件（壞了就換）的平均壽命，晶片、燈泡講 MTTF | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
+| **MTTR（Mean Time To Repair）** | 平均修復時間；`MTBF = MTTF + MTTR`，可用度 = `MTBF / (MTBF + MTTR)` | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
+| **Monkey** | Android 內建壓測工具，注入偽隨機（seed 可重現）使用者事件流對整個軟體堆疊施壓，是 MTBF 壓測核心 | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
+| **MTBF triage** | 把壓測收集的 crash 去重、初判、跨 stack log 分析後分派給 owner 團隊的循環；本質是「以統計形式呈現的跨團隊 log 分析」，落在系統整合（SI）團隊 | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
+| **系統整合（SI）** | 模組團隊對零件負責、SI 對「組起來撐不撐得住」負責；MTBF 與 SLT 都是其主場，需跨層 debug 能力歸因失效 | [MTBF 與系統整合](../半導體/mtbf-and-why-si-owns-it.md) |
 
 ---
 
@@ -331,19 +331,19 @@ sidebar_position: 7
 
 ### MediaTek UART APDMA
 
-> 出自 [MediaTek UART APDMA](../mtk-uart-apdma.md)。
+> 出自 [MediaTek UART APDMA](../Embedded/mtk-uart-apdma.md)。
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **APDMA（Application Processor DMA）** | MediaTek 掛在 peripheral bus 上、服務 UART/I2C/SPI 等低速周邊的 DMA controller。upstream 只有 UART 那支被 mainline 化（`CONFIG_MTK_UART_APDMA`） | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **VFF（Virtual FIFO）** | 把 DRAM 的一塊 ring buffer 當成「虛擬的大 FIFO」，由硬體讀寫指標 `VFF_RPT`／`VFF_WPT` 推進。不是常見的 one-shot「搬完通知你」模型 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **`VFF_VALID_SIZE` / `VFF_LEFT_SIZE`** | 永遠是「可被消費的量」與「還有空間可生產的量」；消費者／生產者身分依 TX/RX 方向鏡像對調 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **wrap bit（`VFF_RING_WRAP`）** | 低 16 bits 是 offset、bit 16 是繞圈標記。經典的「多一個 bit 解 full/empty 歧義」手法——只看 offset 時 `RPT == WPT` 無法分辨空或滿 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **TX/RX threshold 不對稱** | TX 門檻 = 整個 ring（等全空才中斷），RX 門檻 = 3/4 ring（留 1/4 給中斷後 SW 還沒處理完的期間繼續寫，防 overrun）。反映兩方向風險不同：TX 慢只是延遲，RX 慢會掉資料 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **`VFF_DEBUG_STATUS`** | driver 在 `stop: fail` / `flush: fail` 時主動印出的暫存器值，是硬體卡在哪的直接證據 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **virt-dma** | kernel 的 virtual DMA channel 框架（`drivers/dma/virt-dma.h`），driver 不自己管 descriptor queue | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **residue** | dmaengine 回報的「還沒完成的量」；RX 端用 `rx_size - residue` 反推實際收到多少，是整條 RX 路徑的資料量真相來源 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
-| **無聲降級（silent fallback）** | 本篇最重要的除錯觀念：port 是 console 就被強制關 DMA、`dma-names` 數量不對就靜默退回 PIO——兩者都不留任何 log。遇到「功能正常但效能不對」優先懷疑這類失敗模式 | [mtk-uart-apdma](../mtk-uart-apdma.md) |
+| **APDMA（Application Processor DMA）** | MediaTek 掛在 peripheral bus 上、服務 UART/I2C/SPI 等低速周邊的 DMA controller。upstream 只有 UART 那支被 mainline 化（`CONFIG_MTK_UART_APDMA`） | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **VFF（Virtual FIFO）** | 把 DRAM 的一塊 ring buffer 當成「虛擬的大 FIFO」，由硬體讀寫指標 `VFF_RPT`／`VFF_WPT` 推進。不是常見的 one-shot「搬完通知你」模型 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **`VFF_VALID_SIZE` / `VFF_LEFT_SIZE`** | 永遠是「可被消費的量」與「還有空間可生產的量」；消費者／生產者身分依 TX/RX 方向鏡像對調 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **wrap bit（`VFF_RING_WRAP`）** | 低 16 bits 是 offset、bit 16 是繞圈標記。經典的「多一個 bit 解 full/empty 歧義」手法——只看 offset 時 `RPT == WPT` 無法分辨空或滿 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **TX/RX threshold 不對稱** | TX 門檻 = 整個 ring（等全空才中斷），RX 門檻 = 3/4 ring（留 1/4 給中斷後 SW 還沒處理完的期間繼續寫，防 overrun）。反映兩方向風險不同：TX 慢只是延遲，RX 慢會掉資料 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **`VFF_DEBUG_STATUS`** | driver 在 `stop: fail` / `flush: fail` 時主動印出的暫存器值，是硬體卡在哪的直接證據 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **virt-dma** | kernel 的 virtual DMA channel 框架（`drivers/dma/virt-dma.h`），driver 不自己管 descriptor queue | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **residue** | dmaengine 回報的「還沒完成的量」；RX 端用 `rx_size - residue` 反推實際收到多少，是整條 RX 路徑的資料量真相來源 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
+| **無聲降級（silent fallback）** | 本篇最重要的除錯觀念：port 是 console 就被強制關 DMA、`dma-names` 數量不對就靜默退回 PIO——兩者都不留任何 log。遇到「功能正常但效能不對」優先懷疑這類失敗模式 | [mtk-uart-apdma](../Embedded/mtk-uart-apdma.md) |
 
 ### 效能觀測三層
 
@@ -423,62 +423,62 @@ sidebar_position: 7
 
 ## 十、異構 SoC 的 IPC 與三種 Domain
 
-> 出自 [異構 SoC 的 IPC 與三種 Domain](../til-heterogeneous-ipc-and-domains.md)（素材為 mainline kernel、TF-A 與兩塊開發板）。
+> 出自 [異構 SoC 的 IPC 與三種 Domain](../Embedded/til-heterogeneous-ipc-and-domains.md)（素材為 mainline kernel、TF-A 與兩塊開發板）。
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **三種 domain** | 「domain」在不同文件指不同東西，拆成三個獨立面向才學得下去：**lifecycle**（這顆核活著嗎？掛了誰救？→ `remoteproc`）、**power**（有沒有電？refcount 多少？→ `genpd`）、**memory/access**（能存取哪段記憶體？位址怎麼翻譯？→ IOMMU／carveout） | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **device tree 是交會點** | `power-domains`、`iommus`、`mboxes`、`memory-region` 四個 property 一起讀，才是一顆 IP 的完整身分 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **`remoteproc`** | 管協處理器生命週期的框架：`/sys/class/remoteproc/remoteprocN/state` 寫 start/stop，firmware 放 `/lib/firmware` | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **`genpd`（generic power domain）** | Linux 的電源域框架，管 IP 的上下電與 refcount；哪些 IP 共用同一個 domain 決定了「關掉會一起掉的有哪些」 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **異構 IPC 的四個零件** | 不管叫 RPMsg、IPI、mailbox 還是 SCPI，拆開都是：**共享記憶體 + vring**（資料）、**mailbox / doorbell**（通知對方的中斷）、**resource table**（韌體宣告它要多少記憶體、幾組 vring）、**name service**（endpoint 協商）。RPMsg 只是把這四樣包成標準 API | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **resource table** | 韌體 ELF 裡的一張表，宣告它需要的 carveout 與 vring 位址。把它跟 `dmesg`／`/proc/iomem` 對起來，「韌體怎麼跟 kernel 講好記憶體怎麼分」就具體了 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **carveout** | 從系統記憶體切出來保留給某顆 IP 或協處理器專用的實體區塊（相對於走 IOMMU 動態對映） | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **往返延遲的大頭在排程** | 拆解一次 IPC 往返（遠端數指令週期、Linux 端 ftrace 抓 mailbox IRQ → vring callback → user space wakeup）通常會發現：延遲主要不在 IPC 本身而在**排程喚醒**。這個結論在任何 NPU/DSP 的 command submission 上都成立 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **PRU（Programmable Real-time Unit）** | AM3358（BeagleBone Black）上的兩顆 200 MHz 協處理器，無 cache、無 pipeline stall，所以**指令數就是時間**，很適合拿來量測 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **有 SCP vs 無 SCP** | 同一件事的兩種架構：有 SCP（工作外包給管理處理器，代價是要處理 IPC、生命週期、故障恢復）vs 無 SCP（EL3 自己下場寫 power sequence 暫存器，簡單但 CPU 得醒著才能決策）。Allwinner A64/H5 屬前者（ARISC，社群有 crust 這套開源 SCP 韌體），H6/H616 拿掉 ARISC 改由 BL31 直接控制，是很好的對照組 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
-| **從故障回頭讀** | 正常運作時學不到東西——**只有壞掉時才會暴露誰依賴誰**。讓遠端進無窮迴圈、寫壞 vring index、傳輸中途 stop，觀察 remoteproc 的偵測與 recovery 路徑 | [異構 IPC 與 domain](../til-heterogeneous-ipc-and-domains.md) |
+| **三種 domain** | 「domain」在不同文件指不同東西，拆成三個獨立面向才學得下去：**lifecycle**（這顆核活著嗎？掛了誰救？→ `remoteproc`）、**power**（有沒有電？refcount 多少？→ `genpd`）、**memory/access**（能存取哪段記憶體？位址怎麼翻譯？→ IOMMU／carveout） | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **device tree 是交會點** | `power-domains`、`iommus`、`mboxes`、`memory-region` 四個 property 一起讀，才是一顆 IP 的完整身分 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **`remoteproc`** | 管協處理器生命週期的框架：`/sys/class/remoteproc/remoteprocN/state` 寫 start/stop，firmware 放 `/lib/firmware` | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **`genpd`（generic power domain）** | Linux 的電源域框架，管 IP 的上下電與 refcount；哪些 IP 共用同一個 domain 決定了「關掉會一起掉的有哪些」 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **異構 IPC 的四個零件** | 不管叫 RPMsg、IPI、mailbox 還是 SCPI，拆開都是：**共享記憶體 + vring**（資料）、**mailbox / doorbell**（通知對方的中斷）、**resource table**（韌體宣告它要多少記憶體、幾組 vring）、**name service**（endpoint 協商）。RPMsg 只是把這四樣包成標準 API | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **resource table** | 韌體 ELF 裡的一張表，宣告它需要的 carveout 與 vring 位址。把它跟 `dmesg`／`/proc/iomem` 對起來，「韌體怎麼跟 kernel 講好記憶體怎麼分」就具體了 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **carveout** | 從系統記憶體切出來保留給某顆 IP 或協處理器專用的實體區塊（相對於走 IOMMU 動態對映） | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **往返延遲的大頭在排程** | 拆解一次 IPC 往返（遠端數指令週期、Linux 端 ftrace 抓 mailbox IRQ → vring callback → user space wakeup）通常會發現：延遲主要不在 IPC 本身而在**排程喚醒**。這個結論在任何 NPU/DSP 的 command submission 上都成立 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **PRU（Programmable Real-time Unit）** | AM3358（BeagleBone Black）上的兩顆 200 MHz 協處理器，無 cache、無 pipeline stall，所以**指令數就是時間**，很適合拿來量測 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **有 SCP vs 無 SCP** | 同一件事的兩種架構：有 SCP（工作外包給管理處理器，代價是要處理 IPC、生命週期、故障恢復）vs 無 SCP（EL3 自己下場寫 power sequence 暫存器，簡單但 CPU 得醒著才能決策）。Allwinner A64/H5 屬前者（ARISC，社群有 crust 這套開源 SCP 韌體），H6/H616 拿掉 ARISC 改由 BL31 直接控制，是很好的對照組 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
+| **從故障回頭讀** | 正常運作時學不到東西——**只有壞掉時才會暴露誰依賴誰**。讓遠端進無窮迴圈、寫壞 vring index、傳輸中途 stop，觀察 remoteproc 的偵測與 recovery 路徑 | [異構 IPC 與 domain](../Embedded/til-heterogeneous-ipc-and-domains.md) |
 
 ---
 
 ## 十一、Tegra / Jetson BSP
 
-> 出自 [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md)。
+> 出自 [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md)。
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **L4T（Linux for Tegra）** | NVIDIA 為 Tegra 平台提供的 BSP 與工具鏈：kernel source、DTB、bootloader 與燒錄腳本的集合，是 Jetson 上對應 Yocto 的「官方那條路」 | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
-| **MB1 / MB2** | Jetson Orin 開機鏈中 Boot ROM 之後的前兩段，角色相當於其他 ARM 平台的 TF-A BL2；之後才輪到 BL31、OP-TEE 與 UEFI | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
-| **UEFI（EDK2）當 bootloader** | Jetson Orin 用 UEFI 取代 U-Boot 這一格，所以「改 bootloader」在 Tegra 上是改 EDK2 而不是改 U-Boot 的 `bootcmd` | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
-| **`flash.sh` / `l4t_initrd_flash.sh`** | L4T 的燒錄入口腳本，取代 STM32CubeProgrammer + `.tsv` 那一類流程；讀懂它做了哪些事（分區、簽章、recovery mode）是 Tegra 燒錄的第一課 | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
-| **meta-tegra（OE4T）** | 社群維護的 Yocto layer，讓 Tegra 平台能走 Yocto 而非只能用 L4T 工具鏈；把 driver 與 DT 改動收斂成自己的 layer 就是在這裡做 | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
-| **`make dt_binding_check`** | 驗證 device tree binding 的 YAML schema 是否合規；替自己的 driver 寫 binding 文件並通過這關，是上游化的基本門檻 | [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md) |
+| **L4T（Linux for Tegra）** | NVIDIA 為 Tegra 平台提供的 BSP 與工具鏈：kernel source、DTB、bootloader 與燒錄腳本的集合，是 Jetson 上對應 Yocto 的「官方那條路」 | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
+| **MB1 / MB2** | Jetson Orin 開機鏈中 Boot ROM 之後的前兩段，角色相當於其他 ARM 平台的 TF-A BL2；之後才輪到 BL31、OP-TEE 與 UEFI | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
+| **UEFI（EDK2）當 bootloader** | Jetson Orin 用 UEFI 取代 U-Boot 這一格，所以「改 bootloader」在 Tegra 上是改 EDK2 而不是改 U-Boot 的 `bootcmd` | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
+| **`flash.sh` / `l4t_initrd_flash.sh`** | L4T 的燒錄入口腳本，取代 STM32CubeProgrammer + `.tsv` 那一類流程；讀懂它做了哪些事（分區、簽章、recovery mode）是 Tegra 燒錄的第一課 | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
+| **meta-tegra（OE4T）** | 社群維護的 Yocto layer，讓 Tegra 平台能走 Yocto 而非只能用 L4T 工具鏈；把 driver 與 DT 改動收斂成自己的 layer 就是在這裡做 | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
+| **`make dt_binding_check`** | 驗證 device tree binding 的 YAML schema 是否合規；替自己的 driver 寫 binding 文件並通過這關，是上游化的基本門檻 | [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md) |
 
 ---
 
 ## 十二、ARMv8 開機鏈三部曲（TF-A / OP-TEE / U-Boot）
 
-> 出自 [（一）TF-A](../tf-a.md)、[（二）OP-TEE](../optee.md)、[（三）U-Boot](../u-boot.md)。BL1~BL33、EL0~EL3、TrustZone 等基礎名詞見 [Android 名詞表](android_glossary.md) 第五節。
+> 出自 [（一）TF-A](../booting/tf-a.md)、[（二）OP-TEE](../booting/optee.md)、[（三）U-Boot](../booting/u-boot.md)。BL1~BL33、EL0~EL3、TrustZone 等基礎名詞見 [Android 名詞表](android_glossary.md) 第五節。
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **FIP / `fiptool`** | TF-A 的映像打包格式：一張 ToC 加上以 UUID 識別的 payload（BL2、BL31、BL32、BL33、憑證），用 `fiptool` 產生 | [（一）TF-A](../tf-a.md) |
-| **semihosting vs flash boot（QEMU）** | TF-A QEMU port 載入後續 image 的兩種**互斥**方式：semihosting 用 `-bios bl1.bin` 從工作目錄抓 image；flash 用 build 產生的 `qemu_fw.bios`（`bl1.bin` + `fip.bin` 串接）放在 secure FLASH0。混用會安靜地 hang 住 | [實作篇](../tf-a-optee-qemu-from-source.md) |
-| **TBB / TBBR、ROTPK** | Trusted Board Boot：以 ROTPK（Root of Trust Public Key）為根，用 X.509 憑證把 BL2 到 BL33 串成一條 Chain of Trust | [（一）TF-A](../tf-a.md) |
-| **SMCCC / Function ID / OEN** | SMC 呼叫慣例。BL31 依 Function ID 的 OEN 分派：OEN 4 是 Arm 定義的 Standard Service（PSCI），OEN 2 是留給 SoC 廠自訂 EL3 服務的 SiP service | [（一）TF-A](../tf-a.md) |
-| **SPD（Secure Payload Dispatcher）／`opteed`** | BL31 裡負責帶起 BL32 並在兩個 world 之間切 context 的模組；OP-TEE 對應的就是 `opteed` | [（一）TF-A](../tf-a.md) |
-| **SPMD + SPMC（FF-A）** | 取代「一個 Trusted OS 配一個專用 SPD」的新架構，SPMC 可放在 S-EL1、S-EL2（如 Hafnium）或 EL3 | [（一）TF-A](../tf-a.md) |
-| **PSCI 從 Linux 走到 BL31** | Linux 的 CPU hotplug、suspend、reboot 最後都是 PSCI SMC；靠 DT 的 `psci` node（`method = "smc"`）與每顆 CPU 的 `enable-method = "psci"` 決定走這條路 | [（一）TF-A](../tf-a.md) |
-| **OP-TEE 四塊分工** | `optee_os`（S-EL1 核心 + S-EL0 的 TA）、Linux 的 TEE subsystem + OP-TEE driver、userspace 的 `libteec`（GP TEE Client API）、`tee-supplicant`（幫 secure world 存取 Linux 資源的 daemon） | [（二）OP-TEE](../optee.md) |
-| **RPC（secure → normal）** | Secure world 需要記憶體、檔案系統、載入 TA 或遇到 normal world 中斷時，用特殊 SMC 回傳值「暫停」呼叫請 normal world 幫忙，再用 `OPTEE_SMC_CALL_RETURN_FROM_RPC` 回去 | [（二）OP-TEE](../optee.md) |
-| **pseudo TA vs user TA** | pseudo TA 跑在 OP-TEE core 內部、只能用 core 內部函式；user TA 跑在 S-EL0、用 GP Internal Core API（libutee） | [（二）OP-TEE](../optee.md) |
-| **`symbolize.py`** | TA crash 時把 abort dump 的位址還原成函式與行號的 OP-TEE 腳本 | [（二）OP-TEE](../optee.md) |
+| **FIP / `fiptool`** | TF-A 的映像打包格式：一張 ToC 加上以 UUID 識別的 payload（BL2、BL31、BL32、BL33、憑證），用 `fiptool` 產生 | [（一）TF-A](../booting/tf-a.md) |
+| **semihosting vs flash boot（QEMU）** | TF-A QEMU port 載入後續 image 的兩種**互斥**方式：semihosting 用 `-bios bl1.bin` 從工作目錄抓 image；flash 用 build 產生的 `qemu_fw.bios`（`bl1.bin` + `fip.bin` 串接）放在 secure FLASH0。混用會安靜地 hang 住 | [實作篇](../booting/tf-a-optee-qemu-from-source.md) |
+| **TBB / TBBR、ROTPK** | Trusted Board Boot：以 ROTPK（Root of Trust Public Key）為根，用 X.509 憑證把 BL2 到 BL33 串成一條 Chain of Trust | [（一）TF-A](../booting/tf-a.md) |
+| **SMCCC / Function ID / OEN** | SMC 呼叫慣例。BL31 依 Function ID 的 OEN 分派：OEN 4 是 Arm 定義的 Standard Service（PSCI），OEN 2 是留給 SoC 廠自訂 EL3 服務的 SiP service | [（一）TF-A](../booting/tf-a.md) |
+| **SPD（Secure Payload Dispatcher）／`opteed`** | BL31 裡負責帶起 BL32 並在兩個 world 之間切 context 的模組；OP-TEE 對應的就是 `opteed` | [（一）TF-A](../booting/tf-a.md) |
+| **SPMD + SPMC（FF-A）** | 取代「一個 Trusted OS 配一個專用 SPD」的新架構，SPMC 可放在 S-EL1、S-EL2（如 Hafnium）或 EL3 | [（一）TF-A](../booting/tf-a.md) |
+| **PSCI 從 Linux 走到 BL31** | Linux 的 CPU hotplug、suspend、reboot 最後都是 PSCI SMC；靠 DT 的 `psci` node（`method = "smc"`）與每顆 CPU 的 `enable-method = "psci"` 決定走這條路 | [（一）TF-A](../booting/tf-a.md) |
+| **OP-TEE 四塊分工** | `optee_os`（S-EL1 核心 + S-EL0 的 TA）、Linux 的 TEE subsystem + OP-TEE driver、userspace 的 `libteec`（GP TEE Client API）、`tee-supplicant`（幫 secure world 存取 Linux 資源的 daemon） | [（二）OP-TEE](../booting/optee.md) |
+| **RPC（secure → normal）** | Secure world 需要記憶體、檔案系統、載入 TA 或遇到 normal world 中斷時，用特殊 SMC 回傳值「暫停」呼叫請 normal world 幫忙，再用 `OPTEE_SMC_CALL_RETURN_FROM_RPC` 回去 | [（二）OP-TEE](../booting/optee.md) |
+| **pseudo TA vs user TA** | pseudo TA 跑在 OP-TEE core 內部、只能用 core 內部函式；user TA 跑在 S-EL0、用 GP Internal Core API（libutee） | [（二）OP-TEE](../booting/optee.md) |
+| **`symbolize.py`** | TA crash 時把 abort dump 的位址還原成函式與行號的 OP-TEE 腳本 | [（二）OP-TEE](../booting/optee.md) |
 | **MLO / GP header** | AM335x Boot ROM 從 SD/eMMC 載入的第一段 image（U-Boot SPL）；開頭 8 bytes 的 GP header 記 image 大小與載入位址（`0x402F0400`） | [BBB SPL 原始碼導讀](../Embedded/bbb-spl-source-walkthrough.md) |
 | **ROM boot parameters（OMAP）** | AM335x ROM 跳進 SPL 時用 r0 傳入的結構指標，記錄開機裝置與 MMC raw/FAT 模式；SPL 在 `reset` 第一條就存下，之後用來決定從哪載 U-Boot | [BBB SPL 原始碼導讀](../Embedded/bbb-spl-source-walkthrough.md) |
 | **EMIF** | AM335x 的外部記憶體控制器；SPL 的 `sdram_init` 把 DDR 顆粒的時序參數寫進去後 DRAM 才能讀寫 | [BBB SPL 原始碼導讀](../Embedded/bbb-spl-source-walkthrough.md) |
 | **`gd`（global data）** | U-Boot 各 phase 共用的狀態結構，ARM 上放在 r9；SPL 在 DRAM 起來前把它放 SRAM，之後由 `spl_relocate_stack_gd` 搬到 DRAM | [BBB SPL 原始碼導讀](../Embedded/bbb-spl-source-walkthrough.md) |
-| **TPL / VPL / SPL / U-Boot proper** | U-Boot 的多段切分。SRAM 小到塞不下完整 U-Boot 時先用小程式把 DRAM 初始化起來；Rockchip、Allwinner 等平台的 SPL 本身就扮演 BL2 | [（三）U-Boot](../u-boot.md) |
-| **`CONFIG_SPL_ATF`** | 讓 SPL 從 FIT 載入 BL31（及可選的 OP-TEE），再由 BL31 把 U-Boot proper 當 BL33 帶起來 | [（三）U-Boot](../u-boot.md) |
+| **TPL / VPL / SPL / U-Boot proper** | U-Boot 的多段切分。SRAM 小到塞不下完整 U-Boot 時先用小程式把 DRAM 初始化起來；Rockchip、Allwinner 等平台的 SPL 本身就扮演 BL2 | [（三）U-Boot](../booting/u-boot.md) |
+| **`CONFIG_SPL_ATF`** | 讓 SPL 從 FIT 載入 BL31（及可選的 OP-TEE），再由 BL31 把 U-Boot proper 當 BL33 帶起來 | [（三）U-Boot](../booting/u-boot.md) |
 | **`malloc_limit` 與 "alloc space exhausted"** | `board_init_f` 階段 `gd->malloc_base` 有值但 `malloc_limit` 是 **0**，`malloc_simple` 的 `new_ptr > limit` 檢查因此對任何大小都失敗。limit 要到 `board_init_r` 的 `spl_common_init()` 才設——**錯誤訊息說空間不足，真正原因是階段不對** | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
 | **`CONFIG_SPL_SEPARATE_BSS`** | 把 SPL 的 `.bss` 放到和 code 不同的 MEMORY region（linker script 的 `>.sdram` vs `>.sram`）。arm64 ZynqMP 上 `.text` 在 OCM `0xfffc0000`、`.bss` 在 DDR `0x1000`，相距近 4 GB；動機是 OCM 要讓位給 BL31 | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
 | **BSS 清零的時機** | `crt0_64.S` 的 `clear_loop` 排在 `board_init_f` **之後**、`board_init_r` **之前**。所以 `board_init_f` 寫 BSS 不是「不保證保留」而是**一定會被抹掉**；在 `board_init_f` 寫毒值、到 `board_init_r` 讀回 0 就能直接證實 | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
@@ -486,35 +486,35 @@ sidebar_position: 7
 | **fdtgrep / `bootph-*` 的實際效果** | build 時用 `bootph-all`、`bootph-pre-ram`（TPL 是 `bootph-pre-sram`、VPL 是 `bootph-verify`）當**選擇器**剪出 SPL 專用 DTB，剪完**把屬性本身也刪掉**。ZynqMP 實測 238 節點 → 23 節點、49 KB → 4.7 KB | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
 | **`RESET_TO_BL31`** | TF-A 的選項，預設 0；`plat/qemu` 不支援，zynqmp 則強制為 1 ——build 出來**只有 `bl31.bin`，沒有 BL1/BL2**，因為那兩個角色由 U-Boot SPL 擔任 | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
 | **`CONFIG_OF_BOARD` 在 SPL 的後果** | SPL 預期**前一階段在 runtime 餵一份 DTB**（ZynqMP 由 PMU 放在 `XILINX_OF_BOARD_DTB_ADDR`）。模擬器不餵時 `fdtdec_setup()` 回 `-EINVAL`，`spl_init()` 就回 **−22**，症狀只有一句 `### ERROR ### Please RESET the board ###` | [SPL 當 BL2](<../Embedded/spl-as-bl2-arm64-internals.md>) |
-| **`board_init_f` → relocation → `board_init_r`** | U-Boot proper 的骨幹（`_main` 起於 `crt0_64.S`），全程靠 `gd`（AArch64 放在 `x18`）傳狀態。**relocation 前記下的指標 relocation 後還用，是移植新板子的經典 bug** | [（三）U-Boot](../u-boot.md) |
-| **Driver Model（uclass / udevice / `U_BOOT_DRIVER`）** | U-Boot 的統一驅動框架，硬體描述來自 Device Tree（`OF_CONTROL`） | [（三）U-Boot](../u-boot.md) |
-| **Standard Boot（bootdev / bootmeth / bootflow）** | 取代 `distro_bootcmd` 腳本的開機機制；開 `BOOTSTD_DEFAULTS` 的板子預設 `bootcmd` 就是 `bootflow scan -lb` | [（三）U-Boot](../u-boot.md) |
-| **arm64 Linux booting 協定** | 交棒時 **x0 = DTB 實體位址、x1~x3 = 0、MMU off**，建議在 EL2 進入；交棒前 U-Boot 會 fixup DT（`/chosen` bootargs、memory、OP-TEE node 與 reserved-memory） | [（三）U-Boot](../u-boot.md) |
+| **`board_init_f` → relocation → `board_init_r`** | U-Boot proper 的骨幹（`_main` 起於 `crt0_64.S`），全程靠 `gd`（AArch64 放在 `x18`）傳狀態。**relocation 前記下的指標 relocation 後還用，是移植新板子的經典 bug** | [（三）U-Boot](../booting/u-boot.md) |
+| **Driver Model（uclass / udevice / `U_BOOT_DRIVER`）** | U-Boot 的統一驅動框架，硬體描述來自 Device Tree（`OF_CONTROL`） | [（三）U-Boot](../booting/u-boot.md) |
+| **Standard Boot（bootdev / bootmeth / bootflow）** | 取代 `distro_bootcmd` 腳本的開機機制；開 `BOOTSTD_DEFAULTS` 的板子預設 `bootcmd` 就是 `bootflow scan -lb` | [（三）U-Boot](../booting/u-boot.md) |
+| **arm64 Linux booting 協定** | 交棒時 **x0 = DTB 實體位址、x1~x3 = 0、MMU off**，建議在 EL2 進入；交棒前 U-Boot 會 fixup DT（`/chosen` bootargs、memory、OP-TEE node 與 reserved-memory） | [（三）U-Boot](../booting/u-boot.md) |
 
 ---
 
 ## 十三、LinuxBoot / u-root 與 Arm SystemReady
 
-> 出自 [開機流程由淺入深](../boot-flow-intro.md)、[LinuxBoot](../linuxboot.md)、[LinuxBoot 與 u-root](../linuxboot-u-root.md)、[kexec](../kexec.md)、[20 秒開機](../u-root-linuxboot-20s-boot.md)、[Arm SystemReady](../arm-systemready.md)。UEFI 的 SEC/PEI/DXE/BDS 見本表第一節。
+> 出自 [開機流程由淺入深](../booting/boot-flow-intro.md)、[LinuxBoot](../booting/linuxboot.md)、[LinuxBoot 與 u-root](../booting/linuxboot-u-root.md)、[kexec](../booting/kexec.md)、[20 秒開機](../booting/u-root-linuxboot-20s-boot.md)、[Arm SystemReady](../booting/arm-systemready.md)。UEFI 的 SEC/PEI/DXE/BDS 見本表第一節。
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **LinuxBoot** | Linux Foundation 底下的開源韌體專案（2017，Google／Meta／Horizon／Two Sigma 發起）。把一個精簡 Linux + initramfs 放進 SPI flash，取代 UEFI **DXE 以後**那一大段；SEC/PEI（或 coreboot romstage）仍保留給 DRAM 與 silicon 初始化 | [LinuxBoot](../linuxboot.md) |
-| **LinuxBIOS → coreboot** | LinuxBoot 的思想源頭：Ron Minnich 1999 年的 LinuxBIOS，後來演變成 coreboot | [LinuxBoot](../linuxboot.md) |
-| **NERF（Non-Extensible Reduced Firmware）** | Google 對應 LinuxBoot 想法的自家做法；Meta 也在自家伺服器部署 LinuxBoot | [LinuxBoot](../linuxboot.md) |
-| **OCP Open System Firmware** | Open Compute Project 的開放韌體計畫，與 LinuxBoot 關係密切——讓伺服器韌體可稽核是共同目標 | [LinuxBoot](../linuxboot.md) |
-| **u-root** | 用 Go 寫的 initramfs／userland，LinuxBoot 的「第二段」。找到真正要開機的 OS 後用 `kexec` 跳過去 | [LinuxBoot 與 u-root](../linuxboot-u-root.md) |
-| **`kexec`** | 不經過韌體直接載入並跳進另一個 kernel，是 LinuxBoot 能成立的關鍵機制——省掉第二次硬體初始化 | [LinuxBoot 與 u-root](../linuxboot-u-root.md)、[kexec](../kexec.md) |
-| **`kexec_file_load()`** | 改由 kernel 自己讀檔、解析 image 的 kexec syscall（Linux 3.17）；舊的 `kexec_load()` 由 userspace 擺好記憶體內容，kernel 無從驗證，所以簽章驗證與 lockdown 只能靠前者 | [kexec](../kexec.md) |
-| **purgatory** | kexec 切換時夾在兩個 kernel 之間的一小段程式：檢查各 segment 的 SHA-256，設好新 kernel 期望的暫存器狀態再跳進去 | [kexec](../kexec.md) |
-| **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../kexec.md) |
-| **Heads** | 另一種放在 flash 裡的 initramfs runtime，偏重 TPM 與 measured boot：用 Linux、TPM、GPG、kexec 量測並驗證真正要開的 kernel | [20 秒開機](../u-root-linuxboot-20s-boot.md) |
-| **`gbb` mode（gobusybox）** | u-root 把所有 Go 工具改寫後合併編譯成單一 busybox 式 binary，執行時依 `os.Args` 決定跑哪個指令；另一種是每個工具各自一個 binary 的 `binary` mode | [20 秒開機](../u-root-linuxboot-20s-boot.md) |
-| **為什麼 Android 用不到 LinuxBoot** | 嵌入式本來就是「韌體只做最少的事、driver 全交給 kernel」，已經是 LinuxBoot 想達成的樣子；而 `first_stage_init` 綁著 AVB／dm-verity／fstab／A/B slot，換不成 u-root 的 init | [開機流程由淺入深](../boot-flow-intro.md) |
-| **Arm SystemReady** | Arm 的標準＋認證計畫，目標是「未經修改的通用 OS 映像檔可直接在符合規範的 Arm 硬體開機」，用來對抗「一板一 image」的碎片化 | [Arm SystemReady](../arm-systemready.md) |
-| **SystemReady 的兩個 band** | 2024 年底從四個 band 重整成兩個：**SystemReady Band**（UEFI + ACPI）與 **SystemReady Devicetree Band**（UEFI + Devicetree）。原本的 SR/ES 合併、IR 改名、**LS（LinuxBoot）band 退場** | [Arm SystemReady](../arm-systemready.md) |
-| **ACS（Architecture Compliance Suite）** | SystemReady 的認證測試套件，跑過才拿得到認證 | [Arm SystemReady](../arm-systemready.md) |
-| **平台型態決定開機流程** | 本系列的核心論點：開放通用平台（PC／ARM server）需要 UEFI＋ACPI 這種「任意 OS 都能開」的抽象；垂直整合平台（手機／嵌入式）只跑一個 OS，鏈越短越好驗證。**不是 x86 vs ARM 的差別** | [開機流程由淺入深](../boot-flow-intro.md) |
+| **LinuxBoot** | Linux Foundation 底下的開源韌體專案（2017，Google／Meta／Horizon／Two Sigma 發起）。把一個精簡 Linux + initramfs 放進 SPI flash，取代 UEFI **DXE 以後**那一大段；SEC/PEI（或 coreboot romstage）仍保留給 DRAM 與 silicon 初始化 | [LinuxBoot](../booting/linuxboot.md) |
+| **LinuxBIOS → coreboot** | LinuxBoot 的思想源頭：Ron Minnich 1999 年的 LinuxBIOS，後來演變成 coreboot | [LinuxBoot](../booting/linuxboot.md) |
+| **NERF（Non-Extensible Reduced Firmware）** | Google 對應 LinuxBoot 想法的自家做法；Meta 也在自家伺服器部署 LinuxBoot | [LinuxBoot](../booting/linuxboot.md) |
+| **OCP Open System Firmware** | Open Compute Project 的開放韌體計畫，與 LinuxBoot 關係密切——讓伺服器韌體可稽核是共同目標 | [LinuxBoot](../booting/linuxboot.md) |
+| **u-root** | 用 Go 寫的 initramfs／userland，LinuxBoot 的「第二段」。找到真正要開機的 OS 後用 `kexec` 跳過去 | [LinuxBoot 與 u-root](../booting/linuxboot-u-root.md) |
+| **`kexec`** | 不經過韌體直接載入並跳進另一個 kernel，是 LinuxBoot 能成立的關鍵機制——省掉第二次硬體初始化 | [LinuxBoot 與 u-root](../booting/linuxboot-u-root.md)、[kexec](../booting/kexec.md) |
+| **`kexec_file_load()`** | 改由 kernel 自己讀檔、解析 image 的 kexec syscall（Linux 3.17）；舊的 `kexec_load()` 由 userspace 擺好記憶體內容，kernel 無從驗證，所以簽章驗證與 lockdown 只能靠前者 | [kexec](../booting/kexec.md) |
+| **purgatory** | kexec 切換時夾在兩個 kernel 之間的一小段程式：檢查各 segment 的 SHA-256，設好新 kernel 期望的暫存器狀態再跳進去 | [kexec](../booting/kexec.md) |
+| **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../booting/kexec.md) |
+| **Heads** | 另一種放在 flash 裡的 initramfs runtime，偏重 TPM 與 measured boot：用 Linux、TPM、GPG、kexec 量測並驗證真正要開的 kernel | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
+| **`gbb` mode（gobusybox）** | u-root 把所有 Go 工具改寫後合併編譯成單一 busybox 式 binary，執行時依 `os.Args` 決定跑哪個指令；另一種是每個工具各自一個 binary 的 `binary` mode | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
+| **為什麼 Android 用不到 LinuxBoot** | 嵌入式本來就是「韌體只做最少的事、driver 全交給 kernel」，已經是 LinuxBoot 想達成的樣子；而 `first_stage_init` 綁著 AVB／dm-verity／fstab／A/B slot，換不成 u-root 的 init | [開機流程由淺入深](../booting/boot-flow-intro.md) |
+| **Arm SystemReady** | Arm 的標準＋認證計畫，目標是「未經修改的通用 OS 映像檔可直接在符合規範的 Arm 硬體開機」，用來對抗「一板一 image」的碎片化 | [Arm SystemReady](../booting/arm-systemready.md) |
+| **SystemReady 的兩個 band** | 2024 年底從四個 band 重整成兩個：**SystemReady Band**（UEFI + ACPI）與 **SystemReady Devicetree Band**（UEFI + Devicetree）。原本的 SR/ES 合併、IR 改名、**LS（LinuxBoot）band 退場** | [Arm SystemReady](../booting/arm-systemready.md) |
+| **ACS（Architecture Compliance Suite）** | SystemReady 的認證測試套件，跑過才拿得到認證 | [Arm SystemReady](../booting/arm-systemready.md) |
+| **平台型態決定開機流程** | 本系列的核心論點：開放通用平台（PC／ARM server）需要 UEFI＋ACPI 這種「任意 OS 都能開」的抽象；垂直整合平台（手機／嵌入式）只跑一個 OS，鏈越短越好驗證。**不是 x86 vs ARM 的差別** | [開機流程由淺入深](../booting/boot-flow-intro.md) |
 
 ---
 

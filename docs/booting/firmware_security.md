@@ -5,7 +5,7 @@ sidebar_label: 韌體安全全景
 # 韌體安全全景：在 OS 之下、開機之前，守住信任的起點
 
 > 目標讀者：嵌入式／韌體工程師，或想建立韌體安全整體觀的人。
-> 這是一篇**總圖**——把韌體安全當成一個領域來組織，各站點的深入版另有專文：開機信任鏈見〈[Secure Boot 解析](./Secure_Boot_解析.md)〉與〈[ARM Trusted Firmware (TF-A) 解析](./ARM_Trusted_Firmware_解析.md)〉，執行期存取控制見〈[SELinux](./selinux.md)〉。
+> 這是一篇**總圖**——把韌體安全當成一個領域來組織，各站點的深入版另有專文：開機信任鏈見〈[Secure Boot 解析](./Secure_Boot_解析.md)〉與〈[ARM Trusted Firmware (TF-A) 解析](./ARM_Trusted_Firmware_解析.md)〉，執行期存取控制見〈[SELinux](../selinux.md)〉。
 
 ## TL;DR
 
@@ -69,7 +69,7 @@ sidebar_label: 韌體安全全景
 | 手段 | 做什麼 | 深入 |
 |---|---|---|
 | **TrustZone / TEE** | 硬體把系統切成 Secure／Normal World，金鑰運算、指紋、DRM 跑在 Secure World，Normal World 連 secure RAM 都讀不到 | 〈[TF-A 解析](./ARM_Trusted_Firmware_解析.md)〉 |
-| **MAC（SELinux）** | 即使 root，沒有 policy 允許一律拒絕；把每個 process 關進最小權限的 domain | 〈[SELinux](./selinux.md)〉、〈[SEPolicy 速查](./android_sepolicy.md)〉 |
+| **MAC（SELinux）** | 即使 root，沒有 policy 允許一律拒絕；把每個 process 關進最小權限的 domain | 〈[SELinux](../selinux.md)〉、〈[SEPolicy 速查](../android_sepolicy.md)〉 |
 | **記憶體保護** | W^X（可寫不可執行）、ASLR、硬體標記如 **MTE**（Memory Tagging）精準抓 UAF／overflow | — |
 | **記憶體防火牆** | TZASC/TZC 把 secure region 在匯流排層擋掉 Normal World 存取，設錯一個 region 就漏金鑰 | 〈[TF-A 解析](./ARM_Trusted_Firmware_解析.md)〉 |
 
@@ -81,7 +81,7 @@ sidebar_label: 韌體安全全景
 - **Anti-rollback**：光驗簽不夠——舊版簽章**也是有效的**。攻擊者可以刷回有漏洞的舊韌體再攻擊。對策是版本計數器存在防竄改儲存（eFuse／RPMB），刷入比計數器舊的版本一律拒絕（實機錯誤如 `image (bl1_a): rejected, anti-rollback`）。
 - **A/B 與回滾**：寫入備用 slot，開機成功才切換，失敗自動退回舊 slot，避免更新失敗變磚。
 
-> 一個具體案例——MTK preloader 怎麼接上 Google A/B OTA、以及 `update_engine` byte-level 寫入為何要求 image 自帶 device header：見〈[MTK Preloader Combo Header 與 OTA](./mtk-preloader-combo-header-ota.md)〉。
+> 一個具體案例——MTK preloader 怎麼接上 Google A/B OTA、以及 `update_engine` byte-level 寫入為何要求 image 自帶 device header：見〈[MTK Preloader Combo Header 與 OTA](../mtk-preloader-combo-header-ota.md)〉。
 
 ## ④ 攻擊面（attack surface）
 
@@ -124,7 +124,7 @@ Secure Boot 的破口通常**不在密碼學本身**，而在下面這些地方�
 - [Android Verified Boot 2.0](https://source.android.com/docs/security/features/verifiedboot)
 - [Dissecting a MediaTek BootROM exploit](https://tinyhack.com/2021/01/31/dissecting-a-mediatek-bootrom-exploit/)——逐步拆解 MTK BROM download mode 漏洞（`mtkclient`／kamakiri 的底層原理），ROM 層攻擊面的絕佳教材
 - checkm8 技術分析（axi0mX）、mtkclient 專案——攻擊面研究的入門教材
-- 站內深入版：[Secure Boot 解析](./Secure_Boot_解析.md)、[ARM Trusted Firmware (TF-A) 解析](./ARM_Trusted_Firmware_解析.md)、[SELinux](./selinux.md)
+- 站內深入版：[Secure Boot 解析](./Secure_Boot_解析.md)、[ARM Trusted Firmware (TF-A) 解析](./ARM_Trusted_Firmware_解析.md)、[SELinux](../selinux.md)
 
 
 ## others

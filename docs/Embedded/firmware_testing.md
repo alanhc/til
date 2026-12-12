@@ -75,5 +75,5 @@ commit
 
 ## 相關筆記
 
-- [BMC 韌體測試流程](./BMC/testing.md) — test plan / functional testing / report 的實務分工
+- [BMC 韌體測試流程](../BMC/testing.md) — test plan / functional testing / report 的實務分工
 - [韌體 image 管理](./firmware_image_management.md) — release channel 與 build promotion

@@ -31,7 +31,7 @@ description: "不靠任何韌體，在 QEMU virt 上從 reset 後的第一條指
 
 - 概念總覽：[開機流程（泛用概念）](./boot.md)、[RISC-V Linux Boot Flow](./riscv_linux_boot_flow.md)
 - 真實 bootloader 怎麼處理 relocation 之前的限制：[SPL 當 BL2：arm64 pre-relocation 的三個約束](../Embedded/spl-as-bl2-arm64-internals.md)
-- 階段 07 要對照的完整鏈：[在 QEMU 上從原始碼拼出完整 Secure Boot 鏈](../tf-a-optee-qemu-from-source.md)
+- 階段 07 要對照的完整鏈：[在 QEMU 上從原始碼拼出完整 Secure Boot 鏈](tf-a-optee-qemu-from-source.md)
 
 ## 環境
 

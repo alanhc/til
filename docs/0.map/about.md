@@ -45,7 +45,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 | **低階效能與工具鏈** | RISC-V（RVV、SpacemiT IME）、SIMD intrinsics、編譯器與模擬器、CPU 端的 LLM 推論 | [開源貢獻紀錄](contributions.md) |
 
 近期在補的是 **Tegra／Jetson BSP**——driver 與 device tree、L4T 與 meta-tegra、
-開機鏈的實機操作，路線圖寫在 [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md)。
+開機鏈的實機操作，路線圖寫在 [Tegra BSP 學習地圖](../Embedded/tegra-bsp-learning-map.md)。
 
 ## 開源貢獻
 
@@ -64,7 +64,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 | AI agent 的安全架構 | [Kubernetes 作為 AI 代理系統之縱深防禦平台](../AI/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md) |
 | AI 輔助韌體開發 | [MCP、Skills 與 Harness 的三層拆解](../AI/ai-firmware-mcp-skills-harness.md) |
 | 效能除錯的實戰過程 | [在 Pixel 8 上追一個 llama.cpp 的 SVE 效能退化](../llama-cpp-pixel8-sve-flash-attention.md) |
-| 開機流程的全景 | [從按下電源到 Linux：PC、伺服器、Android、ARM Server](../boot-flow-intro.md) |
+| 開機流程的全景 | [從按下電源到 Linux：PC、伺服器、Android、ARM Server](../booting/boot-flow-intro.md) |
 | 設計筆記 | [設備租約與遠端除錯通道](../BMC/device-lease-design.md) |
 
 ---

@@ -161,7 +161,7 @@ source [find target/am335x.cfg]
 
 - **Milk-V Jupiter**：挑一個 mainline 還沒支援好的 peripheral，讓它在 mainline U-Boot 或 kernel 上動起來，能送進 upstream 更好。文件不完整、vendor kernel 與 mainline 有落差，正是實際 bring-up 會遇到的狀況。
 - **BBB JTAG**：需要追 SPL、DDR 初始化這類超早期問題時再接。
-- **Jetson Orin Nano**：熟悉 Tegra 的開機流程（MB1／MB2、BPMP、UEFI、L4T），和一般 Arm SoC 的差異見 [Tegra BSP 學習地圖](../tegra-bsp-learning-map.md)。
+- **Jetson Orin Nano**：熟悉 Tegra 的開機流程（MB1／MB2、BPMP、UEFI、L4T），和一般 Arm SoC 的差異見 [Tegra BSP 學習地圖](tegra-bsp-learning-map.md)。
 
 ## 學習方式
 
