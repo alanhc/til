@@ -115,7 +115,7 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 
 **判斷原則**：自己一個人用、或在筆電上跑 → ollama。要架給一個團隊用、在意每秒能服務多少請求 → vLLM。
 
-相關筆記：[claude 接 ollama](./claude_use_ollama.md)、[ollama 對外開放](./ollama_export_in_vpn.md)、[openwebui](./openwebui.md)。
+相關筆記：[claude 接 ollama](./claude/claude_use_ollama.md)、[ollama 對外開放](./ollama_export_in_vpn.md)、[openwebui](./openwebui.md)。
 
 ## 使用方法
 
@@ -139,7 +139,7 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 
 這份檔案的內容建議放：**怎麼跑起來、怎麼測試、專案的特殊慣例、不要碰的東西**。不要放程式碼本身讀得出來的東西（目錄結構、函式列表）——那是浪費 context。
 
-相關筆記：[Claude Code](./claude_code.md)、[Claude Skills](./claude_skills.md)、[gemini](./gemini.md)。
+相關筆記：[Claude Code](./claude/claude_code.md)、[Claude Skills](./claude/claude_skills.md)、[gemini](./google/gemini.md)。
 
 ## Tools
 
@@ -159,4 +159,4 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 ## Coding
 
 - 无限免费 Claude Code，免费模型有满血版几成功力？ — [影片](https://youtu.be/Hr24rIDDyPU?si=8KZNRJZ0NEuHuSFZ)
-- Claude 與 n8n 串接的自動化流程，見 [automation](./tools/automation.md)
+- Claude 與 n8n 串接的自動化流程，見 [automation](../tools/automation.md)

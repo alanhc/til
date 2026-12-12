@@ -39,8 +39,8 @@ sidebar_position: 5
 | **`busctl tree`** | 列出某個 service 底下的物件樹（如 `busctl tree xyz.openbmc_project.HwmonTempSensor`） | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **`busctl introspect`** | 檢視某物件提供哪些 interface / property / method | [dbus](../BMC/dbus.md) |
 | **`busctl call` / `busctl get-property`** | 呼叫 method／讀取屬性值 | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
-| **phosphor-dbus-interfaces** | OpenBMC 標準 D-Bus 介面定義的集中處 | [openbmc](../BMC/openbmc.md)、[ai_bmc](../ai_bmc.md) |
-| **`xyz.openbmc_project.*`** | OpenBMC D-Bus 命名空間。**大小寫敏感**，AI 產生的 code 常拼錯 | [ai_bmc](../ai_bmc.md) |
+| **phosphor-dbus-interfaces** | OpenBMC 標準 D-Bus 介面定義的集中處 | [openbmc](../BMC/openbmc.md)、[ai_bmc](../AI/ai_bmc.md) |
+| **`xyz.openbmc_project.*`** | OpenBMC D-Bus 命名空間。**大小寫敏感**，AI 產生的 code 常拼錯 | [ai_bmc](../AI/ai_bmc.md) |
 
 ### 服務
 
@@ -61,7 +61,7 @@ sidebar_position: 5
 | **Yocto Project** | OpenBMC 用來產生 BMC firmware image 的嵌入式 Linux build 框架。**不是發行版，而是「幫你組出自己發行版」的工具鏈** | [yocto](../BMC/yocto.md) |
 | **bitbake** | build 引擎，解析 recipe、處理相依、跑各 task（fetch / compile / install / package） | [yocto](../BMC/yocto.md) |
 | **recipe (`.bb`)** | 描述單一軟體怎麼抓原始碼、編譯、安裝 | [yocto](../BMC/yocto.md)、[openbmc](../BMC/openbmc.md) |
-| **`.bbappend`** | 覆寫／擴充既有 recipe（常搭配 `FILESEXTRAPATHS:prepend` 與 `SRC_URI += "file://xxx.patch"` 打 patch） | [yocto](../BMC/yocto.md)、[ai_bmc](../ai_bmc.md) |
+| **`.bbappend`** | 覆寫／擴充既有 recipe（常搭配 `FILESEXTRAPATHS:prepend` 與 `SRC_URI += "file://xxx.patch"` 打 patch） | [yocto](../BMC/yocto.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **layer (`meta-*`)** | 一組 recipe 與設定的集合，可疊加。OpenBMC 有 `meta-phosphor`、各廠 `meta-<vendor>` / `meta-<board>` | [yocto](../BMC/yocto.md)、[openbmc](../BMC/openbmc.md) |
 | **image recipe** | 定義最終要放進 rootfs 的套件集合 | [yocto](../BMC/yocto.md) |
 | **machine / distro conf** | 選硬體與發行版設定 | [yocto](../BMC/yocto.md) |
@@ -105,7 +105,7 @@ sidebar_position: 5
 | **SEL (System Event Log)** | IPMI 的硬體事件日誌，存在 BMC 的**非揮發記憶體**，主機斷電也不會消失，是事後追查當機的第一手資料。空間有限（數百～數千筆），滿了可能停止記錄，維運上要定期收走 | [ipmi](../BMC/ipmi.md)、[sel_logger](../BMC/sel_logger.md) |
 | **`ipmitool sel elist`** | 比 `sel list` 多展開 SDR 資訊，比較好讀。`sel clear` 清空**清掉就沒了**，先備份 | [ipmi](../BMC/ipmi.md) |
 | **FRU (Field Replaceable Unit)** | 可現場更換的單元（主機板、電源、風扇背板）。每片板子放一顆 EEPROM，以 **IPMI Platform Management FRU Information** 格式存製造商、產品名、序號、part number | [fru](../BMC/fru.md)、[ipmi](../BMC/ipmi.md) |
-| **IPMI raw command** | 直接送原始 byte 的指令，格式 `ipmitool raw <NetFn> <Cmd> [data...]`，如 `ipmitool raw 0x04 0x2d 0x01`。**沒有任何保護**，打錯可能觸發非預期行為 | [ipmi](../BMC/ipmi.md)、[ai_bmc](../ai_bmc.md) |
+| **IPMI raw command** | 直接送原始 byte 的指令，格式 `ipmitool raw <NetFn> <Cmd> [data...]`，如 `ipmitool raw 0x04 0x2d 0x01`。**沒有任何保護**，打錯可能觸發非預期行為 | [ipmi](../BMC/ipmi.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **NetFn (Network Function)** | raw command 的功能分類碼：`0x00` Chassis、`0x04` Sensor/Event、`0x06` App、`0x0a` Storage、`0x2c` DCMI，`0x2e`／`0x30` 起為 **OEM 自訂區**（`ipmitool` 沒有對應子命令時就走 raw） | [ipmi](../BMC/ipmi.md)、[ipmi-validation-1](../BMC/ipmi-validation-1-basics.md) |
 | **RMCP+** | IPMI v2.0 的網路傳輸協定（UDP 623），相較舊版 RMCP 支援加密與 RAKP 金鑰交換。`ipmitool -I lanplus` 即指定它 | [ipmi](../BMC/ipmi.md)、[sol](../BMC/sol.md) |
 | **KCS** | Keyboard Controller Style，Host 與 BMC 間的 IPMI 傳輸介面之一。`ipmid` 無回應時常見原因就是 KCS 驅動問題 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md)、[mctp](../BMC/mctp.md) |
@@ -194,7 +194,7 @@ sidebar_position: 5
 | **PMBus (Power Management Bus)** | 建立在 SMBus 上的電源管理協定，用來讀電壓、電流、功率等 | [pmbus](../BMC/pmbus.md)、[device_driver](../BMC/device_driver/device_driver.md) |
 | **PMBus 讀寫原語** | read byte / read word / write byte / write word | [pmbus](../BMC/pmbus.md) |
 | **PMBus 資料格式** | **linear**（m=1）與 **direct** 兩種。格式定義在 `pmbus.h` | [pmbus](../BMC/pmbus.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
-| **Linear11** | 浮點編碼格式：N = 高 5 bit 有號整數、Y = 低 11 bit 有號整數，實際值 = Y 乘以 2 的 N 次方 | [device_driver](../BMC/device_driver/device_driver.md)、[ai_bmc](../ai_bmc.md) |
+| **Linear11** | 浮點編碼格式：N = 高 5 bit 有號整數、Y = 低 11 bit 有號整數，實際值 = Y 乘以 2 的 N 次方 | [device_driver](../BMC/device_driver/device_driver.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **Linear16 (ULINEAR16)** | **專給 `READ_VOUT`**：整個 16-bit word 都是無號尾數 Y，指數 N 另外放在 `VOUT_MODE` 的低 5 bit（有號）。分開是為了給電壓更高解析度 | [pmbus](../BMC/pmbus.md) |
 | **`VOUT_MODE` (0x20)** | 回報 VOUT 用哪種格式與指數。**probe 時要先讀它才能正確換算電壓** | [pmbus](../BMC/pmbus.md) |
 | **`PAGE` (0x00)** | PMBus 的分頁機制：多路輸出的晶片用它切換目前操作哪一路，各路有各自的 `READ_VOUT` 等暫存器 | [pmbus](../BMC/pmbus.md) |
@@ -481,8 +481,8 @@ sidebar_position: 5
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **適合用 AI 的場景** | 查 IPMI / PMBus spec、寫 driver 骨架（probe / Kconfig / Makefile 模板）、解讀 dmesg / journalctl 錯誤、理解 Yocto recipe、寫 D-Bus interface、產 Redfish 測試腳本 | [ai_bmc](../ai_bmc.md) |
-| **AI 產出必須驗證的三處** | ①Kernel API 版本差異大（OpenBMC 常用 5.15 / 6.1）②PMBus 的 page / phase 參數容易出錯，務必對照 datasheet ③`xyz.openbmc_project.*` 大小寫敏感，AI 常拼錯 | [ai_bmc](../ai_bmc.md) |
+| **適合用 AI 的場景** | 查 IPMI / PMBus spec、寫 driver 骨架（probe / Kconfig / Makefile 模板）、解讀 dmesg / journalctl 錯誤、理解 Yocto recipe、寫 D-Bus interface、產 Redfish 測試腳本 | [ai_bmc](../AI/ai_bmc.md) |
+| **AI 產出必須驗證的三處** | ①Kernel API 版本差異大（OpenBMC 常用 5.15 / 6.1）②PMBus 的 page / phase 參數容易出錯，務必對照 datasheet ③`xyz.openbmc_project.*` 大小寫敏感，AI 常拼錯 | [ai_bmc](../AI/ai_bmc.md) |
 
 ---
 

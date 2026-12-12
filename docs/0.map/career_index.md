@@ -22,7 +22,7 @@ sidebar_position: 12
 |---|---|
 | [為什麼大公司永遠在找 Owner？](../career/why-big-companies-hunt-for-owners.md) | 從「這個誰 own？」這句所有工程師都聽過的話開始，五層往下拆：找 owner 是理性的（**眾手問題**）→ 業界解法是「一個名字，不能再多」→ 解法的極限（有些系統天生眾手，而 owner 會換人）→ **夾在中間的邊界角色**的結構性困境 → 陰暗面：當找 owner 變成**問責黑洞**。最後談 AI agent 如何讓這件事重新洗牌。[英文版](../career/why-big-companies-hunt-for-owners-en.md) |
 | [當組織把你設計成備援](../career/redundancy-overload.md) | 上一篇的反面：基礎設施的 **N+1 redundancy** 是常識，但把同一套邏輯套在人身上會產生隱形帳單。四堵牆——冗餘設計如何拆解「你的工作」、**每件事都有兩個 owner 就等於沒有 owner**、過載如何消滅「進展感」、以及**分工不均為什麼精準砸在可靠的人頭上** |
-| [為什麼公司推不動 Agentic AI](../ai-why-companies-struggle-agentic-ai.md) | 三部曲的第三篇（主要列在 [AI 系列索引](ai_index.md)）：組織對 agentic AI 的抗拒，同樣回到問責與邊界的結構問題。[英文版](../ai-why-companies-struggle-agentic-ai-en.md) |
+| [為什麼公司推不動 Agentic AI](../AI/ai-why-companies-struggle-agentic-ai.md) | 三部曲的第三篇（主要列在 [AI 系列索引](ai_index.md)）：組織對 agentic AI 的抗拒，同樣回到問責與邊界的結構問題。[英文版](../AI/ai-why-companies-struggle-agentic-ai-en.md) |
 | [當責](../career/當責.md) | 素材：root cause analysis 與 postmortem（事後查驗）的重點筆記 |
 
 ## 二、面試與求職

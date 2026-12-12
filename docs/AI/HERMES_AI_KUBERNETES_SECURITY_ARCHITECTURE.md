@@ -4,7 +4,7 @@
 
 ---
 
-![alt text](assets/image-1.png)
+![alt text](../assets/image-1.png)
 ## 摘要
 
 大型語言模型（LLM）驅動的代理系統（AI agent）不僅具備文字生成能力，更持有 API 憑證、工具執行權限與長期記憶，其攻擊面遠超傳統對話服務。本文以 Hermes——一個具備工具調用能力的 AI agent 系統——為研究對象，系統性地論述將其部署於 Kubernetes 的安全架構設計。核心論點為：透過 Kubernetes 原生的命名空間隔離、角色型存取控制（RBAC）、NetworkPolicy、Pod Security Standards、Persistent Volume 管理與稽核機制，可在 AI agent 的「思考層」（gateway）與「行動層」（工具執行）之間建立有效的安全邊界。本文亦提出針對 MCP（Model Context Protocol）伺服器的分權限部署策略、沙箱工具執行隔離方案、runtime policy 機制，以及 Skill 與長期記憶的治理框架。上述設計原則與近期 AI agent 安全研究中的縱深防禦（defense-in-depth）、最小權限（least privilege）與完整仲裁（complete mediation）等理論方向一致 [1][2][3]。
