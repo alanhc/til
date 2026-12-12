@@ -177,6 +177,10 @@ ollama run llama3.1
 
 ---
 
+## 訓練與微調資源
+
+- Unsloth（train、fine-tune）：https://docs.unsloth.ai/
+
 ## 重點整理
 
 1. **Open-weight = 公開模型權重**，可下載、本機執行、微調。

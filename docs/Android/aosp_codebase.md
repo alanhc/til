@@ -138,4 +138,4 @@ repo start my-feature --all
 - [AOSP Build System 與 chip vendor](./chip-vendor-series/01-android-build-system-chip-vendor.md)
 - [BSP 分支與 manifest 管理](./chip-vendor-series/16-bsp-branch-manifest-management.md)
 - [AOSP Pixel 完整流程](./pixel/aosp_pixel_full_workflow.md)
-- [Android Build Number](./Android_build_number.md)
+- [Build ID 格式解讀](./pixel/aosp_pixel_full_workflow.md)

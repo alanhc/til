@@ -179,3 +179,10 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 ### 撰寫 prompt 並測試
 ![alt text](assets/gpts/image-12.png)
+
+## 用 ChatGPT 生網頁
+
+先生成figma
+![](assets/ai_chatgpt/file-20251221155735444.png)
+對一下邏輯，ok後
+![](assets/ai_chatgpt/file-20251221161327225.png)

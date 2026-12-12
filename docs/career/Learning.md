@@ -185,3 +185,7 @@ How to scale sequence analysis? | with Sean @Motif Analytics
 13. **重新學習**
 
 • 3. **精通技能**
+
+## 資源
+
+- teach skill：https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md

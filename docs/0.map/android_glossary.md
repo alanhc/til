@@ -22,7 +22,7 @@ sidebar_position: 1
 | **ripcurrent** | Pixel 8 的 bootloader pack 版本前綴（如 `ripcurrent-16.4-14097582`），同時也是一個 lunch product | [pixel_study](../Android/pixel/pixel_study.md) |
 | **gs (Google Silicon)** | Kernel 分支命名前綴，如 `android-gs-zuma-...` | [pixel_hardware](../Android/pixel/pixel_hardware.md) |
 | **Tensor G3 / G5** | Google 自研 SoC。G5 為 Pixel 10 Pro 使用，TSMC 3nm、Imagination GPU | [android_pixel_learning](../Android/pixel/android_pixel_learning.md) |
-| **Baklava** | Android 16 的版本代號（Build ID 開頭的 `B`） | [Android_build_number](../Android/Android_build_number.md) |
+| **Baklava** | Android 16 的版本代號（Build ID 開頭的 `B`） | [aosp_pixel_full_workflow](../Android/pixel/aosp_pixel_full_workflow.md) |
 | **die shot** | 裸晶照片，可用來推測晶片資源配置與可能瓶頸 | [android_pixel_learning](../Android/pixel/android_pixel_learning.md) |
 
 ---
