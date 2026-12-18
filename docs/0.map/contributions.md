@@ -253,7 +253,7 @@ change 自動傳播到 `android-mainline-desktop`、`android-mainline-riscv64` �
 
 ### `platform/bootable/libbootloader` — GBL 的 QEMU 範例與除錯腳本
 
-GBL（Generic Bootloader）的 `gbl-mainline` 分支，背景見 [Android GBL 介紹](../android-gbl-intro.md)。
+GBL（Generic Bootloader）的 `gbl-mainline` 分支，背景見 [Android GBL 介紹](../Android/boot-security/android-gbl-intro.md)。
 三筆都是「照官方說明做會直接失敗」的問題。
 
 | 變更 | 狀態 | 內容 |

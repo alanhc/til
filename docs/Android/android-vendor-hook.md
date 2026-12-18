@@ -7,9 +7,9 @@ description: "從 ACK 原始碼拆解 vendor hook：為什麼 GKI 需要它、�
 
 # Android Vendor Hook：GKI 在 core kernel 裡挖的洞
 
-> **相關文章**：[02 GKI 與 Kleaf Kernel Build](./02-gki-kleaf-kernel-build.md)（KMI、symbol list）｜[Android Kernel](./android-kernel.md)（GKI 前後晶片商工作型態的轉變）
+> **相關文章**：[02 GKI 與 Kleaf Kernel Build](./chip-vendor-series/02-gki-kleaf-kernel-build.md)（KMI、symbol list）｜[Android Kernel](./android-kernel.md)（GKI 前後晶片商工作型態的轉變）
 
-[GKI 那篇](./02-gki-kleaf-kernel-build.md)只用一句話帶過 vendor hook：「Google 在 core kernel 關鍵路徑上放的 hook 點」。這篇把它拆開，回答四個問題：
+[GKI 那篇](./chip-vendor-series/02-gki-kleaf-kernel-build.md)只用一句話帶過 vendor hook：「Google 在 core kernel 關鍵路徑上放的 hook 點」。這篇把它拆開，回答四個問題：
 
 1. 為什麼 GKI 需要它？
 2. 一個 hook 由哪幾塊組成？

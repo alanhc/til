@@ -52,3 +52,8 @@ https://www.threads.com/@alanhc.316/post/DJvc_KGyFji
 
 
 https://www.threads.com/@alanhc.316/post/DJKR7J4SRM3?
+
+## 銀行操作
+
+### Richart 每月定期匯款
+手機App > 底下收付 > 轉帳 > 上方預約轉帳

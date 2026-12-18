@@ -98,7 +98,7 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 | API server | 支援 OpenAI 相容端點 | 支援 OpenAI 相容端點 |
 | 適合 | 想要開源、想改的人 | 想快速試各種模型、調參數的人 |
 
-兩者都提供 **OpenAI 相容的 API**，所以既有的程式碼把 `base_url` 換掉就能改用本地模型。相關筆記：[JAN AI](./ai_jan_ai.md)、[openclaw + JAN](./openclaw_jan_ai.md)。
+兩者都提供 **OpenAI 相容的 API**，所以既有的程式碼把 `base_url` 換掉就能改用本地模型。相關筆記：[JAN AI](./ai_jan_ai.md)、[OpenClaw（含串接 JAN）](./openclaw.md)。
 
 ### 推論引擎：ollama vs vLLM
 
@@ -139,7 +139,7 @@ Codex CLI         ├─ MCP ──┤  filesystem-server
 
 這份檔案的內容建議放：**怎麼跑起來、怎麼測試、專案的特殊慣例、不要碰的東西**。不要放程式碼本身讀得出來的東西（目錄結構、函式列表）——那是浪費 context。
 
-相關筆記：[Claude Code](./claude/claude_code.md)、[Claude Skills](./claude/claude_skills.md)、[gemini](./google/gemini.md)。
+相關筆記：[Claude Code](./claude/claude_code.md)、[Claude Skills](./claude/claude_skills.md)、[Gemini CLI](./google/ai_google_gemini.md)。
 
 ## Tools
 

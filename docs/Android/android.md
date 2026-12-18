@@ -1,3 +1,7 @@
+---
+slug: /android
+---
+
 # Android
 
 ![](assets/android/file-20251206231448138.png)

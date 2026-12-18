@@ -23,7 +23,7 @@ sidebar_position: 3
 | **streamable-http** | MCP server 的傳輸方式之一，`mcp.run(transport="streamable-http")` | [mcp](../AI/mcp.md) |
 | **Agent Skills / Skill** | 可重複使用的技能模組，安裝後可在對話中被自動或手動觸發 | [skills](../AI/skills.md)、[claude_skills](../AI/claude/claude_skills.md) |
 | **`npx skills add`** | 安裝 skill 的 CLI，如 `npx skills add vercel-labs/agent-skills` | [skills](../AI/skills.md)、[claude_skills](../AI/claude/claude_skills.md) |
-| **skills.sh** | Vercel 的 agent skills 平台，用於瀏覽／安裝／分享 skill | [vercel_skills](../AI/vercel_skills.md) |
+| **skills.sh** | Vercel 的 agent skills 平台，用於瀏覽／安裝／分享 skill | [skills](../AI/skills.md) |
 | **`/plugin marketplace add`** | Claude Code 內加入 plugin marketplace 的指令 | [claude_skills](../AI/claude/claude_skills.md) |
 | **`CLAUDE.md` / `AGENTS.md` / `GEMINI.md`** | 各家 CLI 在專案內產生的 agent 指示檔：Claude Code 用 `CLAUDE.md`、Codex 用 `AGENTS.md`、Gemini 用 `GEMINI.md` | [AI](../AI/AI.md) |
 | **Agent Builder** | OpenAI 的 Agent framework（platform.openai.com/agent-builder） | [AI](../AI/AI.md) |
@@ -41,7 +41,7 @@ sidebar_position: 3
 |---|---|---|
 | **Claude Code** | Anthropic 官方的 agentic CLI，可讀專案、編輯檔案、執行指令、完成多步驟開發任務 | [claude_code](../AI/claude/claude_code.md) |
 | **`@anthropic-ai/claude-code`** | Claude Code 的 npm 套件名，`npm install -g` 全域安裝，需 Node.js | [claude_install](../AI/claude/claude_install.md) |
-| **Channels** | Claude Code 的功能，用於在不同介面／管道與 Claude Code 互動 | [claude_channel](../AI/claude/claude_channel.md) |
+| **Channels** | Claude Code 的功能，用於在不同介面／管道與 Claude Code 互動 | [claude_code](../AI/claude/claude_code.md) |
 | **Claude Code Chrome 整合** | 透過瀏覽器擴充功能讓 agent 操作網頁（導覽、點擊、讀取頁面內容） | [claude_code](../AI/claude/claude_code.md) |
 | **`ollama launch claude`** | 用 Ollama 啟動 Claude Code 並選擇底層模型的指令 | [claude_use_ollama](../AI/claude/claude_use_ollama.md) |
 | **skill-creator** | anthropics 官方 plugin 提供的 skill，用於建立新 skill | [claude_skills](../AI/claude/claude_skills.md) |
@@ -65,8 +65,8 @@ sidebar_position: 3
 | **clawhub** | OpenClaw 的 skill 市集與 CLI：`pnpm add -g clawhub`、`clawhub search` / `clawhub install` | [openclaw](../AI/openclaw.md) |
 | **`openclaw pairing approve`** | 核准頻道配對，如 `openclaw pairing approve telegram <pass>` | [openclaw](../AI/openclaw.md) |
 | **`openclaw channels status --probe`** | 探測各管道連線狀態 | [openclaw](../AI/openclaw.md) |
-| **`networkingMode=mirrored`** | WSL2 `.wslconfig` 設定，讓 Windows 與 WSL 共用網路，方便互連本機服務 | [openclaw_jan_ai](../AI/openclaw_jan_ai.md) |
-| **Hermes Agent** | Nous Research 基於 Hermes 系列開源模型打造的 agent 系統 | [hermes](../AI/hermes.md) |
+| **`networkingMode=mirrored`** | WSL2 `.wslconfig` 設定，讓 Windows 與 WSL 共用網路，方便互連本機服務 | [openclaw](../AI/openclaw.md) |
+| **Hermes Agent** | Nous Research 基於 Hermes 系列開源模型打造的 agent 系統 | [hermes_kubernetes](../AI/hermes_kubernetes.md) |
 | **Open-weight LLM** | 公開訓練後權重的語言模型，可下載到本機執行、微調、部署；訓練資料與流程通常不公開 | [open-weight-llm](../AI/open-weight-llm.md) |
 | **Closed-weight** | 權重不公開、只能透過 API 或官方產品使用的模型（如 GPT、Claude） | [open-weight-llm](../AI/open-weight-llm.md) |
 | **Open Source AI Definition (OSI)** | OSI 的開源 AI 定義：除權重外還要提供足以重現模型的資訊（訓練資料說明、完整訓練程式碼），且授權允許自由使用與再散布。完整開源例子如 OLMo、Pythia | [open-weight-llm](../AI/open-weight-llm.md) |
@@ -111,7 +111,7 @@ sidebar_position: 3
 | **NotebookLM** | Google 的 AI 研究與筆記助理，以「你上傳的資料源」為依據回答並附引用 | [ai_google_notebook_lm](../AI/google/ai_google_notebook_lm.md) |
 | **Audio Overview** | NotebookLM 依資料源生成的雙人對談 podcast 式語音摘要 | [ai_google_notebook_lm](../AI/google/ai_google_notebook_lm.md) |
 | **Project Mariner / Jules** | Google Labs 的兩個 AI 專案連結 | [ai_google_ai](../AI/google/ai_google_ai.md) |
-| **Gemini CLI** | Google 官方開源終端機 AI agent，`brew install gemini-cli` 安裝，首次需 Google 帳號授權 | [ai_google_gemini](../AI/google/ai_google_gemini.md)、[gemini](../AI/google/gemini.md) |
+| **Gemini CLI** | Google 官方開源終端機 AI agent，`brew install gemini-cli` 安裝，首次需 Google 帳號授權 | [ai_google_gemini](../AI/google/ai_google_gemini.md) |
 | **Codex / Codex CLI** | OpenAI 的 coding agent，有 VSCode extension 可在側邊欄互動、套用 diff | [ai_vscode](../AI/ai_vscode.md)、[AI](../AI/AI.md) |
 | **GPTs 動作（Actions）** | 自訂 GPTs 呼叫外部 API 的機制，可從 `openapi.json` 網址匯入 | [gpts](../AI/gpts.md) |
 | **Apple Intelligence** | Apple 的 AI 功能（筆記中僅有官方文件連結） | [ai_apple_intelligence](../AI/ai_apple_intelligence.md) |

@@ -27,15 +27,11 @@ sidebar_position: 2
 
 | 文章 | 內容 |
 |---|---|
-| [Claude Code](../AI/claude/claude_code.md) | 官方 agentic CLI 簡介，含 Chrome 整合（透過瀏覽器擴充讓 agent 導覽、點擊、讀取頁面） |
+| [Claude Code](../AI/claude/claude_code.md) | 官方 agentic CLI 簡介，含 Chrome 整合（透過瀏覽器擴充讓 agent 導覽、點擊、讀取頁面）、Claude UI 截圖與 Channels 官方文件連結 |
 | [Claude Code 安裝](../AI/claude/claude_install.md) | `npm install -g @anthropic-ai/claude-code` 全域安裝、Node.js 需求、首次啟動登入流程，並提醒以官方 setup 文件為準 |
-| [Claude Code Channels](../AI/claude/claude_channel.md) | 佔位頁，目前只有一句說明與官方 channels 文件連結 |
-| [Claude](../AI/claude/claude.md) | 佔位頁，目前只有一張截圖，無文字內容（已補標題） |
-| [Claude UI](../AI/claude/claude_ui.md) | 佔位頁，兩張 Claude 使用介面截圖 |
 | [用 Ollama 跑 Claude Code](../AI/claude/claude_use_ollama.md) | `ollama launch claude` 的模型選單實錄：`minimax-m2.5:cloud`、`glm-5:cloud`、`kimi-k2.5:cloud` 等雲端模型，以及 `glm-4.7-flash`（~25GB）、`qwen3:8b`（~11GB）等本地模型 |
 | [Claude Skills](../AI/claude/claude_skills.md) | 連結收藏：`npx skills add anthropics/claude-plugins-official --skill skill-creator`、`/plugin marketplace add anthropics/skills`，以及 anthropics/skills repo、官方 Skill 建置指南 PDF 與中文教學 |
-| [Agent Skills](../AI/skills.md) | 概念說明：skill 是可重複使用的技能模組，安裝後可在對話中自動或手動觸發；示範 `npx skills add vercel-labs/agent-skills` |
-| [Agent Skills（skills.sh）](../AI/vercel_skills.md) | 佔位頁：Vercel 的 skills.sh 平台（瀏覽／安裝／分享 skill），一條連結加一張截圖 |
+| [Agent Skills](../AI/skills.md) | 概念說明：skill 是可重複使用的技能模組，安裝後可在對話中自動或手動觸發；示範 `npx skills add vercel-labs/agent-skills`；末段附 Vercel 的 skills.sh 平台 |
 
 ---
 
@@ -44,7 +40,7 @@ sidebar_position: 2
 | 文章 | 內容 |
 |---|---|
 | [MCP](../AI/mcp.md) | **實作主線**：用 python-sdk 的 FastMCP 寫 MCP server（`@mcp.tool()` / `@mcp.resource()` / `@mcp.prompt()` 三種裝飾器範例）、`uv run --with mcp main.py` 執行、用 `cloudflared tunnel` 暴露到公網，再到 ChatGPT 的「連接器」設定填入 `/mcp` 網址並直接呼叫 |
-| [使用自訂義的 GPTs](../AI/gpts.md) | 完整實作：用 FastAPI + yt-dlp 寫一支抓 YouTube 字幕的 backend（含 VTT 解析與 5 秒內字幕合併邏輯）、`cloudflared tunnel` 對外、在 GPTs 用 `openapi.json` 匯入動作，最後撰寫 prompt 測試 |
+| [使用自訂義的 GPTs](../AI/gpts.md) | 完整實作：用 FastAPI + yt-dlp 寫一支抓 YouTube 字幕的 backend（含 VTT 解析與 5 秒內字幕合併邏輯）、`cloudflared tunnel` 對外、在 GPTs 用 `openapi.json` 匯入動作，最後撰寫 prompt 測試；末段附用 ChatGPT 先生 Figma 再實作網頁的流程 |
 | [AI Agent 相關專案](../AI/agent.md) | 依用途分類的五個專案：**agency-agents**（200+ 專業角色 agent 定義檔）、**impeccable**（提升 agent 前端設計品質的指引系統）、**OpenViking**（不用向量庫、把記憶/技能組成 `viking://` 虛擬檔案系統的 context database）、**MiroFish**（多 agent 模擬預測引擎）、**nanochat**（單 GPU node 跑完整 LLM pipeline 的極簡框架） |
 | [遠端 Playwright MCP 控制本機 Chrome](../AI/claude/claude_remote_playwright_mcp.md) | **深入版**：從遠端 Linux 控制 Windows 上 Chrome 的完整方案。原理是 Chrome DevTools Protocol（`--remote-debugging-port=9222` 會開一個 HTTP + WebSocket 伺服器），Playwright 用 `connectOverCDP()` 連既有瀏覽器；四步驟教學（獨立 `--user-data-dir` 啟 Chrome → `ssh -N -R` 反向隧道 → Linux 端 curl 驗證 → Playwright MCP 用 `--cdp-endpoint`），並強調 CDP 完全沒有驗證機制，絕不能把 9222 直接暴露公網 |
 | [AI 測試（Playwright Agent）](../AI/ai_testing.md) | 極簡速記：Playwright agent 的三個角色 Planner／Generator／Healer，以及 Playwright MCP Server（瀏覽器自動化）與 Playwright Test MCP Server（測試工作流程）的分工 |
@@ -62,8 +58,7 @@ sidebar_position: 2
 | [讓 Ollama 對區網／VPN 開放](../AI/ollama_export_in_vpn.md) | `export OLLAMA_HOST=0.0.0.0` + `ollama serve` 讓 Ollama 從只聽 127.0.0.1 改為監聽所有介面，附「等於開放給網路上所有可連到的裝置」的安全提醒 |
 | [Open-weight LLM 是什麼？](../AI/open-weight-llm.md) | **概念 + 選型**：open-weight（公開權重）vs closed-weight vs OSI 定義的 open-source AI（binary vs 原始碼的類比）；三種授權類型（Apache/MIT、自訂社群授權、非商用）；常見模型家族；2026-09 的 Artificial Analysis 排名快照與主要模型規格表（MoE 總參數／啟用參數、授權、context）；優缺點、Ollama／llama.cpp／vLLM 執行方式與 FP16／INT8／INT4 記憶體粗估 |
 | [Open WebUI](../AI/openwebui.md) | 用 `curl -N` 打 Open WebUI 的 `/api/chat/completions`（Bearer token、`text/event-stream`、`"stream": true`）測試串流回應的實例 |
-| [OpenClaw](../AI/openclaw.md) | 指令速記：`ssh -N -L` 轉發 18789 port（含 `Address already in use` 錯誤實錄）、`pnpm add -g clawhub` 與 `clawhub search`／`install`、`openclaw skills list`、`openclaw pairing approve telegram`、`openclaw channels status --probe`、`nvidia-smi` 查佔用 |
-| [OpenClaw + Jan.ai](../AI/openclaw_jan_ai.md) | 極短速記：用 `curl` 打 Jan 在 `127.0.0.1:1337` 的 `/v1/models`，以及 WSL2 `.wslconfig` 設 `networkingMode=mirrored` 讓 Windows 連得到 WSL 內服務 |
+| [OpenClaw](../AI/openclaw.md) | 指令速記：`ssh -N -L` 轉發 18789 port（含 `Address already in use` 錯誤實錄）、`pnpm add -g clawhub` 與 `clawhub search`／`install`、`openclaw skills list`、`openclaw pairing approve telegram`、`openclaw channels status --probe`、`nvidia-smi` 查佔用；末段附串接 Jan.ai 的 `curl` 驗證與 WSL `networkingMode=mirrored` 設定 |
 
 ---
 
@@ -71,12 +66,10 @@ sidebar_position: 2
 
 | 文章 | 內容 |
 |---|---|
-| [ChatGPT](../AI/ai_chatgpt.md) | 極短：用 AI 生網頁的流程——先生成 Figma、對過邏輯後再實作，兩張截圖 |
 | [Google AI](../AI/google/ai_google_ai.md) | Google AI 產品雜記（Project Mariner、Jules）＋ Antigravity `task.md` 的詳細解說：任務工件包含目的、需求約束、Agent 計畫、成果摘要、待辦事項；因為 Antigravity 是 agent-first IDE，每件事背後都有計畫＋追蹤文件，比「AI 直接改檔案」更透明可控 |
 | [Google AI Studio](../AI/google/ai_google_ai_studio.md) | 使用體感：建了類似 Anki 的閃卡 App，從下載的資料夾結構（`App.tsx`、`components/`、`services/geminiService.ts`、`vite.config.ts`）判斷是 CSR。反思是「可以先在別的地方跟 AI 討論完，再來這實作 POC」 |
 | [Google Antigravity](../AI/google/ai_google_antigravaty.md) | 操作筆記：Fast（直接執行）vs Planning（先計畫、產生 artifacts）兩種 mode、把每次請求定義成 task、Knowledge 記錄學到的知識、Agent Manager 與 Editor window 避免開一堆視窗、前端的 browser-in-the-loop 與視覺化編輯、在 `.agent/rules` 下新增 rule |
 | [Google Gemini CLI](../AI/google/ai_google_gemini.md) | `brew install gemini-cli` 安裝、執行 `gemini` 互動、首次需 Google 帳號授權，附官方 repo 與互動式網頁截圖 |
-| [Gemini CLI](../AI/google/gemini.md) | 佔位頁，一句簡介加一條中文教學連結 |
 | [用 Gemini CLI 串 Google Sheet](../AI/google/gemini_google_sheet.md) | 真實對話紀錄：讓 Gemini CLI 用視覺能力辨識圖片金額、重寫 `parse_accounts.py` 解析多行 Key: Value 並補上 amount 欄位產生 CSV；接著問「怎麼連到 Google Sheet」，得到手動匯入 vs 用 `gspread` + 服務帳戶 JSON 金鑰自動上傳兩種方法（含把 sheet 分享給 `client_email` 的關鍵步驟） |
 | [Google NotebookLM](../AI/google/ai_google_notebook_lm.md) | AI 研究與筆記助理，特色是以「你上傳的資料源」為依據回答並附引用來源；Audio Overview 可生成雙人對談 podcast 式語音摘要 |
 | [Apple Intelligence](../AI/ai_apple_intelligence.md) | Apple 內建 AI 的定位（散進系統 App 而非獨立對話視窗）與**分層處理**架構（裝置端 → Private Cloud Compute → ChatGPT）；四項主要功能對照表（Writing Tools、Image Playground、通知摘要、備忘錄錄音摘要）各附官方說明連結，末段是實際使用觀察 |
@@ -86,12 +79,11 @@ sidebar_position: 2
 
 ## 六、AI Agent 安全與 Kubernetes 部署（Hermes 系列）
 
-> 三篇同一主題、三種深度：`hermes.md` 是入口、`hermes_kubernetes.md` 是可貼上跑的 YAML 實作、`HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md` 是加上威脅模型與文獻的論文版。
+> 同一主題、兩種深度：`hermes_kubernetes.md` 是可貼上跑的 YAML 實作（開頭附 Hermes Agent 簡介）、`HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md` 是加上威脅模型與文獻的論文版。
 
 | 文章 | 內容 |
 |---|---|
-| [Hermes Agent](../AI/hermes.md) | 佔位頁：Nous Research 基於 Hermes 系列開源模型的 agent 系統，兩條連結（官方文件、Hermes vs OpenClaw 技術比較） |
-| [Hermes on Kubernetes](../AI/hermes_kubernetes.md) | **實作版**：以 YAML 為主的安全架構。威脅模型六點、五個 namespace 分層、gateway 權限最小化的 ServiceAccount/Deployment 完整範例、`/opt/data` PVC 當機密資料保護、default-deny NetworkPolicy 三段範例、sandbox Job 範例、MCP 依權限拆（calendar／discord／github／k8s-readonly／k8s-admin）與 read-only RBAC Role、Dashboard 不公開（8642／9119 port）、Secrets 分級，最後是必做 10 項＋進階 10 項的 production 基線 |
+| [Hermes on Kubernetes](../AI/hermes_kubernetes.md) | **實作版**（開頭附 Hermes Agent 簡介與官方文件連結）：以 YAML 為主的安全架構。威脅模型六點、五個 namespace 分層、gateway 權限最小化的 ServiceAccount/Deployment 完整範例、`/opt/data` PVC 當機密資料保護、default-deny NetworkPolicy 三段範例、sandbox Job 範例、MCP 依權限拆（calendar／discord／github／k8s-readonly／k8s-admin）與 read-only RBAC Role、Dashboard 不公開（8642／9119 port）、Secrets 分級，最後是必做 10 項＋進階 10 項的 production 基線 |
 | [Kubernetes 作為 AI 代理系統之縱深防禦平台](../AI/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE.md) | **論文版**：上篇的學術化重寫。加入威脅模型分析（外部輸入／工具執行／憑證洩漏／記憶與 Skill 四類向量）、縱深防禦／最小權限／完整仲裁三原則、Tool Router + Policy Decision Point / Enforcement Point 的 runtime policy、「tool output is data, not instruction」原則、tool-call audit log 欄位設計、第三方 Skill 的分層掃描流程與長期記憶治理，並對應資安署五項防護建議。附引用文獻查核紀錄（含一筆被判定為幻覺引用而替換的紀錄） |
 | [Kubernetes as a Defense-in-Depth Platform for AI Agent Systems (EN)](../AI/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE_EN.md) | 上篇的英文版（引用已與中文版同步，含引用查核附錄） |
 

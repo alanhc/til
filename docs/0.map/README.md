@@ -14,7 +14,7 @@ sidebar_position: 0
 
 | 分類 | 內容 | 起點 | 索引 | 名詞表 |
 |---|---|---|---|---|
-| **Android / Pixel** | AOSP 建置、boot flow、TF-A、Pixel 刷機、SELinux、Root | [android.md](../android.md) | [Android 系列索引](android_index.md) | [Android 名詞表](android_glossary.md) |
+| **Android / Pixel** | AOSP 建置、boot flow、TF-A、Pixel 刷機、SELinux、Root | [android.md](../Android/android.md) | [Android 系列索引](android_index.md) | [Android 名詞表](android_glossary.md) |
 | **AI / Agent** | Claude Code / Skills、MCP、Gemini、本地推論（Ollama、Jan AI）、AI 應用與文章 | [AI.md](../AI/AI.md) | [AI 系列索引](ai_index.md) | [AI 名詞表](ai_glossary.md) |
 | **BMC** | OpenBMC、CanopyBMC、IPMI / Redfish、sensor / thermal、Yocto | [BMC/openbmc_boot_flow.md](../BMC/openbmc_boot_flow.md) | [BMC 系列索引](bmc_index.md) | [BMC 名詞表](bmc_glossary.md) |
 | **Linux / 系統** | Kernel、kernel 除錯（Oops／crash dump）、device tree / driver、systemd、memory、Ubuntu 指令、GRUB、Docker | [Linux/Linux.md](../Linux/Linux.md) | 走 `Linux/` 資料夾側邊欄 | [Linux 核心名詞表](../Linux/linux-kernel-terms.md) |

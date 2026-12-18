@@ -1,4 +1,4 @@
 {
   "label": "Claude",
-  "link": {"type": "doc", "id": "AI/claude/claude"}
+  "link": {"type": "generated-index", "slug": "/AI/claude"}
 }

@@ -17,7 +17,7 @@ Android 原本的隔離模型是 **UID sandbox + SELinux**：每個 App 一個 U
 這在 2010 年代還算可以接受，因為當時「機密資料」大多是 App 自己的資料，且真正高價值的東西（金鑰、指紋樣板）已經被丟進 TrustZone 了。但接下來兩件事同時發生：
 
 1. **需要保護的計算變重了。** 早期 TrustZone 只要存金鑰、做簽章；現在要跑的是 on-device 機器學習推論、DRM 影像解碼、ART 的 AOT 編譯。這些東西動輒上百 MB 記憶體、要跑幾十秒，把它們塞進 TEE 是災難——TEE 的 TCB 本來要「小到可以審計」，塞進一個 ML runtime 就沒有這個性質了。
-2. **kernel 攻擊面持續擴大。** vendor driver、DSP/NPU driver、各種 SoC 專屬 IP 的 kernel 介面愈來愈多。[Pixel 8 GXP DSP 那個案例](pixel8-gxp-dsp.md) 就是很典型的展示：主流防護（MTE、KASLR、SELinux）全開，攻擊者換走一顆沒人看過的 DSP driver 就整條打穿到 root。
+2. **kernel 攻擊面持續擴大。** vendor driver、DSP/NPU driver、各種 SoC 專屬 IP 的 kernel 介面愈來愈多。[Pixel 8 GXP DSP 那個案例](../pixel/pixel8-gxp-dsp.md) 就是很典型的展示：主流防護（MTE、KASLR、SELinux）全開，攻擊者換走一顆沒人看過的 DSP driver 就整條打穿到 root。
 
 於是需求變成：**我要一個「比 App sandbox 強、但比 TEE 便宜」的隔離層級，而且它的安全性不能建立在「Linux kernel 沒有洞」這個假設上。**
 
@@ -97,7 +97,7 @@ ARM 定義四個 exception level：
 幾個配套機制也值得記下來：
 
 - **MMIO guard**：guest 對 MMIO 的存取會被攔下來 trap 給 hypervisor，而不是任意穿透。
-- **DMA 保護必須靠 IOMMU**。文件明白要求所有具備 DMA 能力的裝置都要有 IOMMU（推薦 Arm SMMU）。理由很直接：**如果某顆周邊可以繞過 MMU 直接寫實體記憶體，pKVM 的 stage 2 保護就形同虛設**——這正是 [GXP 那個漏洞](pixel8-gxp-dsp.md) 的攻擊路徑，只是換了個尺度重演。
+- **DMA 保護必須靠 IOMMU**。文件明白要求所有具備 DMA 能力的裝置都要有 IOMMU（推薦 Arm SMMU）。理由很直接：**如果某顆周邊可以繞過 MMU 直接寫實體記憶體，pKVM 的 stage 2 保護就形同虛設**——這正是 [GXP 那個漏洞](../pixel/pixel8-gxp-dsp.md) 的攻擊路徑，只是換了個尺度重演。
 - **SMC 走 pKVM proxy，並實作 FF-A**（Firmware Framework for Arm）。這是為了防 confused deputy：host 不能叫 TrustZone 去讀一塊它自己讀不到的 buffer。
 
 > **一句話**：pKVM 的價值不在「能開 VM」，而在**它讓「Android kernel 被打下來」不再等於「機密資料洩漏」**。這是威脅模型的改變，不是效能或功能的改變。
@@ -372,4 +372,4 @@ protected VM 目前只有 ARM64，且需要平台的 pKVM 支援與 IOMMU。**�
 - [AVF architecture | Android Open Source Project](https://source.android.com/docs/core/virtualization/architecture)
 - [VirtualizationService | Android Open Source Project](https://source.android.com/docs/core/virtualization/virtualization-service)
 - 原始碼：`packages/modules/Virtualization/`（AOSP）
-- 相關筆記：[AVB 深入解析](Android-Verified-Boot-AVB.md)、[ABL / AVB 真機逆向](abl-avb-reversing.md)、[Pixel 8 GXP DSP 漏洞](pixel8-gxp-dsp.md)
+- 相關筆記：[AVB 深入解析](Android-Verified-Boot-AVB.md)、[ABL / AVB 真機逆向](abl-avb-reversing.md)、[Pixel 8 GXP DSP 漏洞](../pixel/pixel8-gxp-dsp.md)

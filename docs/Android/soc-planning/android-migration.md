@@ -4,7 +4,7 @@ sidebar_label: Android Migration
 
 # Android Migration:一次大版本升級,整條供應鏈要做什麼
 
-> 面向對象:Android 產業鏈的工程師與 PM。本文是系列第一篇,拆解「Android 大版本遷移」這件事的全貌——為什麼升級這麼難、每年新版本落地時 Google、晶片商、系統廠三方各自要做什麼,以及 Project Treble 如何從架構上改寫遊戲規則。它是後兩篇〈[Vendor Freeze](./vendor-freeze.md)〉與〈[Android Kernel](./android-kernel.md)〉的起點。
+> 面向對象:Android 產業鏈的工程師與 PM。本文是系列第一篇,拆解「Android 大版本遷移」這件事的全貌——為什麼升級這麼難、每年新版本落地時 Google、晶片商、系統廠三方各自要做什麼,以及 Project Treble 如何從架構上改寫遊戲規則。它是後兩篇〈[Vendor Freeze](./vendor-freeze.md)〉與〈[Android Kernel](../android-kernel.md)〉的起點。
 
 ---
 
@@ -34,7 +34,7 @@ AOSP(Google 的開源基底:framework、system)
 5. **運營商與區域需求**:電信商 TA、各區域法規需求重新驗證。
 6. **OTA 打包與推送**:產生升級包、灰度發佈、監控回報。
 
-這條鏈的致命傷是**串行依賴**:系統廠要等晶片商的新 BSP 才能開工,而晶片商對一顆賣出幾年的舊 SoC 每年重做一輪適配,是不帶新營收的純沉沒成本——於是舊平台的升級,往往就卡在「晶片商不再支援」這一關。這正是後續 [Vendor Freeze](./vendor-freeze.md) 與 [GKI](./android-kernel.md) 兩套制度要拆解的核心痛點。
+這條鏈的致命傷是**串行依賴**:系統廠要等晶片商的新 BSP 才能開工,而晶片商對一顆賣出幾年的舊 SoC 每年重做一輪適配,是不帶新營收的純沉沒成本——於是舊平台的升級,往往就卡在「晶片商不再支援」這一關。這正是後續 [Vendor Freeze](./vendor-freeze.md) 與 [GKI](../android-kernel.md) 兩套制度要拆解的核心痛點。
 
 ---
 
@@ -69,7 +69,7 @@ Treble 的成果是:理論上,**換掉 framework 不必動 vendor**。這讓「�
 Treble 切開了 system 與 vendor,但兩個結構性難題還在:
 
 - **要求年年追加**,逼著晶片商重做 vendor 實作 → 系列第二篇 [Vendor Freeze](./vendor-freeze.md):Google 用 GRF/Longevity GRF 凍結要求,換取更長支援年限。
-- **kernel 經過四層 fork**,碎片化到安全補丁滲不下去 → 系列第三篇 [Android Kernel](./android-kernel.md):GKI 把 kernel 切成 Google 核心本體 + vendor module。
+- **kernel 經過四層 fork**,碎片化到安全補丁滲不下去 → 系列第三篇 [Android Kernel](../android-kernel.md):GKI 把 kernel 切成 Google 核心本體 + vendor module。
 
 一句話串起整個系列:**Treble 切開了 system 與 vendor,GRF 凍結了 vendor 的要求,GKI 收編了 kernel**——三者共同把「Android 大版本遷移」從一場每年重來的供應鏈苦役,逐步變成可規劃、可長期維護的工程。
 
@@ -91,7 +91,7 @@ Android 大版本遷移的本質,是一條跨三家公司的串行供應鏈。�
 ## 延伸閱讀
 
 - 系列第二篇:[Vendor Freeze:一份 BSP 走七年](./vendor-freeze.md)
-- 系列第三篇:[Android Kernel:從手工藝品到標準化零件](./android-kernel.md)
+- 系列第三篇:[Android Kernel:從手工藝品到標準化零件](../android-kernel.md)
 - [Project Treble — Android Developers Blog](https://android-developers.googleblog.com/2017/05/here-comes-treble-modular-base-for.html)
 - [Vendor Interface (VINTF) — AOSP](https://source.android.com/docs/core/architecture/vintf)
 - [Generic System Image (GSI) — AOSP](https://source.android.com/docs/core/tests/vts/gsi)
