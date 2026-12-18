@@ -16,7 +16,7 @@ sidebar_position: 15
 
 ## 現在在做什麼
 
-**MediaTek，嵌入式軟體工程師**
+**MediaTek，Project System Integration Engineer**（專案系統整合工程師）
 
 Android 平台整合與自動化，主要在 build、log triage 與跨團隊整合這幾段，
 並把 AI agent 實際放進日常流程裡（不是 demo，是要能重跑的那種）。
@@ -30,7 +30,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 | **Pegatron** | 以 Kubernetes 做 rack-scale 伺服器的驗證自動化 |
 | **LINE**（實習） | API 開發用的內部工具 |
 
-**學歷**：國立臺灣大學 資訊工程 碩士
+**學歷**：國立臺灣大學 資訊網路與多媒體研究所 碩士
 
 ---
 
@@ -53,7 +53,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 完整清單（含合入狀態、依影響力與依領域兩種排序）在
 [開源貢獻紀錄](contributions.md)：
 
-- **Android Common Kernel**：`kernel/common` 5 個 change 已合入（dma-heap、dma-buf、binder、scsi/ufs），automerge 傳播到多條分支
+- **Android Common Kernel**：`kernel/common` 5 個 change 已合入（dma-heap、dma-buf、binder、scsi/ufs），另 2 筆 backport 到 `android17-6.18`，automerge 傳播到多條分支
 - **AOSP HAL**：`hardware/interfaces` 與 `libhardware` 共 17 筆在 review，主軸是替範例實作補 service fuzzer
 - **上游專案**：llama.cpp（SpacemiT X60 的 RISC-V 矩陣加速）、u-root（riscv64 kexec）、sse2neon、shecc、elfuse、rv32emu、libspdm、OpenBMC libpldm
 
