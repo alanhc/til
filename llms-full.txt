@@ -70,7 +70,7 @@ This file contains all documentation content in a single document following the 
 
 ## 現在在做什麼
 
-**MediaTek，嵌入式軟體工程師**
+**MediaTek，Project System Integration Engineer**（專案系統整合工程師）
 
 Android 平台整合與自動化，主要在 build、log triage 與跨團隊整合這幾段，
 並把 AI agent 實際放進日常流程裡（不是 demo，是要能重跑的那種）。
@@ -84,7 +84,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 | **Pegatron** | 以 Kubernetes 做 rack-scale 伺服器的驗證自動化 |
 | **LINE**（實習） | API 開發用的內部工具 |
 
-**學歷**：國立臺灣大學 資訊工程 碩士
+**學歷**：國立臺灣大學 資訊網路與多媒體研究所 碩士
 
 ---
 
@@ -107,7 +107,7 @@ Android 平台整合與自動化，主要在 build、log triage 與跨團隊整�
 完整清單（含合入狀態、依影響力與依領域兩種排序）在
 [開源貢獻紀錄](contributions.md)：
 
-- **Android Common Kernel**：`kernel/common` 5 個 change 已合入（dma-heap、dma-buf、binder、scsi/ufs），automerge 傳播到多條分支
+- **Android Common Kernel**：`kernel/common` 5 個 change 已合入（dma-heap、dma-buf、binder、scsi/ufs），另 2 筆 backport 到 `android17-6.18`，automerge 傳播到多條分支
 - **AOSP HAL**：`hardware/interfaces` 與 `libhardware` 共 17 筆在 review，主軸是替範例實作補 service fuzzer
 - **上游專案**：llama.cpp（SpacemiT X60 的 RISC-V 矩陣加速）、u-root（riscv64 kexec）、sse2neon、shecc、elfuse、rv32emu、libspdm、OpenBMC libpldm
 
@@ -2585,7 +2585,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 
 目前是 U-Boot **VIRTIO RTC maintainer**（`MAINTAINERS` 的 `M:`，已收進 `next`）。
 
-> 資料以 **2026-12-10** 查詢結果為準。
+> 資料以 **2026-12-18** 查詢結果為準。
 
 **圖例**：✅ 已合入 ｜ 🔄 review 中 ｜ ⏸ 暫停（等前置條件或併入別的討論） ｜ ⛔ 已關閉（未合入）
 
@@ -2595,15 +2595,15 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 
 | 平台 | 專案 | ✅ 已合入 | 🔄 review 中 |
 |---|---|---|---|
-| AOSP Gerrit | `kernel/common`（Android Common Kernel） | 5 個 change ＋ 1 筆 backport（含 automerge 共 16 筆） | — |
+| AOSP Gerrit | `kernel/common`（Android Common Kernel） | 5 個 change ＋ 2 筆 backport（含 automerge 共 16 筆） | — |
 | AOSP Gerrit | `platform/hardware/interfaces` | — | 12 |
 | AOSP Gerrit | `platform/hardware/libhardware` | — | 5 |
 | AOSP Gerrit | `platform/bootable/libbootloader`（GBL） | 3 | — |
 | OpenBMC Gerrit | `openbmc/libpldm` | — | ⏸ 4 |
-| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 4 |
-| GitHub | u-root、vmtest、llama.cpp、sse2neon | 14 | 1 |
-| GitHub | ARM-software、DMTF、OpenPRoT、CHIPS Alliance（Caliptra） | 5 | 4 |
-| GitHub | triton-cpu、spine-triton、UCAgent | 5 | 1 |
+| GitHub | sysprog21（elfuse / codetrial / frama-c-mcp / shecc / rv32emu） | 20 | 5 |
+| GitHub | u-root、u-bmc、vmtest、llama.cpp、sse2neon | 14 | 2 |
+| GitHub | ARM-software、DMTF、OpenPRoT、CHIPS Alliance（Caliptra） | 7 | 2 |
+| GitHub | triton-cpu、spine-triton、UCAgent | 6 | — |
 | GitHub | 其他（cert-tools、os-in-1000-lines） | 3 | — |
 | Mailing list | Linux（SpacemiT K1 reset／DT、cpsw/cpts、dma-buf） | 2（1 筆已進 mainline、1 筆在 linux-next） | 3 |
 | Mailing list | QEMU（SDHCI） | — | 1 |
@@ -2622,12 +2622,12 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 
 | 領域 | ✅ 已合入 | 🔄 review 中 |
 |---|---|---|
-| 資料中心 / 伺服器 | 15 | 3（另 ⏸ 4） |
-| RISC-V | 21 | 6（另 ⏸ 1） |
-| Compiler / 工具鏈 / 執行環境 | 19 | 4 |
-| LLM / AI | 16 | 4 |
-| Android | 9 | 17 |
-| 韌體 / 開機 | 27 | 15（另 ⏸ 5） |
+| 資料中心 / 伺服器 | 17 | 2（另 ⏸ 4） |
+| RISC-V | 22 | 5（另 ⏸ 1） |
+| Compiler / 工具鏈 / 執行環境 | 20 | 3 |
+| LLM / AI | 17 | 4 |
+| Android | 10 | 17 |
+| 韌體 / 開機 | 29 | 14（另 ⏸ 5） |
 
 ### 資料中心 / 伺服器
 
@@ -2638,9 +2638,10 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [u-root #3774](https://github.com/u-root/u-root/pull/3774)、[#3805](https://github.com/u-root/u-root/pull/3805)、[#3776](https://github.com/u-root/u-root/pull/3776) | ✅ | 同一個 userland 的開機路徑：kexec 失敗訊息、離開 shell 後回到 boot menu、universal payload 載入 |
 | [u-root #3813](https://github.com/u-root/u-root/pull/3813)、[#3814](https://github.com/u-root/u-root/pull/3814) | ✅ | 同一個 userland 延伸到 32-bit arm：FDT memory map 讀 1-cell 位址、arm kexec |
 | [DMTF/libspdm #3816](https://github.com/DMTF/libspdm/pull/3816)、[#4087](https://github.com/DMTF/libspdm/pull/4087) | ✅ | SPDM 是 PCIe／CXL 裝置認證與量測的協定，用在伺服器內部元件的信任建立 |
-| [DMTF/libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) | 🔄 | 同一套 SPDM 參考實作的演算法協商：協商失敗時把已寫入的選擇還原 |
+| [DMTF/libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) | ✅ | 同一套 SPDM 參考實作的演算法協商：協商失敗時把已寫入的選擇還原 |
 | [OpenPRoT/pldm-lib #21](https://github.com/OpenPRoT/pldm-lib/pull/21)、[#32](https://github.com/OpenPRoT/pldm-lib/pull/32)、[#33](https://github.com/OpenPRoT/pldm-lib/pull/33) | ✅ | PRoT（Platform Root of Trust）＋ PLDM，伺服器主板上的信任根；#32、#33 是 #21 review 時答應的後續：解碼失敗也要回應、descriptor 字串長度的邊界 |
 | [chipsalliance/caliptra-mcu-sw #2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) | 🔄 | Caliptra 是 OCP 的資料中心晶片信任根，pldm-lib 就是從它的 PLDM 程式碼衍生的；同樣是 decoder 的長度邊界 |
+| [u-root/u-bmc #240](https://github.com/u-root/u-bmc/pull/240) | 🔄 | u-bmc 是以 Linux＋u-root 為基礎的開源 BMC 韌體；加上 Raspberry Pi 3 Model B 平台 |
 | [openbmc/libpldm](https://gerrit.openbmc.org/q/project:openbmc/libpldm) ×4 | ⏸ | BMC 就是伺服器的管理控制器，PLDM 是它對外的協定之一（CLA 還沒辦妥，暫停） |
 
 ### RISC-V
@@ -2654,7 +2655,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [rv32emu](https://github.com/sysprog21/rv32emu) ×3 commit | ✅ | RVV（向量擴充）指令實作；原本的 5 個 PR 由維護者改寫到新的 decoder 上，併進 [#840](https://github.com/sysprog21/rv32emu/pull/840)、[#841](https://github.com/sysprog21/rv32emu/pull/841)，commit 作者保留 |
 | [AOSP `libbootloader` 4314126](https://android-review.googlesource.com/c/platform/bootable/libbootloader/+/4314126) | ✅ | GBL 的 riscv64 QEMU 範例：riscv64 `virt` 機器沒有預設的 block controller，要明確掛 `virtio-blk-device`，U-Boot 才找得到 ESP |
 | [os-in-1000-lines #101](https://github.com/nuta/operating-system-in-1000-lines/pull/101)、[#131](https://github.com/nuta/operating-system-in-1000-lines/pull/131) | ✅ | 這本教材的目標平台就是 RISC-V（`qemu-system-riscv32`）；[繁體中文版](https://1000os.seiya.me/tw/)在上游 README 掛名 |
-| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | SpacemiT 的 Triton backend：X60 的 `xsmtvdot` 擴充名稱寫錯，在 K1 上實測才發現 |
+| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | ✅ | SpacemiT 的 Triton backend：X60 的 `xsmtvdot` 擴充名稱寫錯，在 K1 上實測才發現 |
 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | 🔄 | 讓 SpacemiT K1 的 SPL 需要的節點直接寫在 Linux 的 device tree 裡，U-Boot 不必再自己補 |
 | [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/) | ✅（mainline） | K1 reset driver 的表把 PWM0–8 全指到 PWM9 的暫存器；經 reset 維護者的 `reset/fixes` 進了 Linux 7.4-rc5 |
 | U-Boot：[Milk-V Jupiter](https://patchwork.ozlabs.org/project/uboot/patch/20261012151530.1564771-1-alan.tseng.cs@gmail.com/) | ⏸ | 把 Jupiter 板子加進 mainline U-Boot，等上面的 Linux DT 先進 |
@@ -2674,7 +2675,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [rv32emu](https://github.com/sysprog21/rv32emu) ×3 commit | ✅ | 指令集模擬器，本身帶 JIT |
 | [elfuse](https://github.com/sysprog21/elfuse) ×8 | ✅ ×7 / 🔄 ×1 | 嚴格說是**執行環境**不是編譯器：在 macOS 上跑 Linux ELF，做的是 ELF 載入與 syscall 語意轉譯 |
 | [triton-cpu](https://github.com/triton-lang/triton-cpu) #324、#329、#330 | ✅ | Triton 的 CPU backend（MLIR lowering）：`tl.histogram` 的 mask、沒有原生 bf16 指令時 fp32→bf16 的 round-to-nearest-even、多開 43 個測試 |
-| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | Triton backend 傳給 LLVM 的 `-mattr` 名稱 |
+| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | ✅ | Triton backend 傳給 LLVM 的 `-mattr` 名稱 |
 | [QEMU：SDHCI 的 Auto CMD23](https://patchwork.kernel.org/project/qemu-devel/patch/20261018130600.1611094-1-alan.tseng.cs@gmail.com/) | 🔄 | 模擬器：Transfer Mode 的 mask 把 Auto CMD23 濾掉，Linux 在 SDHCI v3 上對 eMMC 多區塊寫入會卡住 |
 
 ### LLM / AI
@@ -2687,8 +2688,9 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110) | 🔄 | 讓報告與行為檢查改由本機模型產生（併入了原本的 #99） |
 | [codetrial #884](https://github.com/sysprog21/codetrial/pull/884) | 🔄 | 在面試報告裡挑出關鍵時刻並給出具體的教練建議 |
 | [codetrial #966](https://github.com/sysprog21/codetrial/pull/966) | 🔄 | 讓面試官的即時語音連線可以改連本機的伺服器（設定檔裡的 Live 端點套用到每一條連線） |
+| [codetrial #1061](https://github.com/sysprog21/codetrial/pull/1061) | 🔄 | 語音面試官的原型：本機 Whisper 轉文字、ChatGPT 方案授權做文字推論、本機 Kokoro 合成語音 |
 | [triton-cpu](https://github.com/triton-lang/triton-cpu) #324、#329、#330 | ✅ | Triton 是寫 GPU／AI kernel 的語言與編譯器，PyTorch `torch.compile` 的 kernel 就是用它產生 |
-| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | 🔄 | 同一套 Triton，跑在 SpacemiT 的 AI CPU 上 |
+| [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) | ✅ | 同一套 Triton，跑在 SpacemiT 的 AI CPU 上 |
 | [XS-MLVP/UCAgent](https://github.com/XS-MLVP/UCAgent) #140、#141 | ✅ | 用 LLM agent 做晶片單元驗證（香山／UnityChip）；補上 PR 測試的 CI，並讓 skill script 用 agent 自己的 Python 跑 |
 
 ### Android
@@ -2698,7 +2700,7 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | `kernel/common` ×5（dma-heap、dma-buf、binder、scsi/ufs） | ✅ | Android Common Kernel（ACK） |
 | `platform/hardware/interfaces` ×12 | 🔄 | HAL 範例實作的 service fuzzer 與生命週期修補 |
 | `platform/hardware/libhardware` ×5 | 🔄 | HID report descriptor 解析的邊界問題 |
-| [`android17-6.18` 的 scsi/ufs 重送](https://android-review.googlesource.com/c/kernel/common/+/4268863) | ✅ | 同一個 change 往穩定分支的 backport |
+| [`android17-6.18` 的 scsi/ufs 重送](https://android-review.googlesource.com/c/kernel/common/+/4268863)、[binder](https://android-review.googlesource.com/c/kernel/common/+/4235320) | ✅ | 同樣的 change 往穩定分支的 backport |
 | `platform/bootable/libbootloader` ×3 | ✅ | GBL（Generic Bootloader）的 QEMU 範例與除錯腳本修正 |
 
 ### 韌體 / 開機
@@ -2711,9 +2713,10 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | [u-root #3813](https://github.com/u-root/u-root/pull/3813)、[#3814](https://github.com/u-root/u-root/pull/3814) | ✅ | 32-bit arm 的 kexec：FDT memory map 支援 1-cell 的位址與大小，arm kexec 在 BeagleBone Black 上實機 kexec 到 login 才送 |
 | AOSP `libbootloader` ×3 | ✅ | GBL 是 Android 的 UEFI app 型 bootloader，修的是它在 QEMU 上的開機與除錯路徑（OVMF 韌體路徑、riscv64 磁碟掛載、rust-gdb 位置） |
 | [DMTF/libspdm #3816](https://github.com/DMTF/libspdm/pull/3816)、[#4087](https://github.com/DMTF/libspdm/pull/4087) | ✅ | 裝置韌體的認證與 session key 管理；#4087 是 #3816 review 時答應補的測試 |
-| [DMTF/libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) | 🔄 | Responder 與 Requester 兩側的 NEGOTIATE_ALGORITHMS 失敗還原 |
+| [DMTF/libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) | ✅ | Responder 與 Requester 兩側的 NEGOTIATE_ALGORITHMS 失敗還原 |
 | [OpenPRoT/pldm-lib #21](https://github.com/OpenPRoT/pldm-lib/pull/21)、[#32](https://github.com/OpenPRoT/pldm-lib/pull/32)、[#33](https://github.com/OpenPRoT/pldm-lib/pull/33) | ✅ | PLDM 是韌體之間（BMC ↔ 裝置）的管理協定 |
 | [caliptra-mcu-sw #2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) | 🔄 | 同上 |
+| [u-root/u-bmc #240](https://github.com/u-root/u-bmc/pull/240) | 🔄 | BMC 韌體的新平台：Raspberry Pi 3 Model B 從 RPi 韌體開機，順手修了 loader 等不到 SD 卡 rootfs 的問題 |
 | [openbmc/libpldm](https://gerrit.openbmc.org/q/project:openbmc/libpldm) ×4 | ⏸ | 同上 |
 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | 🔄 | 標出 SPL 階段就要用到的節點（時脈、UART、SD／eMMC、SPI NOR），讓 U-Boot 直接沿用 Linux 的 DT |
 | [U-Boot：virtio RTC driver](https://patchwork.ozlabs.org/project/uboot/patch/20261108233410.1556875-1-alan.tseng.cs@gmail.com/) ×6 | ✅（`next`） | 新 driver：讓 U-Boot 從 QEMU 的 virtio-rtc 裝置讀時間，附 sandbox 上的測試，並在 MAINTAINERS 加上 VIRTIO RTC 這一項，由我擔任 maintainer（`M:`） |
@@ -2746,8 +2749,8 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | 1 | [llama.cpp #27961](https://github.com/ggml-org/llama.cpp/pull/27961)、[#28479](https://github.com/ggml-org/llama.cpp/pull/28479) — SpacemiT IME kernel sources 與 Q8_0 IME1 矩陣 kernel | 133k ★ | 觸及範圍最大，而且兩步都進了：#27961 讓 RISC-V 加速路徑編得進去，**#28479 是 kernel 本身** |
 | 2 | [u-root #3733](https://github.com/u-root/u-root/pull/3733)、[#3814](https://github.com/u-root/u-root/pull/3814) — `pkg/boot` 的 riscv64 與 32-bit arm kexec | 3.1k ★ | 新功能，而且落在開機鏈核心：u-root 是 LinuxBoot／firmware 場景的 userland。arm 那筆第一次送（#3736）因為沒有實機驗證而撤回，在 BeagleBone Black 上實際 kexec 到 login 後才重送 |
 | 3 | U-Boot：[QEMU RISC-V standard boot](https://patchwork.ozlabs.org/project/uboot/patch/20261014144724.1763675-2-alan.tseng.cs@gmail.com/) ×4、[`tpm2_get_random()`](https://patchwork.ozlabs.org/project/uboot/patch/20261014190605.2229511-1-alan.tseng.cs@gmail.com/)、[K1 SPI NOR／EEPROM index](https://patchwork.ozlabs.org/project/uboot/patch/20261027154347.1392094-2-alan.tseng.cs@gmail.com/) ×2、[單 rank DRAM 容量](https://patchwork.ozlabs.org/project/uboot/patch/20261031122721.3240434-1-alan.tseng.cs@gmail.com/) | U-Boot mainline | **mainline bootloader 的 8 個 commit**：QEMU RISC-V 那組改的是所有人跑 `qemu-riscv64` U-Boot 的預設開機流程；TPM 那筆是讀錯長度的正確性 bug；K1 那三筆都是在實機上開 mainline SPL 才抓到的。之後又有兩筆隨 SpacemiT 的 pull request 進 main：K1 板子的 MAINTAINERS [加上我當 reviewer](https://git.u-boot-project.org/u-boot/custodians/u-boot-spacemit/-/commit/83b0cb0675f5a016ade619b735ed7b9f5f884a12)、VL817 的 defconfig；11-28 USB 維護者又把 VL817 的 driver 收進 main，合計 11 筆。[virtio RTC](https://patchwork.ozlabs.org/project/uboot/patch/20261108233410.1556875-1-alan.tseng.cs@gmail.com/) ×6 是新 driver，已收進 `next`，下一個 release 進 main，**我也因此成為 VIRTIO RTC 的 maintainer** |
-| 4 | [libspdm #3816](https://github.com/DMTF/libspdm/pull/3816)、[#4087](https://github.com/DMTF/libspdm/pull/4087) — key update rollback 與它的測試 | 191 ★ | star 數不高但身分特殊：**DMTF 的 SPDM 參考實作**。修的是 KEY_UPDATE 失敗時金鑰只換了一半、無法回復的正確性問題；#4087 是 review 時答應補的 callback 順序測試 |
-| 5 | [triton-cpu #329](https://github.com/triton-lang/triton-cpu/pull/329)、[#330](https://github.com/triton-lang/triton-cpu/pull/330)、[#324](https://github.com/triton-lang/triton-cpu/pull/324) — histogram 的 mask、沒有 avx512bf16 時 bf16 的 RNE、多開 43 個測試 | 214 ★（上游 triton 20k ★） | 兩個都是**算錯數字**的正確性 bug，而且 CI（GNR、Arm）抓不到，只有在沒有 AVX-512 的 x86 上才會出現；triton-cpu 直接 merge 進上游，作者身分保留 |
+| 4 | [libspdm #3816](https://github.com/DMTF/libspdm/pull/3816)、[#4087](https://github.com/DMTF/libspdm/pull/4087)、[#4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) — key update rollback 與它的測試、NEGOTIATE_ALGORITHMS 失敗時還原已協商的演算法 | 191 ★ | star 數不高但身分特殊：**DMTF 的 SPDM 參考實作**。修的是 KEY_UPDATE 失敗時金鑰只換了一半、無法回復的正確性問題；#4087 是 review 時答應補的 callback 順序測試；#4088、#4122 是演算法協商同一類的狀態一致性，#4122 是維護者在 #4088 review 時指出 Requester 端也有同樣問題後補的 |
+| 5 | [triton-cpu #329](https://github.com/triton-lang/triton-cpu/pull/329)、[#330](https://github.com/triton-lang/triton-cpu/pull/330)、[#324](https://github.com/triton-lang/triton-cpu/pull/324) — histogram 的 mask、沒有 avx512bf16 時 bf16 的 RNE、多開 43 個測試；[spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) — `xsmtvdot` 名稱與範例的 import | 214 ★（上游 triton 20k ★）／15 ★ | 兩個都是**算錯數字**的正確性 bug，而且 CI（GNR、Arm）抓不到，只有在沒有 AVX-512 的 x86 上才會出現；triton-cpu 直接 merge 進上游，作者身分保留。spine-triton 那筆修的是 X60 矩陣擴充根本開不起來的問題，但專案剛開源、使用者少 |
 | 6 | [sse2neon #774](https://github.com/DLTcollab/sse2neon/pull/774)、[#773](https://github.com/DLTcollab/sse2neon/pull/773) — 拿掉 `<fenv.h>` 依賴、SVE2 fast path | 1.5k ★ | #774 影響**所有 includer**——header 汙染是會傳染給下游的那種 bug；#773 是 opt-in 的效能路徑 |
 | 7 | [Linux：K1 RCPU2 PWM 的 reset 暫存器](https://patchwork.kernel.org/project/linux-riscv/patch/20261021132130.3026998-1-alan.tseng.cs@gmail.com/)、[dma-buf kernel-doc](https://patchwork.kernel.org/project/dri-devel/patch/20260902135923.3599022-1-alan.tseng.cs@gmail.com/) | Linux mainline、`drm-misc` | 第一批進 Linux 的 patch：reset 那筆是 driver 表裡 PWM0–8 全部指到 PWM9 的暫存器，reset 任何一個都動到錯的那個；reset 那筆已進 **Linux 7.4-rc5，是第一筆進 mainline 的 kernel patch**；dma-buf 那筆是文件修補，已在 linux-next，等下一個 merge window |
 | 8 | [u-root #3750](https://github.com/u-root/u-root/pull/3750)、[#3735](https://github.com/u-root/u-root/pull/3735)、[#3774](https://github.com/u-root/u-root/pull/3774)、[#3805](https://github.com/u-root/u-root/pull/3805)、[#3813](https://github.com/u-root/u-root/pull/3813)、[#3776](https://github.com/u-root/u-root/pull/3776)、[#3762](https://github.com/u-root/u-root/pull/3762)、[#3761](https://github.com/u-root/u-root/pull/3761) — reboot 指令、zimage 長度上限、kexec 失敗訊息、shell 離開後回到選單、FDT 的 1-cell memory map、universal payload 的錯誤回傳、riscv64 CI | 3.1k ★ | 同樣在開機路徑上，但多半是邊界修正與錯誤處理；#3762、#3761 是 CI，讓 riscv64 整合測試真的開機跑 kexec |
@@ -2770,13 +2773,12 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 | 1 | AOSP `hardware/interfaces` ×12、`libhardware` ×5 | Android | 給預設／範例 HAL 補 service fuzzer 並修出生命週期問題。**廠商常以範例實作為起點**，所以修在這裡會往下游擴散 |
 | 2 | [Linux：K1 DT 標 `bootph-pre-ram`](https://patchwork.kernel.org/project/linux-riscv/patch/20261024092558.143621-2-alan.tseng.cs@gmail.com/) ×2 | Linux mainline | 進了就是 mainline kernel 的 DT，所有 K1 板子的 U-Boot SPL 都會沿用；也是 U-Boot 那邊 Jupiter patch 的前置條件。SpacemiT 維護者已在 v3 給了 Reviewed-by |
 | 3 | [Linux：cpts 在 kexec 後殘留的事件](https://patchwork.kernel.org/project/netdevbpf/patch/20261026072314.663980-1-alan.tseng.cs@gmail.com/) | Linux（netdev） | TI cpsw 是 AM335x 等 SoC 的網路驅動，kexec 之後會 NULL deref；維護者要求改成完整 reset CPTS，還要再送一版 |
-| 4 | [libspdm #4088](https://github.com/DMTF/libspdm/pull/4088)、[#4122](https://github.com/DMTF/libspdm/pull/4122) — NEGOTIATE_ALGORITHMS 失敗時還原已協商的演算法 | 191 ★ | SPDM 參考實作的狀態一致性；#4122 是維護者在 #4088 review 時指出 Requester 端也有同樣問題後補的 |
-| 5 | [caliptra-mcu-sw #2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) — PLDM decoder 的長度邊界 | 42 ★（CHIPS Alliance） | Caliptra 是 OCP 的資料中心晶片信任根；和 pldm-lib 那幾筆是同一類問題，修在上游源頭 |
+| 4 | [caliptra-mcu-sw #2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) — PLDM decoder 的長度邊界 | 42 ★（CHIPS Alliance） | Caliptra 是 OCP 的資料中心晶片信任根；和 pldm-lib 那幾筆是同一類問題，修在上游源頭 |
+| 5 | [u-bmc #240](https://github.com/u-root/u-bmc/pull/240) — Raspberry Pi 3 Model B 平台 | 300 ★ | 開源 BMC 韌體多一個人人拿得到的實機平台；順手修的 loader 等不到 SD 卡 rootfs、runtime kernel 簽章重複附加，也會影響其他平台 |
 | 6 | [optimized-routines #97](https://github.com/ARM-software/optimized-routines/pull/97) — strcmp benchmark | 711 ★ | Arm 官方倉庫，但性質是 benchmark 而非實作 |
 | 7 | [QEMU：SDHCI 的 Auto CMD23](https://patchwork.kernel.org/project/qemu-devel/patch/20261018130600.1611094-1-alan.tseng.cs@gmail.com/) | QEMU mainline | 修的是 Linux 在模擬的 SDHCI v3 上寫 eMMC 會卡住；第一筆 QEMU patch，還沒有回應 |
 | 8 | [vmtest #132](https://github.com/hugelgupf/vmtest/pull/132) — riscv64 測試 kernel 升到 6.18 | 42 ★ | u-root 的 riscv64 kexec_file_load 測試要靠它才不必跳過；性質是 CI |
-| 9 | [spine-triton #38](https://github.com/spacemit-com/spine-triton/pull/38) — `xsmtvdot` 名稱與範例的 import | 15 ★ | 修的是 X60 矩陣擴充根本開不起來的問題，但專案剛開源、使用者少 |
-| 10 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110)、[#884](https://github.com/sysprog21/codetrial/pull/884)、[#966](https://github.com/sysprog21/codetrial/pull/966) | 62 ★ | 功能型但侷限在單一小專案 |
+| 9 | [codetrial #110](https://github.com/sysprog21/codetrial/pull/110)、[#884](https://github.com/sysprog21/codetrial/pull/884)、[#966](https://github.com/sysprog21/codetrial/pull/966)、[#1061](https://github.com/sysprog21/codetrial/pull/1061) | 62 ★ | 功能型但侷限在單一小專案 |
 
 另有 ⏸ 暫停的 [libpldm](https://gerrit.openbmc.org/q/project:openbmc/libpldm) ×4（CLA 還沒辦妥）與 U-Boot 的 Milk-V Jupiter（等 Linux DT）。
 
@@ -2794,7 +2796,7 @@ change 自動傳播到 `android-mainline-desktop`、`android-mainline-riscv64` �
 |---|---|---|---|
 | [ANDROID: dma-heap: restore struct dma_heap kernel-doc lost in a merge](https://android-review.googlesource.com/c/kernel/common/+/4200863) | `android-mainline` | ✅ | `-desktop` ✅、`-riscv64` ✅ |
 | [ANDROID: dma-buf: fix kernel-doc for `dma_buf_set_name()`](https://android-review.googlesource.com/c/kernel/common/+/4202123) | `android14-6.1` | ✅ | `android14-kiwi-6.1` ✅ |
-| [ANDROID: binder: fix kernel-doc for struct binder_priority](https://android-review.googlesource.com/c/kernel/common/+/4232024) | `android-mainline` | ✅ | `android17-6.18` ✅、`-desktop` ✅、`-riscv64` ✅ |
+| [ANDROID: binder: fix kernel-doc for struct binder_priority](https://android-review.googlesource.com/c/kernel/common/+/4232024) | `android-mainline` | ✅ | [`android17-6.18`](https://android-review.googlesource.com/c/kernel/common/+/4235320) ✅、`-desktop` ✅、`-riscv64` ✅ |
 | [ANDROID: scsi: ufs: fix kernel-doc for the UPIU prepare helpers](https://android-review.googlesource.com/c/kernel/common/+/4232023) | `android-mainline` | ✅ | `-desktop` ✅、`-riscv64` ✅、[`android17-6.18`](https://android-review.googlesource.com/c/kernel/common/+/4268863) ✅（第一次送的 [4267244](https://android-review.googlesource.com/c/kernel/common/+/4267244) 已 abandon 後重送） |
 | [ANDROID: dma-heap: document the return values of the exported helpers](https://android-review.googlesource.com/c/kernel/common/+/4239342) | `android-mainline` | ✅ | `-desktop` ✅、`-riscv64` ✅ |
 
@@ -2908,10 +2910,13 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 | [triton-lang/triton-cpu](https://github.com/triton-lang/triton-cpu) | [#324](https://github.com/triton-lang/triton-cpu/pull/324) | Enable 43 more `test_core.py` tests on the CPU backend |
 | | [#329](https://github.com/triton-lang/triton-cpu/pull/329) | Honor the mask in `tl.histogram` |
 | | [#330](https://github.com/triton-lang/triton-cpu/pull/330) | Round fp32 to bf16 to nearest even without native support |
+| [spacemit-com/spine-triton](https://github.com/spacemit-com/spine-triton) | [#38](https://github.com/spacemit-com/spine-triton/pull/38) | Fix `xsmtvdot` feature name and stale imports in examples |
 | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | [#27961](https://github.com/ggml-org/llama.cpp/pull/27961) | `ggml-cpu`: conditionally add SpacemiT IME kernel sources |
 | | [#28479](https://github.com/ggml-org/llama.cpp/pull/28479) | `ggml-cpu`: add Q8_0 IME1 matrix kernel for SpacemiT X60 |
 | [DMTF/libspdm](https://github.com/DMTF/libspdm) | [#3816](https://github.com/DMTF/libspdm/pull/3816) | Fix key update rollback for Specula cluster A.1 and A.3 |
 | | [#4087](https://github.com/DMTF/libspdm/pull/4087) | Assert the exact key update callback sequence in KEY_UPDATE tests |
+| | [#4088](https://github.com/DMTF/libspdm/pull/4088) | Restore negotiated algorithms when NEGOTIATE_ALGORITHMS fails |
+| | [#4122](https://github.com/DMTF/libspdm/pull/4122) | Restore negotiated algorithms when the ALGORITHMS response is rejected |
 | [OpenPRoT/pldm-lib](https://github.com/OpenPRoT/pldm-lib) | [#21](https://github.com/OpenPRoT/pldm-lib/pull/21) | `pldm-common`: bound wire version-string lengths by the destination |
 | | [#32](https://github.com/OpenPRoT/pldm-lib/pull/32) | `pldm-interface`: answer requests that fail to decode |
 | | [#33](https://github.com/OpenPRoT/pldm-lib/pull/33) | `pldm-common`: bound descriptor and downstream string lengths |
@@ -2929,14 +2934,13 @@ patchwork 的 `New` 只代表「還沒有人改狀態」，不等於有人在看
 |---|---|---|
 | [ARM-software/optimized-routines](https://github.com/ARM-software/optimized-routines) | [#97](https://github.com/ARM-software/optimized-routines/pull/97) | `bench`: add strcmp benchmark |
 | [chipsalliance/caliptra-mcu-sw](https://github.com/chipsalliance/caliptra-mcu-sw) | [#2271](https://github.com/chipsalliance/caliptra-mcu-sw/pull/2271) | `pldm-common`: bound peer-supplied lengths in hand-written decoders |
-| [DMTF/libspdm](https://github.com/DMTF/libspdm) | [#4088](https://github.com/DMTF/libspdm/pull/4088) | Restore negotiated algorithms when NEGOTIATE_ALGORITHMS fails |
-| | [#4122](https://github.com/DMTF/libspdm/pull/4122) | Restore negotiated algorithms when the ALGORITHMS response is rejected |
 | [sysprog21/elfuse](https://github.com/sysprog21/elfuse) | [#365](https://github.com/sysprog21/elfuse/pull/365) | Give each restated rule one owner |
 | [hugelgupf/vmtest](https://github.com/hugelgupf/vmtest) | [#132](https://github.com/hugelgupf/vmtest/pull/132) | `kernel-riscv64`: bump to Linux 6.18.54 |
 | [sysprog21/codetrial](https://github.com/sysprog21/codetrial) | [#110](https://github.com/sysprog21/codetrial/pull/110) | Run reports and the behaviour check on a local model |
 | | [#884](https://github.com/sysprog21/codetrial/pull/884) | Coach the key moments of an interview in a report |
 | | [#966](https://github.com/sysprog21/codetrial/pull/966) | Let the interviewer socket reach a local server |
-| [spacemit-com/spine-triton](https://github.com/spacemit-com/spine-triton) | [#38](https://github.com/spacemit-com/spine-triton/pull/38) | Fix `xsmtvdot` feature name and stale imports in examples |
+| | [#1061](https://github.com/sysprog21/codetrial/pull/1061) | Prototype a voice interviewer with Whisper, ChatGPT plan access, and Kokoro |
+| [u-root/u-bmc](https://github.com/u-root/u-bmc) | [#240](https://github.com/u-root/u-bmc/pull/240) | Add Raspberry Pi 3 Model B platform |
 
 ### ⛔ 已關閉（未合入）
 
