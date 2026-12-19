@@ -2620,14 +2620,17 @@ IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格�
 同一筆會出現在多個領域（例如 llama.cpp 的 SpacemiT kernel 同時是 RISC-V 和 LLM），
 這裡不做互斥切分。
 
+**計數方式**：一個 PR／Gerrit change／mailing list 上的一筆 patch／一個 commit 算 1，「×N」算 N，一列列了幾筆就算幾筆；
+AOSP automerger 產生的副本不另計，往穩定分支另送的 backport 各算 1。
+
 | 領域 | ✅ 已合入 | 🔄 review 中 |
 |---|---|---|
 | 資料中心 / 伺服器 | 17 | 2（另 ⏸ 4） |
-| RISC-V | 22 | 5（另 ⏸ 1） |
+| RISC-V | 23 | 3（另 ⏸ 1） |
 | Compiler / 工具鏈 / 執行環境 | 20 | 3 |
 | LLM / AI | 17 | 4 |
 | Android | 10 | 17 |
-| 韌體 / 開機 | 29 | 14（另 ⏸ 5） |
+| 韌體 / 開機 | 37（含在 `next` 的 6） | 6（另 ⏸ 5） |
 
 ### 資料中心 / 伺服器
 
