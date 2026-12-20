@@ -348,6 +348,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Discord Bot 開發](https://alanhc.github.io/til/docs/tools/discord): 開發 Discord bot 的筆記。
 - [Docker 網路除錯](https://alanhc.github.io/til/docs/tools/docker_debug_network): ```
 - [Git 常用指令](https://alanhc.github.io/til/docs/tools/git): - `git diff`
+- [用 GPUI 寫一個 Todo App：從 Metal 編譯錯誤到支援中文輸入](https://alanhc.github.io/til/docs/tools/gpui-todo-app): [GPUI](https://www.gpui.rs/) 是 Zed 編輯器自己開發的 Rust UI 框架，直接用 GPU 繪製畫面。這篇記錄我用 GPUI 0.3 從零寫一個桌面待辦事項 App 的過程：先解決 macOS 上第一個就會撞到的 Metal 編譯錯誤，再一步步做出新增、勾選、...
 - [Obsidian](https://alanhc.github.io/til/docs/tools/obsidian): [Obsidian](https://obsidian.md/) 是本機優先 (local-first) 的 markdown 筆記軟體，筆記以純文字檔存在自己的資料夾（vault）中。
 - [Preflight Check](https://alanhc.github.io/til/docs/tools/preflight): what is preflight check?Preflight check is a process of verifying that all necessary conditions and requirements are met before proceeding with a s...
 - [遠端控制 Server 的方式選擇](https://alanhc.github.io/til/docs/tools/remote_server_idea): 我需要從本機傳送一些操作指令到遠端 server 去控制它。方式很多，差別在於**資料量、頻率、以及是單向下指令還是雙向互動**。
