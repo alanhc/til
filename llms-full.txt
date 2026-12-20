@@ -50157,6 +50157,95 @@ bmcweb 不用掃全部感測器再比對，問一次 association 就知道某個
 跟 pid-control 正好相反：pid-control 每 0.1 秒要用一次值，所以訂閱 signal 被動接收；
 bmcweb 只在有人問時才需要值，所以每次現問。同一顆感測器，兩種讀法都是合理的設計。
 
+### ipmid 怎麼讀感測器
+
+對照 bmcweb，看另一個對外入口 ipmid。同一台 bletchley、同一顆 TMP421 測試感測器。
+這台沒開 IPMI over LAN，但 ipmid 在 D-Bus 上提供 `xyz.openbmc_project.Ipmi.Server.execute`，
+可以用 busctl 直接送 IPMI 指令。參數 `yyyaya{sv}` 依序是 NetFn、LUN、Cmd、資料、選項；
+回應 `(yyyyay)` 依序是回應 NetFn、LUN、Cmd、completion code、資料。
+
+**先列 SDR。** IPMI 用戶端要讀感測器，得先從 SDR（Sensor Data Record）知道有哪些感測器、
+各自的 sensor number。送 Get Device SDR Info（NetFn `0x04`、Cmd `0x20`）：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.Ipmi.Host /xyz/openbmc_project/Ipmi \
+    xyz.openbmc_project.Ipmi.Server execute yyyaya{sv} 0x04 0 0x20 0 0
+(yyyyay) 5 0 32 0 2 71 1
+```
+
+71 個感測器。用 Reserve Device SDR（`0x22`）拿 reservation ID，再用 Get Device SDR（`0x21`）
+一筆一筆讀，從每筆 Full Sensor Record 解出 sensor number 與名稱：
+
+| sensor number | 名稱 |
+|---|---|
+| 3 | BootProgress |
+| 5 | OperatingSystemS（名稱欄位 16 bytes 截斷） |
+| 18–87 | cpu0_core0 … cpu0_core23 |
+| 92–164 | cpu1_core0 … cpu1 |
+| 166–196 | dimm0 … dimm15 |
+| 216 | DeratingFactor |
+
+**裡面沒有 `FP_TMP421_LOCAL`，也沒有 `Virtual_Inlet_Temp` 或任何溫度感測器。**
+bletchley 也沒有這些 CPU 核心和 DIMM。
+
+**讀一個感測器時 ipmid 做了什麼。** 送 Get Sensor Reading（NetFn `0x04`、Cmd `0x2d`），
+同時監聽 ipmid（`:1.147`）：
+
+| sensor | IPMI 回應的資料 | ipmid 的 D-Bus 呼叫 |
+|---|---|---|
+| 3 | `0 32 0 0` | `GetConnectionUnixUser`，mapper `GetObject("/xyz/openbmc_project/state/host0", [State.Boot.Progress])` |
+| 18 | `0 32 0 0` | 同上，path 換成 `.../motherboard/cpu0/core0`、interface `Inventory.Item` |
+| 166 | `0 32 0 0` | 同上，path 換成 `.../motherboard/dimm0` |
+| 216 | `0 64 0 0` | 同上，path `/xyz/openbmc_project/control/power_supply_attributes`，接著對 Settings 服務 `Get DeratingFactor` |
+
+回應資料第二個 byte 是狀態：`32`（`0x20`）表示讀不到，`64`（`0x40`）表示正常掃描中。
+前三個讀不到，是因為 mapper 根本找不到那些 path，例如：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+    xyz.openbmc_project.ObjectMapper GetObject sas /xyz/openbmc_project/state/host0 0
+Call failed: The resource is not found.
+```
+
+bletchley 的 host 叫 `host1`～`host6`，沒有 `host0`。
+
+**這張表是編譯時寫死的。** sensor number 對 D-Bus path 的對應來自 build 時的 YAML。
+bletchley 沒有自己的版本，用的是 meta-phosphor 的預設範例
+（`meta-phosphor/recipes-phosphor/ipmi/phosphor-ipmi-sensor-inventory/config.yaml`），開頭就是 sensor 3：
+
+```yaml
+0x03:
+  entityID: 0x22
+  entityInstance: 1
+  sensorType: 0x0F
+  path: /xyz/openbmc_project/state/host0
+  sensorReadingType: 0x6F
+  serviceInterface: org.freedesktop.DBus.Properties
+  readingType: eventdata2
+  interfaces:
+    xyz.openbmc_project.State.Boot.Progress:
+      BootProgress:
+        ...
+```
+
+216（`0xd8`）也在同一份檔案，對到 `power_supply_attributes` 的 `DeratingFactor`。
+bletchley 的 ipmid bbappend 裡寫著「bletchley doesn't have IPMI support」，這份預設表就沒有人換掉。
+
+phosphor-ipmi-host 另有 `dynamic-sensors` 選項：開啟後 SDR 改成執行時依 D-Bus 上的感測器產生，
+新感測器出現在 D-Bus 上就會進 SDR。meta-tyan、meta-ampere、gb200nvl 等平台有開，bletchley 沒開。
+
+**和 bmcweb 對照：**
+
+| | bmcweb（Redfish） | ipmid（IPMI，靜態表） |
+|---|---|---|
+| 感測器清單從哪來 | 執行時問 mapper 與 association | build 時的 YAML |
+| 新感測器出現在 D-Bus 上 | 下一次請求就看得到 | 看不到，要改 YAML 重編 |
+| 讀值時的 D-Bus 呼叫 | mapper `GetObject` → `GetAll("")` | mapper `GetObject` → `Get` 單一屬性 |
+| 權限檢查 | 問 `User.Manager` 帳號狀態 | `GetConnectionUnixUser` 查呼叫端連線的 uid |
+
+最後一列是前面「權限：兩層檢查」講的連線憑證的實際用法：用 busctl 從 D-Bus 送進來的指令，
+ipmid 不認帳號密碼，而是問 bus「這條連線是哪個 uid」。
+
 ### 前面講的限制在 OpenBMC 也成立
 
 「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
