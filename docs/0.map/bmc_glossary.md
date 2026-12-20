@@ -339,7 +339,13 @@ sidebar_position: 5
 | **fan PID** | `fan -> pwm`：以風扇轉速（RPM）為回授做閉迴路 | [pid_control](../BMC/pid_control.md) |
 | **Stepwise** | 查表式的**非 PID** 控制方式 | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **PID 參數** | `proportionalCoeff`(P)、`integralCoeff`(I)、`derivativeCoeff`(D)、`setpoint`、`samplePeriod` | [pid_control](../BMC/pid_control.md) |
-| **設定來源的演進** | 傳統用 `/etc/phosphor-pid-control/config.json`；現多改由 **Entity Manager** 產生的 D-Bus 設定動態載入（config type：`Pid`、`Pid.Zone`、`Stepwise`、`Fan`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
+| **串接式控制（cascade）** | thermal 控制器各自算出 setpoint → zone 取最大值、被 ceiling 最小值壓住、不低於 `minThermalOutput` → fan 控制器轉成 PWM。風扇迴路 100 ms、溫度迴路 1000 ms | [pid_control](../BMC/pid_control.md) |
+| **`temp` vs `margin` 控制器** | `temp` 取輸入最大值（越大越熱），`margin` 取最小值（離門檻越近越熱）。因為 error＝setpoint−input，**`temp` PID 的 P／I 係數要填負數** | [pid_control](../BMC/pid_control.md) |
+| **feed-forward 直通** | fan PID 設 P=I=0、FF gain=1 → output＝setpoint，thermal 層直接決定 PWM%，不做轉速閉迴路 | [pid_control](../BMC/pid_control.md) |
+| **failsafe 觸發條件** | 感測器逾時、`Functional` false／critical 告警／讀值非有限數、D-Bus 物件不存在、unavailable、**margin ≤ 0**；輸出取 max(PID, failsafePercent)，`strict-failsafe-pwm` 則強制等於 | [pid_control](../BMC/pid_control.md) |
+| **`Control.Mode`（fanctrl）** | `/xyz/openbmc_project/settings/fanctrl/zoneN` 的 `Manual`（切手動，swampd 停止寫 PWM）與 `FailSafe`（唯讀狀態） | [pid_control](../BMC/pid_control.md) |
+| **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
+| **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **phosphor-fan-presence** | 風扇存在偵測與轉速控制服務 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **`pwm-fan`** | kernel 的風扇控制驅動 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **Linux thermal framework** | kernel 自己的散熱框架：`/sys/class/thermal/thermal_zoneN/`、trip point、cooling device。視平台是否採用 | [thermal](../BMC/thermal.md) |

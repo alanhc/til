@@ -14,4 +14,4 @@ BMC 的散熱管理：讀溫度感測器，依策略調整風扇轉速，在「�
 對外：
 - 透過 Redfish `Chassis/.../Thermal`（或新版 `ThermalSubsystem`）呈現溫度與風扇狀態。
 
-相關筆記：pid_control、hwmon、redfish。
+相關筆記：[pid_control](./pid_control.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)。

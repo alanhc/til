@@ -69,7 +69,7 @@ sidebar_position: 4
 | [hwmon](../BMC/hwmon.md) | Linux hwmon 子系統以統一 sysfs（`/sys/class/hwmon/hwmonN/`、`temp1_input` 等命名慣例）暴露溫度／電壓／電流／風扇／功率；driver 註冊成 hwmon device，phosphor-hwmon 讀值轉成 D-Bus 的 `xyz.openbmc_project.Sensor.Value` |
 | [Sensor Porting](../BMC/sensor_porting.md) | 打通四層的完整流程：**hwmon** sysfs 命名慣例與單位（全整數放大）；**entity-manager** 用 JSON 的 `Probe`／`Exposes` 做執行期硬體偵測；**FruDevice** 掃 EEPROM 認板子（整條鏈的起點）；**dbus-sensors** 各 daemon 分工與驗證指令；末附 8 步移植檢查清單 |
 | [Thermal Management](../BMC/thermal.md) | BMC 散熱管理概念：thermal zone、thermal margin vs absolute、failsafe；OpenBMC 閉迴路由 phosphor-pid-control 執行（設定多由 Entity Manager 動態提供），對外經 Redfish `Chassis/.../Thermal` 呈現 |
-| [PID Control](../BMC/pid_control.md) | phosphor-pid-control 閉迴路風扇控制 daemon：PID zone、thermal PID(`temp->margin`)／fan PID(`fan->pwm`)／Stepwise 查表、failsafe，P／I／D 與 setpoint 參數，設定多由 Entity Manager 產生的 D-Bus config 載入 |
+| [PID Control](../BMC/pid_control.md) | phosphor-pid-control（`swampd`）完整導覽：在 OpenBMC 的位置（被動監聽 D-Bus 感測器 → 寫 sysfs `pwmN` 或 `Control.FanPwm`）、zone 與**串接式控制**（thermal 控制器各出 setpoint → zone 取最大、被 ceiling 壓住、不低於 `minThermalOutput` → fan 控制器）、100 ms／1000 ms 兩個週期、`fan`／`temp`／`margin`／`stepwise` 的輸入合併規則；照原始碼列出 PID 公式（P／I／D／FF、clamp、slew），**`temp` PID 係數要用負數、`slewNeg` 要填負值**，以及 P=I=0、FF gain=1 讓 fan 層直接輸出 PWM% 的常見寫法；設定搜尋順序（`./` → `/var/lib/swampd` → `/usr/share/swampd`，都沒有才讀 Entity Manager）、JSON 與 EM key 對照、`Profiles`／`MissingIsAcceptable`／`InputUnavailableAsFailed`；failsafe 六種觸發條件與輸出規則；`Control.Mode` 切手動；`-l`／`-t`／`-g` 與 `/etc/thermal.d/` 開關檔、調參流程與常見問題 |
 
 ---
 
