@@ -390,10 +390,15 @@ sidebar_position: 5
 | **Event Log** | OpenBMC 的事件/錯誤紀錄機制，把硬體與系統事件記成**結構化 log**，供本機除錯與遠端（Redfish）查詢 | [event_log](../BMC/event_log.md) |
 | **phosphor-logging** | 核心服務，提供建立與儲存 log 的 D-Bus 介面（`xyz.openbmc_project.Logging`） | [event_log](../BMC/event_log.md)、[openbmc](../BMC/openbmc.md) |
 | **log entry 欄位** | `Severity`、`Message`、時間戳、`AdditionalData`（key=value 附加資訊） | [event_log](../BMC/event_log.md) |
-| **`lg2` / `elog`** | 開發者用來產生 log 的 API | [event_log](../BMC/event_log.md) |
-| **callout** | 嚴重事件可帶的附加資訊，**指出故障零件** | [event_log](../BMC/event_log.md) |
+| **`lg2` / `elog`** | 開發者用來產生 log 的 API：`lg2::error()` 等寫 journal；event log 現行用 `lg2::commit()`，`elog`／`report` 為舊式（metadata 經 journal 傳遞、已棄用） | [event_log](../BMC/event_log.md) |
+| **`lg2::commit`** | 現行建立 event log 的方式：事件定義在 phosphor-dbus-interfaces 的 `*.events.yaml`，build 時同時產生 C++ class（編譯期檢查 metadata）與 Redfish Message Registry | [event_log](../BMC/event_log.md) |
+| **`Logging.Create`** | phosphor-logging 的 D-Bus method `Create(Message, Severity, AdditionalData)`，不需事先定義事件；已棄用但許多 daemon 與手動測試仍在用 | [event_log](../BMC/event_log.md) |
+| **event log 上限** | build 選項 `error_cap`（Notice 以上，預設 200）與 `error_info_cap`（Informational／Debug，預設 10）；滿了建新紀錄時刪同類最舊一筆 | [event_log](../BMC/event_log.md) |
+| **`redfish-dbus-log`** | bmcweb 選項，預設關閉：關閉時 Redfish EventLog 讀 journal 裡帶 `REDFISH_MESSAGE_ID` 的訊息（`/var/log/redfish`），開啟才改讀 phosphor-logging 的紀錄 | [event_log](../BMC/event_log.md)、[bmcweb](../BMC/bmcweb.md) |
+| **`QuiesceOnHwError`** | phosphor-logging 設定：帶 callout 且嚴重度高於 Informational 的紀錄會擋住主機開機，`obmcutil listbootblock` 查哪筆在擋 | [event_log](../BMC/event_log.md) |
+| **callout** | 嚴重事件可帶的附加資訊，**指出故障零件**：`AdditionalData` 的 `CALLOUT_INVENTORY_PATH`／`CALLOUT_DEVICE_PATH` 會產生紀錄端 `callout`、硬體端 `fault` 的 association；紀錄標為已解決時清除 | [event_log](../BMC/event_log.md) |
 | **`/xyz/openbmc_project/logging/entry/*`** | D-Bus 上的 log entry 路徑，可用 `busctl` 查詢 | [event_log](../BMC/event_log.md) |
-| **Redfish LogService** | 對外讀取事件的介面：`/redfish/v1/Systems/system/LogServices/EventLog/Entries` | [event_log](../BMC/event_log.md) |
+| **Redfish LogService** | 對外讀取事件的介面：`/redfish/v1/Systems/system/LogServices/EventLog/Entries`；內容來源取決於 bmcweb 的 `redfish-dbus-log` 選項 | [event_log](../BMC/event_log.md) |
 | **phosphor-log-manager** | 系統事件記錄服務（SEL / Event Log） | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-sel-logger** | 專責產生並維護 **IPMI SEL** 的服務：監聽 D-Bus 事件（sensor threshold 觸發等），寫成 IPMI SEL entry（含 sensor type、event data、時間戳） | [sel_logger](../BMC/sel_logger.md) |
 | **`ipmitool sel list` / `sel clear`** | 查詢／清除 SEL 的傳統工具指令 | [sel_logger](../BMC/sel_logger.md) |

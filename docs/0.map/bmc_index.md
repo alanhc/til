@@ -82,7 +82,7 @@ sidebar_position: 4
 
 | 文章 | 內容 |
 |---|---|
-| [Event Log](../BMC/event_log.md) | OpenBMC 結構化事件／錯誤紀錄：phosphor-logging 提供 D-Bus 介面（log entry 有 `Severity`／`Message`／`AdditionalData`／callout），用 `lg2`／`elog` 產生，對外經 Redfish LogService 讀取 |
+| [Event Log（phosphor-logging）](../BMC/event_log.md) | journal 與 event log 兩層的分工；`Logging.Entry` 屬性與 8 級 `Severity`；**三種建立方式**（`lg2::commit` + `*.events.yaml` 同時產生 C++ class 與 Redfish Registry、已棄用但常見的 D-Bus `Create`、最舊的 `elog`／`report` 回頭撈 journal）；callout 與 `callout`／`fault` association、`QuiesceOnHwError` 擋開機；存放於 `/var/lib/phosphor-logging/errors-json`、**上限 200／資訊 10 筆、滿了刪最舊**；**bmcweb 預設 EventLog 讀 journal 來源，要開 `redfish-dbus-log` 才看得到 phosphor-logging 紀錄**；PEL／AMD／CPER 擴充、rsyslog 遠端、除錯表 |
 | [phosphor-sel-logger](../BMC/sel_logger.md) | 專責產生 IPMI 相容的 SEL：監聽 D-Bus 事件（sensor 越限等）寫成 SEL entry，`ipmitool sel list`／`sel clear` 查詢；對比 phosphor-logging 是通用 event／error log，本服務只負責 IPMI SEL 格式 |
 
 ---
