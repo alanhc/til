@@ -245,6 +245,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Raspberry Pi](https://alanhc.github.io/til/docs/Embedded/raspberry-pi): 單板電腦 Raspberry Pi 的筆記。
 - [從 Linux 走進 SoC 內部：RTOS 與 co-processor 韌體的學習地圖](https://alanhc.github.io/til/docs/Embedded/rtos-coprocessor-roadmap): > **這篇寫給誰**：已經懂 Linux / Android 平台，想往 SoC 韌體、BSP、平台系統軟體方向走的人。
 - [Rust 韌體筆記：常被追問的那些點](https://alanhc.github.io/til/docs/Embedded/rust-firmware-notes): > 定位：寫給**已經有 C / 系統軟體底子**、想把 Rust 用在 BSP / bare-metal 韌體上的人。
+- [讀電路圖（Schematic）入門：以 Raspberry Pi 3 Model B 為例](https://alanhc.github.io/til/docs/Embedded/schematic-rpi3b): 電路圖（schematic）描述**零件之間怎麼連接**：哪顆 IC 的哪一腳接到哪條線、電源從哪裡來、訊號經過哪些電阻電容。它不管零件放在板子的哪個位置（那是 layout／PCB 圖的事），也不管採購細節（那是 BOM）。
 - [SPL 當 BL2：arm64 pre-relocation 的三個約束，與 QEMU 的極限](https://alanhc.github.io/til/docs/Embedded/spl-as-bl2-arm64-internals): 用 GDB 實測 arm64 SPL 在 relocation 之前的執行環境：gd 為什麼綁 x18、malloc_limit 在 board_init_f 為什麼是 0、BSS 清零的真正時機（下毒驗證）、gd 搬家為什麼要修 DM 的環狀 list，以及 fdtgrep 用 bootph...
 - [State Machine](https://alanhc.github.io/til/docs/Embedded/state_machine): State Machine
 - [把 STM32F103 的 ROM bootloader 讀出來：從向量表、啟動組語一路追到 C 的 main](https://alanhc.github.io/til/docs/Embedded/stm32f103-rom-bootloader): [上一篇](./dapboot-bluepill.md)在 Blue Pill 上跑開源的 dapboot。這篇回頭看晶片**出廠就燒好**的那支 bootloader：BOOT0 拉高開機時執行的 system memory bootloader（`0x1FFF_F000`）。
