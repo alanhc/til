@@ -2008,7 +2008,9 @@ Android 平台架構
 | **`*_max` / `*_crit` / `*_label`** | 提供門檻與名稱的 hwmon 屬性 | [hwmon](../BMC/hwmon.md) |
 | **找 driver 落在哪個 hwmon** | 逐一 `cat /sys/class/hwmon/hwmon*/name` 比對——hwmon 編號會浮動，不能寫死 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **driver define** | 感測晶片（tmp75、adm1275、pmbus 裝置）的 kernel driver 註冊成 hwmon device，並定義提供哪些 channel/屬性 | [hwmon](../BMC/hwmon.md) |
-| **phosphor-hwmon** | 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value` | [hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **phosphor-hwmon** | 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`；每個 hwmon 裝置由 udev 啟動一個 `xyz.openbmc_project.Hwmon@<path>.service`，設定在 `/etc/default/obmc/hwmon/<path>.conf` | [phosphor-hwmon](../BMC/phosphor-hwmon.md)、[hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **`LABEL_<類型><N>`（phosphor-hwmon）** | `.conf` 裡決定通道名稱與是否上 D-Bus 的屬性；同格式還有 `WARNHI`／`CRITHI` 等門檻（hwmon 原始單位，40°C 寫 40000）、`GAIN`／`OFFSET`、`INTERVAL`（微秒） | [phosphor-hwmon](../BMC/phosphor-hwmon.md) |
+| **`REMOVERCS`** | phosphor-hwmon 設定：讀取遇到列出的 errno 時只把該感測器從 D-Bus 拿掉，讀成功再加回；否則預設整個 process 結束、由 systemd 重啟 | [phosphor-hwmon](../BMC/phosphor-hwmon.md) |
 | **`xyz.openbmc_project.Sensor.Value`** | 感測器讀值在 D-Bus 上的標準介面，供 Redfish / IPMI / 風扇控制取用 | [hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-sensor-svcs** | 感測器讀值服務（溫度、電壓、風扇轉速） | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **sensor porting 的四個環節** | hwmon → dbus-sensors → entity manager → fru device | [sensor_porting](../BMC/sensor_porting.md) |
@@ -2347,6 +2349,7 @@ Android 平台架構
 | 文章 | 內容 |
 |---|---|
 | [hwmon](../BMC/hwmon.md) | Linux hwmon 子系統以統一 sysfs（`/sys/class/hwmon/hwmonN/`、`temp1_input` 等命名慣例）暴露溫度／電壓／電流／風扇／功率；driver 註冊成 hwmon device，phosphor-hwmon 讀值轉成 D-Bus 的 `xyz.openbmc_project.Sensor.Value` |
+| [phosphor-hwmon](../BMC/phosphor-hwmon.md) | 把 hwmon sysfs 搬上 D-Bus 的另一套做法：**一個 hwmon 裝置一個 process**，udev → `start_hwmon.sh` → `xyz.openbmc_project.Hwmon@<path>.service`，沒有 `.conf` 就不啟動；設定檔路徑四種選法（預設綁 `OF_FULLNAME`）、`LABEL_temp1` 等屬性（**沒 LABEL 不上 D-Bus**、門檻用原始單位、`INTERVAL` 是微秒、`MODE` 間接編號、`REMOVERCS`）；scale 與 D-Bus 介面；**讀取失敗預設整個 process 結束重啟**；與 dbus-sensors 比較表與除錯順序 |
 | [Sensor Porting](../BMC/sensor_porting.md) | 打通四層的完整流程：**hwmon** sysfs 命名慣例與單位（全整數放大）；**entity-manager** 用 JSON 的 `Probe`／`Exposes` 做執行期硬體偵測；**FruDevice** 掃 EEPROM 認板子（整條鏈的起點）；**dbus-sensors** 各 daemon 分工與驗證指令；末附 8 步移植檢查清單 |
 | [Thermal Management](../BMC/thermal.md) | 散熱總覽：**三層防線**（晶片自保降頻／斷電 → BMC 風扇控制 → 門檻告警與關機）；zone、絕對溫度 vs margin、查表／PID／下限三種控制方式、遲滯、failsafe；OpenBMC 的感測→控制→監控→對外（**phosphor-pid-control vs phosphor-fan-control** 比較、fan presence／monitor／sensor monitor、`Control.ThermalMode`）；Redfish **ThermalSubsystem**（舊 `Thermal` 在 bmcweb 預設關閉）與 `Oem/OpenBmc/Fan`；**Linux kernel thermal framework**（trip 類型、cooling device、governor，附 x86 實機輸出）與 BMC 風扇控制為何不用它；症狀對照除錯表 |
 | [PID Control](../BMC/pid_control.md) | phosphor-pid-control（`swampd`）完整導覽：在 OpenBMC 的位置（被動監聽 D-Bus 感測器 → 寫 sysfs `pwmN` 或 `Control.FanPwm`）、zone 與**串接式控制**（thermal 控制器各出 setpoint → zone 取最大、被 ceiling 壓住、不低於 `minThermalOutput` → fan 控制器）、100 ms／1000 ms 兩個週期、`fan`／`temp`／`margin`／`stepwise` 的輸入合併規則；照原始碼列出 PID 公式（P／I／D／FF、clamp、slew），**`temp` PID 係數要用負數、`slewNeg` 要填負值**，以及 P=I=0、FF gain=1 讓 fan 層直接輸出 PWM% 的常見寫法；設定搜尋順序（`./` → `/var/lib/swampd` → `/usr/share/swampd`，都沒有才讀 Entity Manager）、JSON 與 EM key 對照、`Profiles`／`MissingIsAcceptable`／`InputUnavailableAsFailed`；failsafe 六種觸發條件與輸出規則；`Control.Mode` 切手動；`-l`／`-t`／`-g` 與 `/etc/thermal.d/` 開關檔、調參流程與常見問題 |
@@ -26696,7 +26699,7 @@ systemctl restart xyz.openbmc_project.EntityManager
 - 入門範例 My First Sensors：https://github.com/openbmc/entity-manager/blob/master/docs/my_first_sensors.md
 - ExternalSensor 設計文件：https://github.com/openbmc/docs/blob/master/designs/external-sensor.md
 
-相關筆記：[entity_manager](./entity_manager.md)、[sensor_porting](./sensor_porting.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[pmbus](./pmbus.md)、[thermal](./thermal.md)、[dbus](./dbus.md)。
+相關筆記：[entity_manager](./entity_manager.md)、[sensor_porting](./sensor_porting.md)、[hwmon](./hwmon.md)、[phosphor-hwmon](./phosphor-hwmon.md)、[pid_control](./pid_control.md)、[pmbus](./pmbus.md)、[thermal](./thermal.md)、[dbus](./dbus.md)。
 
 ---
 
@@ -29721,7 +29724,7 @@ driver define：
 - 綁定方式常見於 device tree 的 `compatible`，或 i2c board info。
 
 在 OpenBMC：
-- `phosphor-hwmon` 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`，供 Redfish/IPMI/風扇控制使用。
+- [phosphor-hwmon](./phosphor-hwmon.md) 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`，供 Redfish/IPMI/風扇控制使用；另一套做法是 [dbus-sensors](./dbus-sensors.md)。
 
 相關筆記：sensor_porting、pmbus、pid_control。
 
@@ -32195,6 +32198,218 @@ fanctl query_dump -s objects -n sensors/temperature -p Value  # object cache 裡
 - Control.ThermalMode 設計文件：https://github.com/openbmc/docs/blob/master/designs/thermal-control-modes.md
 
 相關筆記：[thermal](./thermal.md)、[pid_control](./pid_control.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)。
+
+---
+
+## phosphor-hwmon
+
+
+phosphor-hwmon 把 kernel hwmon 的讀值搬到 D-Bus。kernel driver 在 `/sys/class/hwmon/hwmonN/` 產生 `temp1_input` 這類檔案，phosphor-hwmon 定時讀取，放成 `/xyz/openbmc_project/sensors/temperature/<名稱>` 這樣的 D-Bus 物件，給 Redfish、IPMI、風扇控制使用。
+
+OpenBMC 有兩套做這件事的程式，另一套是 [dbus-sensors](./dbus-sensors.md)。上游文件把兩者並列為兩種方法：**設定方式不同，D-Bus 上呈現的結果大致相同**。這篇介紹 phosphor-hwmon，最後比較兩者。kernel 端的 hwmon 介面見 [hwmon](./hwmon.md)。
+
+## 一個 hwmon 裝置一個 process
+
+phosphor-hwmon 最大的特點是**每個 hwmon 裝置各跑一個 process**，由 udev 觸發：
+
+```text
+kernel driver 綁定，產生 /sys/class/hwmon/hwmon3
+        │
+        ▼  udev 事件 (SUBSYSTEM=="hwmon", ACTION=="add")
+70-hwmon.rules
+        │  RUN="/usr/bin/start_hwmon.sh start %p %E{OF_FULLNAME}"
+        ▼
+start_hwmon.sh：把裝置路徑轉成設定檔路徑，再做 systemd-escape
+        │
+        ▼
+systemctl start xyz.openbmc_project.Hwmon@<escaped path>.service
+        │  ConditionFileNotEmpty=/etc/default/obmc/hwmon/<path>.conf
+        │  EnvironmentFile=/etc/default/obmc/hwmon/<path>.conf
+        ▼
+phosphor-hwmon-readd -o <path>
+```
+
+- 裝置移除時 udev 送 `remove` 事件，腳本對同一個 unit 做 `stop`。
+- **沒有對應的設定檔，或設定檔是空的，service 就不會啟動**（`ConditionFileNotEmpty`）。所以 kernel 可以有很多 hwmon 裝置，只有寫了設定檔的才會出現在 D-Bus 上。
+- 一裝置一 process 的理由，上游 README 寫的是可以利用 cgroups 優先權、udev 和 systemd 的控制。代價是裝置多時 process 也多。
+- IIO 裝置走同一套機制（`70-iio.rules`）。上游的 IIO 說明提醒：透過 `iio-hwmon` 橋接時，每個 iio-hwmon 實例只能放一個 IIO channel，放多個的行為未定義。
+
+### D-Bus service name
+
+每個 process 要有穩定、唯一的 bus name，格式是：
+
+```text
+xyz.openbmc_project.Hwmon-<ID>.Hwmon1
+```
+
+`<ID>` 預設是裝置路徑的 `std::hash` 十進位值，也可以用命令列參數 `-i` 指定。因為名字是 hash，**實際查詢時不要寫死 service name**，透過 ObjectMapper 用物件路徑反查比較穩。
+
+## 設定檔
+
+### 放在哪裡
+
+設定檔在 `/etc/default/obmc/hwmon/` 底下，檔名由裝置路徑決定。在 Yocto 裡由機器 layer 的 `phosphor-hwmon` bbappend 安裝（見 [OpenBMC 總覽](./openbmc.md) 的 recipe 說明）。
+
+`start_hwmon.sh` 選路徑的規則：
+
+| 模式 | 用什麼當路徑 | 設定檔範例 |
+|---|---|---|
+| 預設 | 有 device tree 節點時用 `OF_FULLNAME`，否則用 `/sys/devices` 路徑 | `ahb/apb/bus@1e78a000/i2c-bus@c0/tmp423@4c.conf` |
+| `always-use-devpath` | 一律用 `/sys/devices` 路徑 | `devices/platform/ahb/.../i2c-3/3-0068.conf` |
+| `override-with-devpath` | 預設用 `OF_FULLNAME`，列在清單裡的節點名改用 devpath | 同上 |
+| `use-bus-device` | 一律用 `<bus 類型>,<bus>-<位址>`，目前只支援 I2C | `i2c,3-0068.conf` |
+
+後三種是 meson build 選項，互斥。路徑中的 `:` 會換成 `--`，因為冒號在 bitbake 裡有特殊意義。
+
+**預設模式下，設定檔路徑綁著 device tree 節點路徑**。改 device tree 結構（例如 I2C 控制器節點改名）時，設定檔名也要跟著改，否則 service 不會啟動，感測器就無聲無息地消失了。`use-bus-device` 模式改用 bus 號和位址，不受 device tree 結構影響。
+
+### 格式
+
+設定檔是 systemd 的 `EnvironmentFile`，也就是一行一個 `KEY=value`。key 的格式是 `<屬性>_<hwmon 類型><編號>`：
+
+```text
+LABEL_temp1=ambient
+WARNLO_temp1=10000
+WARNHI_temp1=40000
+CRITHI_temp1=45000
+
+LABEL_temp2=cpu
+WARNHI_temp2=80000
+```
+
+意思是：`temp1_input` 放成名為 `ambient` 的感測器，警告門檻 10–40°C、上限臨界 45°C；`temp2_input` 放成 `cpu`。
+
+**門檻值用的是 hwmon 的原始單位**：溫度是毫度 C，所以 40°C 寫 `40000`。phosphor-hwmon 載入時會乘上 10 的 scale 次方換算。
+
+### 屬性一覽
+
+| 屬性 | 作用 |
+|---|---|
+| `LABEL_<類型><N>` | D-Bus 物件名稱。**沒有 LABEL 的通道一律忽略**，這是決定哪些通道上 D-Bus 的開關 |
+| `WARNHI`／`WARNLO` | 產生 `Sensor.Threshold.Warning` 介面與門檻 |
+| `CRITHI`／`CRITLO` | 產生 `Sensor.Threshold.Critical` 介面與門檻 |
+| `GAIN`／`OFFSET` | 讀值修正：`值 = 原始值 × GAIN + OFFSET`。用在分壓電阻這類硬體縮放 |
+| `MINVALUE`／`MAXVALUE` | 設定 `Sensor.Value` 的 `MinValue`／`MaxValue` |
+| `INTERVAL` | 整個裝置的輪詢間隔，**單位是微秒**，預設 `1000000`（1 秒） |
+| `MODE_<類型><N>` | 間接編號，見下文 |
+| `REMOVERCS`／`REMOVERCS_<類型><N>` | 讀取時遇到這些 errno 就把感測器從 D-Bus 拿掉，讀成功再加回來 |
+| `TARGET_MODE` | driver 同時提供 RPM 和 PWM 控制時選一種：`RPM` 或 `PWM` |
+| `PWM_TARGET_fan<N>` | 指定 fan N 用哪個 `pwmM` 控制 |
+| `ENABLE_fan<N>` | 啟動時寫入對應的 `pwmN_enable` |
+| `AVERAGE_power<N>` | 功率改讀 `powerN_average` 而不是 `powerN_input` |
+| `GPIOCHIP`／`GPIO` | 讀取前先把指定 GPIO 拉高、等 500 ms，讀完拉低。用在需要先打開量測電路的感測器 |
+| `ASYNC_READ_TIMEOUT` | 以非同步方式讀取並設逾時，避免慢的裝置卡住整個 process |
+| `ACCURACY`、`PRIORITY` | 加上對應的 D-Bus 介面 |
+
+### MODE：編號不固定的 driver
+
+有些 driver 的通道編號是動態的。上游舉的例子是 OpenPOWER 的 OCC driver：`temp26_input` 的 26 只是 hwmon 分配的順序，真正的身分寫在 `temp26_label` 裡（例如 `171`，對應某條 DIMM 的溫度）。
+
+```text
+MODE_temp26="label"
+LABEL_temp171="dimm3_temp"
+```
+
+`MODE_temp26="label"` 告訴 phosphor-hwmon 去讀 `temp26_label` 得到 `171`，再用 `LABEL_temp171` 取名。這樣不管 hwmon 怎麼編號，名稱都對得上。
+
+## D-Bus 上的樣子
+
+```text
+service : xyz.openbmc_project.Hwmon-<hash>.Hwmon1
+path    : /xyz/openbmc_project/sensors/<種類>/<LABEL>
+```
+
+`<種類>` 由 hwmon 類型決定：
+
+| hwmon 檔案 | 種類 | 單位 | scale |
+|---|---|---|---|
+| `tempN_*` | `temperature` | DegreesC | −3 |
+| `inN_*` | `voltage` | Volts | −3 |
+| `currN_*` | `current` | Amperes | −3 |
+| `powerN_*` | `power` | Watts | −6 |
+| `energyN_*` | `energy` | Joules | −6 |
+| `fanN_*` | `fan_tach` | RPMS | 0 |
+
+scale 是 hwmon 原始值的十進位指數。`temp1_input` 讀到 `30125` 乘上 10⁻³，D-Bus 上的 `Value` 就是 `30.125`。
+
+物件上可能有的介面：
+
+| 介面 | 什麼時候有 |
+|---|---|
+| `xyz.openbmc_project.Sensor.Value` | 一定有 |
+| `xyz.openbmc_project.Sensor.Threshold.Warning`／`Critical` | 設了對應門檻時 |
+| `xyz.openbmc_project.State.Decorator.OperationalStatus` | hwmon 有 `*_fault` 檔時，`Functional` 跟著 fault 檔變化 |
+| `xyz.openbmc_project.Control.FanSpeed` | 風扇可用 RPM 控制時，寫 `Target` 設定目標轉速 |
+| `xyz.openbmc_project.Control.FanPwm` | 風扇可用 PWM 控制時，寫 `Target` 設定 PWM |
+
+讀值或門檻狀態改變時送出 `PropertiesChanged`；越過門檻時還會多送一個 assert／deassert signal。
+
+## 讀取失敗怎麼辦
+
+phosphor-hwmon 的錯誤處理很直接，**預設是整個 process 結束**：
+
+1. 讀 sysfs 失敗時，可重試的錯誤（例如 `EAGAIN`、`ETIMEDOUT`、多主控 I2C 匯流排上偶發的 `EPROTO`）會重試，最多 10 次、每次間隔 100 ms。
+2. 檔案或裝置不見了（`ENOENT`、`ENODEV`）：正常結束（exit 0）。這通常是 driver 被卸載、udev 正要停掉 service 的競態，不算錯誤。
+3. 錯誤碼在 `REMOVERCS` 清單裡：把那個感測器從 D-Bus 拿掉，其他感測器照常運作，之後讀成功再加回來。
+4. 其他錯誤：記錄一筆 `Sensor.Device.ReadFailure` 錯誤事件（帶 errno 與裝置路徑），然後 **`exit(EXIT_FAILURE)`**。service 設了 `Restart=on-failure`，由 systemd 重新啟動。
+
+所以一個裝置上只要有一個通道讀不到，**同一裝置的所有感測器都會跟著消失再出現**，journal 裡會看到 service 反覆重啟。兩個 build 選項可以改變這個行為：
+
+- `update-functional-on-fail`：讀取失敗時不結束，改把 `Functional` 設成 false。
+- `negative-errno-on-fail`：讀取失敗時把讀值設成負的 errno。
+
+兩者互斥。熱插拔元件、或主機關機時就讀不到的感測器，通常要靠 `REMOVERCS` 或這兩個選項處理，否則 process 會不停重啟。
+
+## 跟 dbus-sensors 比較
+
+| | phosphor-hwmon | dbus-sensors |
+|---|---|---|
+| 設定來源 | build 時安裝的 `.conf` 檔，每個裝置一份 | 執行期從 Entity Manager 的 D-Bus 設定讀 |
+| 誰決定感測器存在 | device tree 宣告裝置 → kernel 綁 driver → udev 啟動 service | Entity Manager 依 Probe 判斷硬體存在 → daemon 建立 |
+| process 分法 | 每個 hwmon 裝置一個 | 每類感測器一個 |
+| 熱插拔 | 靠 udev 的 add／remove；裝置要先在 kernel 出現 | 設定隨偵測結果增減，daemon 可自己建立 I2C 裝置 |
+| 一份 image 多機型 | 設定檔綁 device tree 路徑，不同機型要不同 device tree 或設定 | Entity Manager 依 FRU 內容選設定 |
+| 主機電源相依 | 沒有內建機制，靠 `REMOVERCS` 等方式處理讀不到的情況 | `PowerState` 控制何時讀 |
+| 讀取失敗 | 預設整個 process 結束重啟 | 連續 5 次失敗才標 `Functional = false` |
+| 門檻單位 | hwmon 原始單位（毫度 C） | 實際單位（°C） |
+
+兩者在 D-Bus 上的路徑與介面大致相同，所以 bmcweb、ipmid、風扇控制不必在意用的是哪一套。phosphor-hwmon 的模型比較簡單：device tree 宣告什麼、`.conf` 寫什麼，就出現什麼，適合硬體配置固定的平台。dbus-sensors 搭配 Entity Manager 能處理執行期才知道的配置，代價是多一層偵測與設定。
+
+## 除錯
+
+```bash
+# 有哪些 phosphor-hwmon 實例在跑
+systemctl list-units 'xyz.openbmc_project.Hwmon@*'
+
+# 某個實例的 log（讀取失敗、重啟都在這）
+journalctl -u 'xyz.openbmc_project.Hwmon@*' --since "10 min ago"
+
+# 不知道 service name 時，用物件路徑反查
+busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetObject sas \
+  /xyz/openbmc_project/sensors/temperature/ambient 0
+
+# 對照 kernel 層的原始值
+cat /sys/class/hwmon/hwmon*/name
+cat /sys/class/hwmon/hwmonN/temp1_input
+```
+
+感測器沒出現時依序檢查：
+
+1. **kernel 有沒有 hwmon 裝置？** `ls /sys/class/hwmon/`。沒有就是 device tree 或 driver 問題，見 [device_tree](./device_tree.md)。
+2. **service 有沒有啟動？** `systemctl list-units` 找不到對應實例，多半是**設定檔路徑對不上**。用 `udevadm info /sys/class/hwmon/hwmonN` 看 `OF_FULLNAME` 和 devpath，比對 `/etc/default/obmc/hwmon/` 底下的檔名（記得 `:` 要換成 `--`）。
+3. **設定檔有沒有 `LABEL_`？** 沒有 LABEL 的通道不會上 D-Bus，而且編號要和 sysfs 檔名一致（`temp1` 對 `temp1_input`）。
+4. **service 一直重啟？** 看 journal 的 `Failing sysfs file`，找出是哪個檔案、哪個 errno，再決定用 `REMOVERCS` 還是修硬體。
+5. **讀值數量級不對？** 門檻和 `OFFSET` 用的是原始單位；分壓電路用 `GAIN` 修正。
+
+## 參考
+
+- phosphor-hwmon repo：https://github.com/openbmc/phosphor-hwmon
+- OpenBMC sensor architecture（phosphor-hwmon 設定格式）：https://github.com/openbmc/docs/blob/master/architecture/sensor-architecture.md
+- Linux hwmon sysfs 介面：https://docs.kernel.org/hwmon/sysfs-interface.html
+- Sensor 介面定義：https://github.com/openbmc/phosphor-dbus-interfaces/tree/master/yaml/xyz/openbmc_project/Sensor
+
+相關筆記：[hwmon](./hwmon.md)、[dbus-sensors](./dbus-sensors.md)、[sensor_porting](./sensor_porting.md)、[device_tree](./device_tree.md)、[entity_manager](./entity_manager.md)、[pid_control](./pid_control.md)。
 
 ---
 
@@ -34738,7 +34953,7 @@ phosphor-hwmon      ─┼─→   或                     ├─→   fan monit
 
 ### 感測
 
-溫度、風扇轉速、功耗從 [dbus-sensors](./dbus-sensors.md) 或 phosphor-hwmon 放上 D-Bus，路徑是 `/xyz/openbmc_project/sensors/temperature/...`、`.../fan_tach/...`。控制 daemon 只看 D-Bus，不直接碰硬體。
+溫度、風扇轉速、功耗從 [dbus-sensors](./dbus-sensors.md) 或 [phosphor-hwmon](./phosphor-hwmon.md) 放上 D-Bus，路徑是 `/xyz/openbmc_project/sensors/temperature/...`、`.../fan_tach/...`。控制 daemon 只看 D-Bus，不直接碰硬體。
 
 有些溫度沒有實體感測器，而是**算出來的**。dbus-sensors 的 `exitairsensor` 用系統功耗與風量估算出風口溫度：功耗越高、風量越小，出風就越熱。
 
@@ -49852,6 +50067,95 @@ hwmontempsensor[4290]: Sensor name: FP_TMP421_LOCAL, high threshold: 35.000000, 
 原因在原始碼：計數器 `cHiTrue` 是整個行程共用的 `static`，`assertLogCount` 是 10，
 `++cHiTrue < 10` 才印。所以**每個 daemon 從啟動到現在只會印前 9 次越限**，之後的越限在 journal 裡完全看不到。
 拿 journal 判斷「有沒有越限過」不可靠，要看 alarm 屬性或用 `busctl monitor` 抓 `ThresholdAsserted`。
+
+### bmcweb 怎麼把感測器變成 Redfish
+
+最後看資料流的出口：Redfish 用戶端讀感測器時，bmcweb 在 D-Bus 上做了什麼。
+沿用上一節的 TMP421 測試感測器（QEMU 溫度設 30 °C），在 BMC 上直接 `curl` 本機的 bmcweb，
+同時監聽 bmcweb 那條連線（`:1.36`）收發的訊息：
+
+```bash
+busctl monitor --match "sender=:1.36" --match "destination=:1.36" > /tmp/bw.txt &
+curl -sk -u root:0penBmc \
+  https://localhost/redfish/v1/Chassis/QEMU_Test_Board/Sensors/temperature_FP_TMP421_LOCAL
+```
+
+```json
+{
+  "@odata.id": "/redfish/v1/Chassis/QEMU_Test_Board/Sensors/temperature_FP_TMP421_LOCAL",
+  "@odata.type": "#Sensor.v1_11_1.Sensor",
+  "Id": "temperature_FP_TMP421_LOCAL",
+  "Name": "FP TMP421 LOCAL",
+  "Reading": 29.938000000000002,
+  "ReadingRangeMax": 127.0,
+  "ReadingRangeMin": -128.0,
+  "ReadingType": "Temperature",
+  "ReadingUnits": "Cel",
+  "Status": {"Health": "OK", "State": "Enabled"},
+  "Thresholds": {
+    "LowerCaution": {"Reading": null},
+    "LowerCritical": {"Reading": null},
+    "UpperCaution": {"Reading": 35.0},
+    "UpperCritical": {"Reading": 40.0}
+  }
+}
+```
+
+**單一感測器：三個呼叫。**
+
+| 時間 | 呼叫 | 用途 |
+|---|---|---|
+| 28.374 | → `User.Manager`，`GetUserInfo("root")` | 檢查帳號狀態與權限（回 `priv-admin`、群組含 `redfish`） |
+| 28.449 | → mapper，`GetObject(path, ["xyz.openbmc_project.Sensor.Value"])` | 問這個 path 由哪個服務提供，回 `xyz.openbmc_project.HwmonTempSensor` |
+| 28.460 | → HwmonTempSensor，`GetAll("")` | interface 名稱給空字串，**一次拿回所有 interface 的所有屬性** |
+
+整個請求在 D-Bus 上花了約 0.1 秒。前面說過「polkit 不用，權限檢查在入口」，第一個呼叫就是那個入口：
+bmcweb 向 phosphor-user-manager 確認使用者，之後的 D-Bus 呼叫都是 bmcweb 以自己（root）的身分做的。
+
+Redfish 欄位幾乎是 D-Bus 屬性的直接翻譯：
+
+| Redfish | D-Bus |
+|---|---|
+| `Reading` | `Sensor.Value.Value` |
+| `ReadingRangeMax`／`Min` | `Sensor.Value.MaxValue`／`MinValue` |
+| `ReadingUnits` `Cel` | `Sensor.Value.Unit` = `...Unit.DegreesC` |
+| `Thresholds.UpperCaution` | `Threshold.Warning.WarningHigh` |
+| `Thresholds.UpperCritical` | `Threshold.Critical.CriticalHigh` |
+| `Status.Health` | 由 alarm 屬性推出來，見下 |
+| URL 裡的 `temperature_FP_TMP421_LOCAL` | object path 最後兩段 `temperature/FP_TMP421_LOCAL` |
+
+**感測器集合：靠 association 找。** 讀 `/redfish/v1/Chassis/QEMU_Test_Board/Sensors` 時，呼叫變成：
+
+1. mapper `GetSubTreePaths("/xyz/openbmc_project/inventory", 0, [Inventory.Item.Board, Inventory.Item.Chassis])`，
+   找出所有可當 Redfish Chassis 的 inventory 物件。
+2. 對 mapper 讀 `.../board/QEMU_Test_Board/all_sensors` 這個 object 的 `endpoints` 屬性，
+   回傳 `["/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL"]`。
+
+第 2 步的 object 不是誰手動建的。感測器自己有一個 `Associations` 屬性：
+
+```text
+.Associations  property  a(sss)  1 "chassis" "all_sensors" "/xyz/openbmc_project/inventory/system/board/QEMU_Test_Board"
+```
+
+意思是「我這端叫 `chassis`，對方那端叫 `all_sensors`，對方是 QEMU_Test_Board」。mapper 看到這個屬性，
+就在對方路徑底下建出 `all_sensors` 物件，`endpoints` 列出所有指向它的感測器。
+bmcweb 不用掃全部感測器再比對，問一次 association 就知道某個 chassis 有哪些感測器。
+
+**越限時 Health 跟著變。** 用 QMP 把溫度拉到 42 °C 再讀一次：
+
+```json
+"Reading": 41.938,
+"Status": {"Health": "Critical", "State": "Enabled"}
+```
+
+`Health` 是 bmcweb 讀 `CriticalAlarmHigh`／`WarningAlarmHigh` 等 alarm 屬性推出來的。
+上一節說這個 image 上沒有服務把越限變成事件紀錄；Redfish 用戶端要知道越限，就是靠這裡主動讀到
+`Health: Critical`。
+
+**沒有快取。** 監聽期間連續 GET 同一顆感測器 3 次，bmcweb 送出的是 3 次 `GetUserInfo`、
+3 次 `GetObject`、3 次 `GetAll`，每個請求都即時問一輪。在 QEMU 裡一次請求（含 TLS）約 0.35–0.55 秒。
+跟 pid-control 正好相反：pid-control 每 0.1 秒要用一次值，所以訂閱 signal 被動接收；
+bmcweb 只在有人問時才需要值，所以每次現問。同一顆感測器，兩種讀法都是合理的設計。
 
 ### 前面講的限制在 OpenBMC 也成立
 
