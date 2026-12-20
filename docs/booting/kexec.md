@@ -98,6 +98,8 @@ kexec -p /boot/vmlinuz --initrd=/boot/initrd-kdump.img \
 makedumpfile -l -d 31 /proc/vmcore /var/crash/vmcore
 ```
 
+在 QEMU 裡從設定到用 `crash` 分析的完整實作，見 [用 QEMU 學 kdump](../Linux/kdump-qemu-lab.md)。
+
 `reset_devices`、`irqpoll`、`nr_cpus=1` 這類參數存在的理由，正是因為 panic 當下的硬體狀態不可預期，capture kernel 需要盡量保守地初始化裝置 [5]。
 
 ## 6. LinuxBoot：用 Linux 取代韌體

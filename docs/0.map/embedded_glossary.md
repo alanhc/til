@@ -514,7 +514,9 @@ sidebar_position: 7
 | **`kexec`** | 不經過韌體直接載入並跳進另一個 kernel，是 LinuxBoot 能成立的關鍵機制——省掉第二次硬體初始化 | [LinuxBoot 與 u-root](../booting/linuxboot-u-root.md)、[kexec](../booting/kexec.md) |
 | **`kexec_file_load()`** | 改由 kernel 自己讀檔、解析 image 的 kexec syscall（Linux 3.17）；舊的 `kexec_load()` 由 userspace 擺好記憶體內容，kernel 無從驗證，所以簽章驗證與 lockdown 只能靠前者 | [kexec](../booting/kexec.md) |
 | **purgatory** | kexec 切換時夾在兩個 kernel 之間的一小段程式：檢查各 segment 的 SHA-256，設好新 kernel 期望的暫存器狀態再跳進去 | [kexec](../booting/kexec.md) |
-| **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../booting/kexec.md) |
+| **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../booting/kexec.md)、[kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
+| **makedumpfile** | capture kernel 裡把 `/proc/vmcore` 壓縮並過濾後存檔的工具；`-d 31` 濾掉 zero／cache／user／free page，4GB RAM 只存下約 89MB | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
+| **crash（工具）** | 分析 vmcore 的 gdb 包裝工具，需搭配含除錯符號的 vmlinux；常用 `sys`、`log`、`bt`、`mod -s`、`dis -l` | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
 | **Heads** | 另一種放在 flash 裡的 initramfs runtime，偏重 TPM 與 measured boot：用 Linux、TPM、GPG、kexec 量測並驗證真正要開的 kernel | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **`gbb` mode（gobusybox）** | u-root 把所有 Go 工具改寫後合併編譯成單一 busybox 式 binary，執行時依 `os.Args` 決定跑哪個指令；另一種是每個工具各自一個 binary 的 `binary` mode | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **為什麼 Android 用不到 LinuxBoot** | 嵌入式本來就是「韌體只做最少的事、driver 全交給 kernel」，已經是 LinuxBoot 想達成的樣子；而 `first_stage_init` 綁著 AVB／dm-verity／fstab／A/B slot，換不成 u-root 的 init | [開機流程由淺入深](../booting/boot-flow-intro.md) |
