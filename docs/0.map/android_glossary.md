@@ -815,7 +815,7 @@ sidebar_position: 1
 
 ## 二十九、App 開發：Room、DataStore 與測試
 
-> 出自 [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試](../Android/compose-todo-room-datastore.md)。
+> 出自 [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與三層測試](../Android/compose-todo-room-datastore.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -831,4 +831,7 @@ sidebar_position: 1
 | **`MainDispatcherRule`** | 單元測試常用的 JUnit rule：用 `Dispatchers.setMain()` 把 `viewModelScope` 用的 Main 換成 `TestDispatcher` |
 | **`backgroundScope`** | `runTest` 提供的 scope，裡面的 coroutine 會在測試結束時自動取消；常用來保持收集 `WhileSubscribed` 的 `StateFlow` |
 | **in-memory database** | `Room.inMemoryDatabaseBuilder` 建立只存在記憶體的資料庫，每個測試都是乾淨狀態，用來在裝置上測真的 SQL |
+| **`createComposeRule`** | Compose UI 測試的 JUnit rule：`setContent {}` 放要測的畫面，再用 `onNode…` 找元件、`perform…` 操作、`assert…` 驗證 |
+| **semantics tree / matcher** | Compose 測試不是看像素，而是查 semantics tree；`hasText`、`isToggleable`、`hasAnySibling`、`hasAnyAncestor(isDialog())` 等 matcher 可以用 `and`／`!` 組合，不必在正式程式碼加 `testTag` |
+| **`EditableText` vs `Text`** | 輸入框的 semantics 中，`EditableText` 是使用者輸入的內容，`Text` 還包含 placeholder／label；`assertTextEquals` 比對兩者合併的結果 |
 | **instrumented test** | 放在 `src/androidTest`、跑在模擬器或實機上的測試（`connectedDebugAndroidTest`）；相對於在電腦 JVM 上跑的 local unit test（`src/test`） |
