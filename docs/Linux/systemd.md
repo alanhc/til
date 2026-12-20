@@ -198,24 +198,45 @@ xdg-open bootup.svg              # 或直接拖進瀏覽器
   - **深棕（Deactivating）**：正在停止。
   - **藍色（Generators / Loading unit files）**、**綠色（Setting up security module）**：systemd 自己的初始化。
 
-概念上長這樣（示意，非真實輸出）：
+下面是一台全新 Ubuntu 24.04 minimal cloud image（QEMU/KVM，第二次開機）實際產生的圖（[開新分頁看原尺寸](../assets/systemd/bootup.svg)）：
 
-```mermaid
-gantt
-    title systemd-analyze plot 示意
-    dateFormat  X
-    axisFormat  %Ss
-    section 階段
-    kernel                         :done, k, 0, 2
-    userspace                      :done, u, 2, 10
-    section unit
-    systemd-journald.service       :active, 2, 3
-    NetworkManager.service         :active, 3, 4
-    NetworkManager-wait-online     :crit, 4, 9
-    apt-daily.service              :crit, 4, 7
-    docker.service                 :crit, 9, 10
-    multi-user.target              :milestone, 10, 10
+![systemd-analyze plot：Ubuntu 24.04 cloud image 開機時間軸](../assets/systemd/bootup.svg)
+
+同一次開機的文字輸出：
+
+```text
+$ systemd-analyze
+Startup finished in 558ms (kernel) + 13.812s (userspace) = 14.371s
+graphical.target reached after 13.643s in userspace.
+
+$ systemd-analyze blame | head -3
+10.682s cloud-init.service
+ 1.128s systemd-networkd-wait-online.service
+  862ms cloud-init-local.service
+
+$ systemd-analyze critical-chain
+graphical.target @13.643s
+└─multi-user.target @13.643s
+  └─snapd.seeded.service @13.429s +211ms
+    └─basic.target @13.419s
+      └─sockets.target @13.419s
+        └─snapd.socket @13.414s +4ms
+          └─sysinit.target @13.400s
+            └─cloud-init.service @2.716s +10.682s
+              └─systemd-networkd-wait-online.service @1.583s +1.128s
+                └─systemd-networkd.service @1.543s +23ms
+                  └─network-pre.target @1.530s
+                    └─cloud-init-local.service @666ms +862ms
+                      └─systemd-remount-fs.service @594ms +61ms
+                        └─...
 ```
+
+對照著看：
+
+- 圖上 `cloud-init.service` 那一列有一條約 10 秒的**紅色長條**，而它下方幾乎所有 unit 都要到 13 秒附近才開始，中間是一大片空白。
+- critical-chain 說明了原因：`cloud-init.service` 被排在 `sysinit.target` 之前，**整個 `basic.target` 以後的開機都在等它**。這裡 blame 第一名剛好也在關鍵路徑上。
+- 圖頂端沒有 firmware／loader 段，因為這台用 GRUB，沒有回報 Boot Loader Interface 的時間。
+- 如果這台機器不需要 cloud-init（例如已經設定好的 VM），停用它就能省下大約 10 秒。
 
 看圖時通常找兩件事：
 
