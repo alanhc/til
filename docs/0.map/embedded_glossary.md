@@ -176,6 +176,12 @@ sidebar_position: 7
 | **CUDA** | NVIDIA 的 GPU 運算平台，`nvidia-smi` 會顯示其版本 | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
 | **Raspberry Pi Imager** | 官方燒錄工具，把 OS 寫入 microSD，開機前可預設 SSH／Wi-Fi／帳號 | [Raspberry Pi](<../Embedded/raspberry-pi.md>) |
 | **GPIO** | 通用輸入輸出腳位，可接感測器與周邊，常用於 IoT、home server、自動化 | [Raspberry Pi](<../Embedded/raspberry-pi.md>)、[嵌入式系統背景知識](../Embedded/embedded.md) |
+| **schematic vs layout vs BOM** | 電路圖只描述零件怎麼連接；零件擺在哪是 layout（PCB 圖），採購料號是 BOM | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
+| **reference designator（位號）** | 零件編號，字首代表種類：R 電阻、C 電容、L 電感、D 二極體/LED、Q 電晶體、U IC、J 連接器、F 保險絲、X 晶振、TP/PP 測試點；同一編號印在 PCB 絲印上 | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
+| **net label／off-page connector** | 線不畫到目的地，貼上名字即可；**同名的 label 就是同一條線**，在 PDF 裡搜尋名字就能找到另一端 | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
+| **公制 vs 英制封裝代碼** | `1005`（公制）＝ `0402`（英制）、`2012`＝`0805`、`3216`＝`1206`；同一數字在兩套代表不同尺寸 | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
+| **power sequencing（上電順序）** | SoC 要求各電源 rail 依序上電、最後才放開 reset。Pi 3B 用 RC 延遲與電晶體以分離式零件做出 3V3 → 1V8 → 5V_CORE → VDD_CORE → RUN | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
+| **電壓監控 IC（supervisor）** | 監看電源，低於門檻就拉低輸出。Pi 3B 的 APX803 讓紅色 PWR 燈熄滅並送 `PWR_LOW_N` 給 SoC，所以**紅燈閃＝供電不足** | [讀電路圖入門](../Embedded/schematic-rpi3b.md) |
 
 ---
 
