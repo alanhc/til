@@ -352,6 +352,9 @@ sidebar_position: 5
 | **`accumulateSetPoint`** | zone 選項：控制器名稱去掉第一個 `_` 前綴後同名者，setpoint **相加**而非取大（例如 stepwise 基準＋PID 微調） | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **redundant write** | 手動切回自動時強制重寫 PWM 一次，因為寫入端「值相同就不寫」，手動期間被改掉的 PWM 否則不會恢復 | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **swampd 感測器 timeout 預設值** | **fan 0（不檢查）、其他類型 2 秒**（`Sensor::getDefaultTimeout()`）；upstream `configure.md` 寫反。extsensors 由 host 推值時，推送間隔要短於 timeout | [pid_control](../BMC/pid_control.md)、[pid_control_zone](../BMC/pid_control_zone.md) |
+| **dbus-sensors 門檻遲滯預設值** | 沒寫 `Hysteresis` 時是 `(MaxValue − MinValue) × 1%`；TMP421（−128～127）就是 2.55 °C，越過 40 °C 觸發、要降到 37.45 °C 以下才解除 | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`/etc/entity-manager/configurations`** | entity-manager 除了 `/usr/share/...` 也讀這裡；`/etc` 是可寫 overlay，可在不重 build image 的情況下加測試設定（跨重開機會留著，用完要刪） | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`PowerState` 與 `State.Host0`** | dbus-sensors 判斷主機電源寫死查 `xyz.openbmc_project.State.Host0`；多主機平台（如 bletchley 只有 Host1–6）查不到就當沒開機，設 `PowerState: On` 的感測器永遠 `Available=false` | [dbus-sensors](../BMC/dbus-sensors.md) |
 | **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
 | **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **phosphor-fan-presence** | 一個 repo 多支散熱 daemon：fan control（事件驅動，與 phosphor-pid-control 二擇一）、fan presence（tach／GPIO 判在位）、fan monitor（目標與實際轉速差太多標為故障）、sensor monitor（Shutdown 等級告警逾時關機） | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md)、[thermal](../BMC/thermal.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |

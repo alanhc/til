@@ -196,6 +196,280 @@ journalctl -u xyz.openbmc_project.hwmontempsensor
 6. **讀值是 NaN 或不更新？** 先看 `Available`：false 多半是 `PowerState` 條件不成立。再看 `Functional`：false 代表連續讀取失敗。
 7. **讀值數量級不對？** ADC 感測器檢查 `ScaleFactor`（分壓電阻的倍率），PSU 類檢查各通道的 `<Label>_ScaleFactor`／`<Label>_Offset`，以及 PMBus 裝置的格式換算（見 [pmbus](./pmbus.md)）。
 
+## 在 QEMU bletchley 上實測
+
+環境是 QEMU 的 `bletchley-bmc` machine，加上 OpenBMC CI 2026-12-20 的 bletchley build（`VERSION_ID=3.2.0-dev-381-g943e943e0d`），開法見 [D-Bus 那篇](../Linux/dbus.md#用-busctl-monitor-實際看一次)。這次多開一個 QEMU monitor socket，用來改模擬晶片的溫度：
+
+```bash
+qemu-system-arm -m 512 -M bletchley-bmc -nographic \
+  -drive file=obmc-phosphor-image-bletchley.static.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2233-:22,hostname=qemu \
+  -monitor unix:/tmp/mon.sock,server,nowait
+```
+
+### daemon 都在跑，但一顆感測器都沒有
+
+```console
+root@bletchley:~# systemctl list-units --no-legend "xyz.openbmc_project.*sensor*"
+  xyz.openbmc_project.adcsensor.service       loaded active running Adc Sensor
+  xyz.openbmc_project.fansensor.service       loaded active running Fan Sensor
+  xyz.openbmc_project.hwmontempsensor.service loaded active running Hwmon Temp Sensor
+  xyz.openbmc_project.psusensor.service       loaded active running PSU Sensor
+root@bletchley:~# busctl tree --list xyz.openbmc_project.HwmonTempSensor
+/
+/xyz
+/xyz/openbmc_project
+/xyz/openbmc_project/sensors
+```
+
+ADCSensor、FanSensor、PSUSensor 也一樣，`sensors` 底下是空的。但 kernel 這邊明明有 10 顆 TMP421，而且都讀得到：
+
+```console
+root@bletchley:~# for h in /sys/class/hwmon/hwmon*; do [ "$(cat $h/name)" = tmp421 ] && \
+    echo "$h $(basename $(readlink -f $h/device)) $(cat $h/temp1_input)"; done
+/sys/class/hwmon/hwmon0 0-004f 0
+/sys/class/hwmon/hwmon1 1-004f 0
+...
+/sys/class/hwmon/hwmon8 12-004c 0
+/sys/class/hwmon/hwmon9 12-004d 0
+```
+
+**這就是「dbus-sensors 由設定驅動」最直接的樣子：kernel 有裝置不夠，entity-manager 沒發佈設定，dbus-sensors 就不會建感測器。**
+
+原因在 entity-manager。這 10 顆 TMP421 寫在 upstream 的 `bletchley_baseboard.json` 裡（還有 16 個 ADC、6 個 INA230、4 個風扇接頭等），它的 `Probe` 要求 FRU 裡的 `BOARD_PRODUCT_NAME` 是 `Bletchley -Class 1` 或 `Bletchley Chassis Controller.*`。QEMU 的模型沒有這份 FRU 內容，baseboard 不會被認出來，整份設定都不會出現：
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.EntityManager | grep board/
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+```
+
+唯一被認出來的前面板，設定裡那顆 SI7020 在 QEMU 模型上又不存在，所以 HwmonTempSensor 讀完設定也建不出感測器（訊息流程見 D-Bus 那篇）。
+
+### 自己放一份設定
+
+entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，也會讀 **`/etc/entity-manager/configurations`**，而 `/etc` 在 OpenBMC 上是可寫的 overlay。把 baseboard 設定裡 bus 12 那兩顆 TMP421 抄出來，`Probe` 改成 `TRUE`，門檻調低方便觸發：
+
+```json
+{
+  "Name": "Demo TMP421 Board",
+  "Probe": "TRUE",
+  "Type": "Board",
+  "Exposes": [
+    {
+      "Name": "MB_U73_THERM_LOCAL",
+      "Name1": "MB_U73_THERM_REMOTE",
+      "Type": "TMP421",
+      "Bus": 12,
+      "Address": "0x4C",
+      "Thresholds": [
+        { "Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 45.0 },
+        { "Direction": "greater than", "Name": "upper non critical", "Severity": 0, "Value": 40.0 }
+      ]
+    },
+    {
+      "Name": "MB_U72_THERM_LOCAL",
+      "Type": "TMP421",
+      "Bus": 12,
+      "Address": "0x4D",
+      "PowerState": "On",
+      "Thresholds": [
+        { "Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 45.0 }
+      ]
+    }
+  ]
+}
+```
+
+存成 `/etc/entity-manager/configurations/demo_tmp421.json`，重啟 entity-manager（hwmontempsensor 會因為 systemd 依賴跟著重啟）：
+
+```console
+root@bletchley:~# systemctl restart xyz.openbmc_project.EntityManager
+root@bletchley:~# busctl tree --list xyz.openbmc_project.HwmonTempSensor
+...
+/xyz/openbmc_project/sensors/temperature
+/xyz/openbmc_project/sensors/temperature/MB_U72_THERM_LOCAL
+/xyz/openbmc_project/sensors/temperature/MB_U73_THERM_LOCAL
+/xyz/openbmc_project/sensors/temperature/MB_U73_THERM_REMOTE
+```
+
+一份 `Exposes` 項目變成兩顆感測器：`Name` 對應 `temp1_input`（晶片本身的溫度），`Name1` 對應 `temp2_input`（遠端二極體）。兩顆 TMP421 在 kernel 裡本來就有（device tree 建好的），所以這裡沒有走 `new_device`，daemon 是靠 `12-004c` 這個裝置名稱比對到 hwmon8。
+
+### 感測器物件
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.HwmonTempSensor \
+    /xyz/openbmc_project/sensors/temperature/MB_U73_THERM_LOCAL
+NAME                                                  TYPE      SIGNATURE RESULT/VALUE                    FLAGS
+...
+xyz.openbmc_project.Association.Definitions           interface -         -                               -
+.Associations                                         property  a(sss)    1 "chassis" "all_sensors" "/xyz/openbmc_project/inventory/system/board/Demo_TMP421_Board" emits-change
+xyz.openbmc_project.Sensor.Threshold.Critical         interface -         -                               -
+.CriticalAlarmHigh                                    property  b         false                           emits-change
+.CriticalAlarmLow                                     property  b         false                           emits-change
+.CriticalHigh                                         property  d         45                              emits-change writable
+.CriticalLow                                          property  d         nan                             emits-change writable
+xyz.openbmc_project.Sensor.Threshold.Warning          interface -         -                               -
+.WarningAlarmHigh                                     property  b         false                           emits-change
+.WarningAlarmLow                                      property  b         false                           emits-change
+.WarningHigh                                          property  d         40                              emits-change writable
+.WarningLow                                           property  d         nan                             emits-change writable
+xyz.openbmc_project.Sensor.Value                      interface -         -                               -
+.MaxValue                                             property  d         127                             emits-change
+.MinValue                                             property  d         -128                            emits-change
+.Unit                                                 property  s         "xyz.openbmc_project.Sensor.Value.Unit.DegreesC" emits-change
+.Value                                                property  d         0                               emits-change writable
+xyz.openbmc_project.State.Decorator.Availability      interface -         -                               -
+.Available                                            property  b         true                            emits-change writable
+xyz.openbmc_project.State.Decorator.OperationalStatus interface -         -                               -
+.Functional                                           property  b         true                            emits-change
+```
+
+- 設定只寫了兩個上限，所以 `CriticalLow`／`WarningLow` 是 `nan`，但介面還是在。
+- `MinValue`／`MaxValue` 是 −128／127，TMP421 能表示的範圍。這兩個值決定了下面門檻遲滯的大小。
+- `Associations` 指回 entity-manager 的 `Demo_TMP421_Board`，Redfish 就是靠這個知道感測器屬於哪個 chassis。
+
+### 改溫度：讀值多快跟上
+
+QEMU 的 tmp421 模型有 `temperature0`～`temperature3` 四個屬性（毫度 C），可以從 monitor 直接改。bus 12、位址 0x4c 那顆在這個 build 的 QOM 樹裡是 `device[43]`（用 `info qom-tree` 和 `qom-get ... address` 對出來）：
+
+```bash
+echo "qom-set /machine/unattached/device[43] temperature0 36000" | socat - UNIX-CONNECT:/tmp/mon.sock
+```
+
+在 BMC 裡用 `/proc/uptime` 當時間戳，連續讀 sysfs 和 D-Bus：
+
+```text
+uptime   temp1_input  D-Bus Value
+287.06   32938        32.938
+290.48   35938        35.938
+294.09   32938        35.938    ← sysfs 已經變了，D-Bus 還沒
+294.54   32938        32.938    ← 0.45 秒後跟上
+297.18   37938        32.938
+297.57   37938        37.938    ← 0.39 秒後跟上
+```
+
+延遲都在 0.5 秒以內，對應 `hwmontempsensor` 預設 0.5 秒的輪詢週期（原始碼 `HwmonTempMain.cpp` 的 `pollRateDefault = 0.5`）。
+
+（QEMU 模型設 36000 會讀回 35938，差 1/16 °C，是模型的換算，跟 dbus-sensors 無關。）
+
+### 門檻與遲滯
+
+逐步改溫度，讀 `WarningAlarmHigh`（門檻 40）與 `CriticalAlarmHigh`（門檻 45）：
+
+| 設定溫度 | 讀值 | WarningAlarmHigh | CriticalAlarmHigh |
+|---|---|---|---|
+| 38 °C | 37.938 | false | false |
+| 42 °C | 41.938 | **true** | false |
+| 47 °C | 46.938 | true | **true** |
+| 30 °C | 29.938 | false | false |
+| 41 °C | 40.938 | **true** | false |
+| 39 °C | 38.938 | true | false |
+| 38 °C | 37.938 | true | false |
+| 37 °C | 36.938 | **false** | false |
+
+往上時一越過 40 就觸發，往下卻要降到 37 才解除。這就是遲滯：設定沒寫 `Hysteresis` 時，預設是 `(MaxValue − MinValue) × 1%` = (127 − (−128)) × 0.01 = **2.55 °C**，所以要低於 40 − 2.55 = 37.45 才解除。37.938 還在遲滯區裡，36.938 才出來。
+
+預設遲滯跟著量程走，量程越寬遲滯越大，不一定符合你要的精度。對遲滯敏感的感測器，最好在設定裡明確寫 `Hysteresis`。
+
+### journal 只會印 9 次
+
+觸發門檻時，journal 會出現這樣的訊息，每次輪詢（0.5 秒）一行：
+
+```console
+[  221.052875] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+[  221.558204] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+...
+[  225.100312] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+```
+
+剛好 9 行，之後溫度升到 47 °C、critical 也觸發了，journal 卻再也沒有這行。原因在 `src/Thresholds.cpp`：
+
+```cpp
+static constexpr int assertLogCount = 10;
+static int cHiTrue = 0;
+...
+if (++cHiTrue < assertLogCount)
+{
+    lg2::info("Sensor name: {NAME}, high threshold: {THRESHOLD}, ...");
+}
+```
+
+`cHiTrue` 是**整個 process 共用的 static 計數器**，不是每顆感測器、每個門檻各一個。一支 daemon 從啟動到現在，所有感測器的 high 門檻加起來只會印前 9 次。**查門檻事件不要靠這行 log**，要看 D-Bus 上的 `*AlarmHigh` 屬性，或 sel-logger／phosphor-logging 留下的事件紀錄。
+
+### PowerState 在多主機平台的坑
+
+`MB_U72_THERM_LOCAL` 設了 `"PowerState": "On"`，結果它一直沒有讀值：
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.HwmonTempSensor \
+    /xyz/openbmc_project/sensors/temperature/MB_U72_THERM_LOCAL | grep -E "\.(Value|Available|Functional) "
+.Value                                                property  d         nan     emits-change writable
+.Available                                            property  b         false   emits-change writable
+.Functional                                           property  b         true    emits-change
+```
+
+`Available = false`、`Functional = true`：不是壞了，而是「現在不該讀」。daemon 啟動時的 log 說明了原因：
+
+```console
+error getting power status: 'No route to host'
+```
+
+dbus-sensors 判斷主機電源時，**寫死去問 `xyz.openbmc_project.State.Host0` 的 `/xyz/openbmc_project/state/host0`**（`src/Utils.hpp`）。bletchley 是一台機殼裝 6 個 sled 的多主機平台，D-Bus 上只有 `State.Host1`～`State.Host6`，沒有 `Host0`：
+
+```console
+root@bletchley:~# busctl list | grep -E "State\.Host"
+xyz.openbmc_project.State.Host1 ...
+...
+xyz.openbmc_project.State.Host6 ...
+```
+
+查不到就當成主機沒開，所以設了 `PowerState: On` 的感測器在這個平台上永遠不會讀。upstream 的 bletchley baseboard 設定裡，所有感測器（ADC、TMP421、INA230 等）都沒有設 `PowerState`，跟這個限制是一致的。
+
+### 晶片失聯
+
+把 0x4c 從 driver 上拆掉，模擬晶片沒有回應：
+
+```console
+root@bletchley:~# echo 12-004c > /sys/bus/i2c/drivers/tmp421/unbind
+```
+
+```text
+uptime   Value    Functional
+382.56   35.938   true
+382.87   （unbind）
+383.43   35.938   true     ← 讀取已經失敗，但讀值停在最後一個好的值
+384.12   35.938   true
+384.97   35.938   true
+385.77   nan      false    ← 約 2.3 秒後判定故障
+```
+
+```console
+[  385.197985] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, reading error!
+[  385.221948] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_REMOTE, reading error!
+```
+
+- 和上面「連續 5 次失敗才判定故障」一致：5 次 × 0.5 秒，加上計時器的誤差。
+- **判定故障之前，`Value` 會停在最後一個好的讀值**，看起來一切正常。消費者若只看 `Value` 不看 `Functional`，這兩秒多會誤以為溫度沒變。
+- 同一顆晶片的兩個通道（LOCAL、REMOTE）一起失效。
+
+再 bind 回去：
+
+```console
+root@bletchley:~# echo 12-004c > /sys/bus/i2c/drivers/tmp421/bind
+```
+
+hwmon 編號沒變（還是 hwmon8），但 13 秒後讀值仍是 `nan`，**直到 `systemctl restart xyz.openbmc_project.hwmontempsensor` 才恢復**。daemon 沒有自動重新找到重新出現的裝置；推測和它一直開著的舊 sysfs 檔案有關，但這裡沒有往下追。實務上，driver 重新綁定或晶片恢復後感測器沒回來，先試著重啟對應的 daemon。
+
+### 收尾
+
+```bash
+rm /etc/entity-manager/configurations/demo_tmp421.json
+systemctl restart xyz.openbmc_project.EntityManager
+```
+
+`/etc` 的改動會留在 overlay 裡，跨重開機也還在，不刪的話這份假設定會一直存在。
+
 ## 參考
 
 - dbus-sensors repo：https://github.com/openbmc/dbus-sensors

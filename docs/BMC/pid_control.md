@@ -285,7 +285,7 @@ swampd 不確定狀況時，會讓 zone 進入 **failsafe**，把風扇拉到 `f
 
 ## 手動模式與 D-Bus 介面
 
-swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件（沒有任何 zone 時 `fanctrl` 底下是空的，journal 會印 `No fan zones, application pausing until new configuration`；QEMU bletchley 的預設 image 就是這樣，完整的 `busctl` 實測輸出見 [DbusPidZone 篇](./pid_control_zone.md#在-qemu-bletchley-上實測)）：
+swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件（沒有任何 zone 時 `fanctrl` 底下是空的，journal 會印 `No fan zones, application pausing until new configuration`；QEMU bletchley 的預設 image 就是這樣，因為 PID 設定所依附的 baseboard 在 QEMU 裡認不出來，完整的 `busctl` 實測輸出見 [DbusPidZone 篇](./pid_control_zone.md#在-qemu-bletchley-上實測)）：
 
 ```bash
 busctl tree xyz.openbmc_project.State.FanCtrl

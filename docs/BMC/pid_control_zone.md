@@ -350,7 +350,7 @@ qemu-system-arm -m 512 -M bletchley-bmc -nographic \
 
 ### 預設是空的
 
-bletchley 的 Entity Manager 設定沒有任何 `Pid`／`Pid.Zone`／`Stepwise`，板子上也沒有 `config.json`，所以 swampd 起來之後什麼都不做：
+bletchley 的 PID 設定其實存在（upstream `bletchley_chassis.json` 裡有 1 個 `Pid`、1 個 `Pid.Zone`、4 個 `Stepwise`），但它的 probe 是 `FOUND('Bletchley Baseboard')`，而 baseboard 要靠 FRU 內容才認得出來，QEMU 沒有這份 FRU，整串設定都不會出現（細節見 [dbus-sensors 的實測](./dbus-sensors.md#daemon-都在跑但一顆感測器都沒有)）。板子上也沒有 `config.json`，所以 swampd 起來之後什麼都不做：
 
 ```console
 root@bletchley:~# journalctl -u phosphor-pid-control -o cat
