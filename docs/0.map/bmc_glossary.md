@@ -66,7 +66,8 @@ sidebar_position: 5
 | **`FOUND()`** | Probe 運算元：指定名稱的設定已 Probe 成功才為真，讓機殼／子板設定依賴主機板 | [entity_manager](../BMC/entity_manager.md) |
 | **`Bind*`（如 `BindConnector`）** | Exposes 欄位：這筆紀錄要跟另一份設定裡同名紀錄合併才完整，典型是主機板上的風扇接頭＋機殼裡的風扇 | [entity_manager](../BMC/entity_manager.md) |
 | **`$bus`／`$address`／`$index`** | Entity Manager 模板變數，Probe 成功時代換成 FRU 所在 bus、位址、流水號，讓一份 JSON 涵蓋多個同款元件 | [entity_manager](../BMC/entity_manager.md) |
-| **`/var/configuration/system.json`** | Entity Manager 存下的完整偵測結果；韌體版本不變時開機會先沿用，再移除這次沒偵測到的裝置 | [entity_manager](../BMC/entity_manager.md) |
+| **`/var/configuration/system.json`** | Entity Manager 存下的完整偵測結果。韌體版本（同目錄 `version` 檔）沒變時，再次命中的裝置**直接沿用這裡的紀錄、不重讀 JSON**，所以在板子上改 JSON 或執行期改過門檻後，要停服務刪掉這個檔才會讀回設定檔 | [entity_manager](../BMC/entity_manager.md) |
+| **`ReScan`（Entity Manager）** | `xyz.openbmc_project.EntityManager` 上的 method，用啟動時載入的設定重跑一次 Probe；**不會重讀設定檔**，新增／刪除 JSON 要重啟服務 | [entity_manager](../BMC/entity_manager.md) |
 
 ### Yocto 建置
 

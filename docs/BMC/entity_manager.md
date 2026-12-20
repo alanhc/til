@@ -151,9 +151,9 @@ gpio-presence──┘                                          └── ...
 幾個實作細節值得知道：
 
 - **重新掃描有 500 ms 的 debounce**。fru-device 開機時會一口氣丟出大量物件，若每個都觸發一次掃描會很浪費，所以等訊號平息後才掃。
-- **開機先沿用上次的結果**。韌體版本沒變時，entity-manager 啟動會先載入上次存下的 `system.json`，讓感測器盡早出現；掃描完成約 10 秒後，再把這次沒偵測到的舊裝置移除，並記錄為「裝置被移除」。這個快取由 build 選項 `new-device-detection` 控制，預設開啟。
+- **開機時參考上次的結果**。韌體版本沒變時，entity-manager 啟動會載入上次存下的 `system.json` 當基準。這次掃描命中、而且 key 跟快取相同的裝置，**直接沿用快取裡那筆紀錄**，不重新讀 JSON。快取裡有、這次沒命中的裝置，掃描完成約 10 秒後記錄為「裝置被移除」。這個快取由 build 選項 `new-device-detection` 控制，預設開啟。副作用見下方實測。
 - **只做最小變動**。上游需求寫明支援多次偵測，例如主機上電、硬碟或 PSU 熱插拔，每次只新增或移除有變化的部分，不會整個重建。
-- **可以手動觸發**：entity-manager 在 D-Bus 上提供 `ReScan` method。
+- **可以手動觸發**：entity-manager 在 D-Bus 上提供 `ReScan` method。它只用啟動時載入的設定重跑一次 Probe，**不會重讀設定檔**。
 
 ## D-Bus 上的樣子
 
@@ -229,6 +229,172 @@ busctl call xyz.openbmc_project.EntityManager \
 4. **混用 AND / OR？** 確認從左到右的計算結果是你要的，不確定就加括號。
 5. **entity-manager 有沒有發佈？** 看 `busctl tree xyz.openbmc_project.EntityManager` 或 `/var/configuration/system.json`。
 6. **反應者有沒有接手？** 設定已在 D-Bus 上但沒有感測器，問題就在 dbus-sensors 那層，例如 `Type` 拼錯或該 daemon 沒裝進 image。
+
+## 在 QEMU bletchley 上實測
+
+環境：OpenBMC CI 的 bletchley image（`3.2.0-dev`，2026-12）跑在 QEMU 裡，entity-manager 原始碼對照 commit 9ec4d47。取得 image 與開機的方法見 [dbus-sensors 的實測](./dbus-sensors.md#在-qemu-bletchley-上實測)。
+
+### 偵測鏈斷在第一環
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.FruDevice
+/
+/xyz
+/xyz/openbmc_project
+/xyz/openbmc_project/FruDevice
+```
+
+FruDevice 什麼都沒掃到：QEMU 模擬的 EEPROM 裡沒有合法的 IPMI FRU 內容。bletchley 主機板的設定檔 Probe 寫的是 `FruDevice({'BOARD_PRODUCT_NAME': ...})`，所以主機板、以及用 `FOUND('Bletchley Baseboard')` 依附它的機殼設定（風扇、PID）全部不會成立。這正是除錯清單的第 1 步。
+
+### 唯一命中的設定：front panel
+
+開機後 entity-manager 只發佈了一份設定：
+
+```console
+root@bletchley:~# journalctl -u xyz.openbmc_project.EntityManager -o short-monotonic | grep -v MESSAGE_ID
+[   63.02] systemd[1]: Starting Entity Manager...
+[   69.74] systemd[1]: Started Entity Manager.
+[   81.13] entity-manager[970]: Clearing previous configuration
+[   82.80] entity-manager[970]: Probe path added: /xyz/openbmc_project/inventory/system/chassis0/frontpanel probed_by /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board boards config
+[   84.59] entity-manager[970]: Inventory Added: Bletchley Front Panel Board
+```
+
+上游 `bletchley_frontpanel.json` 有兩份同名設定，Probe 不是看 FRU，而是看 `Inventory.Decorator.Asset` 的 `Model`：
+
+```json
+"Probe": "xyz.openbmc_project.Inventory.Decorator.Asset({'Model': 'Bletchley_FPB_SI7021'})"
+```
+
+（另一份比對 `Bletchley_FPB_HDC1080`，Exposes 換成 HDC1080。）這個 `Model` 屬性由 settings daemon 提供，而且可寫：
+
+```console
+root@bletchley:~# busctl get-property xyz.openbmc_project.Settings \
+    /xyz/openbmc_project/inventory/system/chassis0/frontpanel \
+    xyz.openbmc_project.Inventory.Decorator.Asset Model
+s "Bletchley_FPB_SI7021"
+```
+
+所以偵測者不一定是 fru-device，**任何放上 D-Bus 的屬性都能當 Probe 的依據**。
+
+發佈出來的物件與介面：
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.EntityManager
+/xyz/openbmc_project/EntityManager
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+```
+
+| 物件 | 介面（省略 `xyz.openbmc_project.`） |
+|---|---|
+| `.../board/Bletchley_Front_Panel_Board` | `Inventory.Item.Board`、`Configuration.Probe`（Name、Probe、Type）、`Association.Definitions`、`AddObject` |
+| `.../FRONT_PANEL_TEMP` | `Configuration.Object`、`Configuration.SI7020`、`Configuration.SI7020.Thresholds0`～`Thresholds3` |
+| `/xyz/openbmc_project/EntityManager` | `EntityManager`（method `ReScan`） |
+
+幾個細節：
+
+- **門檻陣列被拆成 `Thresholds0..3` 四個介面**，每個都有 `Direction`、`Name`、`Severity`、`Value` 等 property 和一個 `Delete` method。
+- **Association 記下是誰讓它成立的**：`"probing" "probed_by" "/xyz/openbmc_project/inventory/system/chassis0/frontpanel"`，就是 journal 那行「Probe path added」。
+- `/var/configuration/system.json` 存的是**代換後**的結果：JSON 裡的 `"Address": "0x40"` 變成 `"Address": 64`。同目錄的 `version` 檔是韌體版本的 hash，用來判斷快取能不能用。
+
+### 改 Probe 依據的屬性：約 0.5 秒換一份設定
+
+把 `Model` 改成另一個值：
+
+```console
+root@bletchley:~# busctl set-property xyz.openbmc_project.Settings \
+    /xyz/openbmc_project/inventory/system/chassis0/frontpanel \
+    xyz.openbmc_project.Inventory.Decorator.Asset Model s Bletchley_FPB_HDC1080
+```
+
+```text
+[  126.04] Probe path added: .../chassis0/frontpanel probed_by .../board/Bletchley_Front_Panel_Board boards config
+[  126.43] Inventory Removed: Bletchley Front Panel Board
+[  126.52] Inventory Added: Bletchley Front Panel Board
+```
+
+`PropertiesChanged` 觸發重新掃描（中間有 500 ms debounce），SI7021 那份不再成立、HDC1080 那份成立。`FRONT_PANEL_TEMP` 上的介面從 `Configuration.SI7020` 換成 `Configuration.HDC1080`，`system.json` 也同步改寫。兩份設定同名，所以 log 看起來像同一塊板子被拔掉又插回去。
+
+`system.json` 的頂層 key 也跟著變了（`1140524171` → `2194451401`）。Probe 命中 D-Bus 物件的紀錄，key 是「probe 名稱 + 命中物件內容」的 hash；Probe 寫 `TRUE` 的紀錄，key 直接是設定的 `Name`（如 `"Demo A"`）。
+
+### 自己加設定測 Probe 語法
+
+在可寫的 `/etc/entity-manager/configurations/` 放一份測試設定：
+
+```json
+[
+  {"Name": "Demo A", "Probe": "TRUE", "Type": "Board",
+   "Exposes": [{"Name": "DEMO_EEPROM", "Type": "EEPROM_24C02", "Bus": 13, "Address": "0x57"}]},
+  {"Name": "Demo B", "Probe": "FOUND('Demo A')", "Type": "Board", "Exposes": []},
+  {"Name": "Demo Prec", "Probe": ["TRUE", "OR", "FALSE", "AND", "FALSE"], "Type": "Board", "Exposes": []},
+  {"Name": "Demo Missing", "Probe": "FOUND('No Such Board')", "Type": "Board", "Exposes": []}
+]
+```
+
+另外放兩個故意寫壞的檔案：`bad.json` 的 Probe 是 `"FOUND("`，`broken.json` 根本不是合法 JSON。重啟 entity-manager 後：
+
+```text
+Inventory Added: Demo A
+Inventory Added: Demo B
+Probe statement failed to parse: FOUND(
+invalid Probe statement in configuration 'Demo Bad'
+syntax error in /etc/entity-manager/configurations/broken.json
+```
+
+| 設定 | 結果 | 說明 |
+|---|---|---|
+| Demo A | 成立 | `TRUE` 永遠成立 |
+| Demo B | 成立 | `FOUND('Demo A')` 依附 A |
+| Demo Prec | **不成立** | `TRUE OR FALSE AND FALSE` 從左到右算是 `(TRUE OR FALSE) AND FALSE` = false；照一般優先順序會是 true |
+| Demo Missing | 不成立 | 依附的設定不存在，不會記 log |
+| Demo Bad／broken.json | 跳過 | 只跳過那一份，其他設定照常；daemon 不會掛掉 |
+
+Demo A 的 `EEPROM_24C02` 會由 entity-manager 自己建立 I2C 裝置，kernel 也接上了 at24 驅動：
+
+```console
+root@bletchley:~# cat /sys/bus/i2c/devices/13-0057/name
+24c02
+root@bletchley:~# dmesg | grep 13-0057
+[  215.63] at24 13-0057: supply vcc not found, using dummy regulator
+```
+
+### 執行期改值會留在快取裡
+
+Exposes 的 property 大多可寫。把門檻從 40 改成 50：
+
+```console
+root@bletchley:~# busctl set-property xyz.openbmc_project.EntityManager \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP \
+    xyz.openbmc_project.Configuration.SI7020.Thresholds0 Value d 50
+```
+
+`system.json` 立刻寫入 `"Value": 50.0`。重啟 entity-manager 後讀回來**還是 50**，而且 journal 沒有再印 `Inventory Added`。因為這些紀錄已在快取裡，裝置再次命中時直接沿用快取。
+
+### 坑：改了 JSON 卻沒生效
+
+反過來說，快取也會蓋掉你對 JSON 的修改。實驗：
+
+1. `/etc/entity-manager/configurations/c.json` 放一份 `TRUE` probe，Exposes 是 `TMP75` 位址 `0x48`。重啟後 D-Bus 上 `Address` 是 `t 72`（0x48）。
+2. 把檔案裡的 `0x48` 改成 `0x49`，重啟 entity-manager，`Address` **還是 `t 72`**。
+3. 停掉 entity-manager、刪掉 `/var/configuration/system.json` 再啟動，`Address` 才變成 `t 73`，前面改成 50 的門檻也回到 JSON 寫的 40。
+
+```bash
+systemctl stop xyz.openbmc_project.EntityManager
+rm /var/configuration/system.json
+systemctl start xyz.openbmc_project.EntityManager
+```
+
+判斷快取能不能用，看的是韌體版本，不是設定檔內容。正式更新韌體時版本會變、快取自然失效；**在板子上直接改 JSON 測試時，要記得清快取**。
+
+### 移除設定與 ReScan
+
+刪掉 `/etc/entity-manager/configurations/` 下的測試檔後：
+
+- **只呼叫 `ReScan` 沒用**：5 秒後 Demo A／B 還在 D-Bus 上。`ReScan` 只是用啟動時載入的設定重跑 Probe，不重讀檔案。
+- **重啟 entity-manager**：3 秒內 Demo 物件已從 D-Bus 消失，之後 `system.json` 裡也沒有了；約 15 秒後（掃描完成再等 10 秒）journal 才補記 `Inventory Removed: Demo A`。
+- **entity-manager 建立的 `13-0057` 還在**：設定消失時它不會把 I2C 裝置刪掉，要自己往 `delete_device` 寫位址。
+
+其他 daemon 怎麼接手 front panel 的設定（hwmontemp 建感測器、門檻事件），見 [D-Bus 筆記](../Linux/dbus.md) 與 [dbus-sensors](./dbus-sensors.md)。在這個 QEMU 環境裡，hwmontemp 換設定後印出 `Sensor name: FRONT_PANEL_TEMP, reading error!`，讀不到值。
 
 ## 參考
 
