@@ -33115,7 +33115,7 @@ device tree 用 `clock-frequency` 設定，**必須取這條 bus 上所有裝置
 OpenBMC 服務，負責產生並維護 **IPMI SEL**（System Event Log）——BMC 記錄硬體事件（感測器越限、power 事件等）的標準紀錄，供 `ipmitool sel` 這類傳統工具查詢。
 
 運作方式：
-- 監聽 D-Bus 上的事件（如 sensor threshold 觸發、其他服務發出的 SEL add 請求）。
+- 監聽 D-Bus 上的事件（sensor threshold、Host 狀態、watchdog 逾時等，每種都是 build 選項 `log-threshold`／`log-pulse`／`log-watchdog`…，平台不一定全開），以及接受其他服務呼叫 `IpmiSelAdd` 直接新增。
 - 把事件寫成 IPMI SEL entry（含 sensor type、event data、時間戳）。
 - 對外經 IPMI SEL 指令存取；OpenBMC 也可把事件對映到 Redfish LogService。
 
@@ -33126,9 +33126,11 @@ ipmitool sel list
 ipmitool sel clear
 ```
 
-- D-Bus 上 SEL entry 約在 `/xyz/openbmc_project/Logging/IPMI` 相關路徑。
+- `/xyz/openbmc_project/Logging/IPMI` 是 sel-logger 提供 `IpmiSelAdd` method 的 object，不是存放紀錄的地方。紀錄寫到哪裡看 build 選項：開 `send-to-logger` 就呼叫 phosphor-logging 的 `Create`，變成 `/xyz/openbmc_project/logging/entry/<N>`，SEL 欄位放在 `AdditionalData`；沒開則寫進 journal。
 
-與 phosphor-logging 的差異：後者是通用的 OpenBMC event/error log，sel-logger 專責產生「IPMI 相容」的 SEL 格式。
+與 phosphor-logging 的差異：後者是通用的 OpenBMC event/error log，sel-logger 專責產生「IPMI 相容」的 SEL 格式；開了 `send-to-logger` 時，sel-logger 的輸出就存在 phosphor-logging 裡。至於 `ipmitool sel list` 看不看得到，還要看平台 ipmid 的 SEL 實作從哪裡讀。
+
+在 QEMU 上用 `busctl monitor` 追 sel-logger 的實測（訂閱規則、`Create` 內容、ipmid 怎麼讀、IPMI SEL 為何是空的）見 [Linux/D-Bus](../Linux/dbus.md) 的「sel-logger 怎麼寫 SEL」一節。
 
 參考：https://github.com/openbmc/phosphor-sel-logger
 
@@ -48672,7 +48674,7 @@ mapper 本身是 `/usr/libexec/phosphor-objmgr/mapperx`。
    bus 廣播 `InterfacesAdded`。
 2. **dbus-sensors** 訂閱這個 signal，看到設定就建立對應的感測器 object，定期更新 `Value`。
 3. `Value` 變動時發出 `PropertiesChanged`，**phosphor-pid-control** 訂閱它來調風扇轉速，
-   **phosphor-sel-logger** 訂閱越限事件寫成 SEL。
+   **phosphor-sel-logger** 訂閱越限事件寫成 SEL（較早的分工，新平台不一定如此，見下面的實測）。
 
 加一顆新感測器時，只要 entity-manager 的設定有它，下游自動跟上，不用改任何一個 daemon。
 細節見 [Entity Manager](../BMC/entity_manager.md) 與 [Sensor Porting](../BMC/sensor_porting.md)。
@@ -48892,6 +48894,104 @@ type='signal',path_namespace='/xyz/openbmc_project/sensors/temperature/Virtual_I
   `The sensor is missing: Sensor timeout`，zone 一直掉進 failsafe，PWM 卡在 60%（153）。
   官方文件寫非風扇感測器的 `timeout` 預設是 0（不檢查），實測卻會逾時；明確寫 `"timeout": 0` 才正常。
   用 JSON 設定 swampd 時，溫度感測器的 `timeout` 最好明確寫出來。
+
+### sel-logger 怎麼寫 SEL
+
+資料流第 3 步的另一半是 **phosphor-sel-logger**：訂閱事件，寫成 IPMI 的 SEL（System Event Log）。
+同一台 bletchley 上實測，發現它的行為跟上面那張圖畫的不太一樣。
+
+**它訂閱什麼，要看 build 選項。** sel-logger 的每種事件監聽都是 build 時的開關
+（`log-threshold`、`log-pulse`、`log-watchdog`、`log-alarm`…），另有 `send-to-logger`
+決定紀錄送去 phosphor-logging 還是寫進 journal。從執行檔裡找得到的 match rule 只有兩條：
+
+```console
+root@bletchley:~# strings /usr/bin/sel-logger | grep "type='signal'"
+type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',arg0namespace='xyz.openbmc_project.State.Host'
+type='signal',interface='xyz.openbmc_project.Watchdog',member='Timeout'
+```
+
+也就是 Host 開關機狀態與 watchdog 逾時，**沒有門檻越限**。實際把 `Virtual_Inlet_Temp` 的
+`CriticalAlarmHigh` 設成 true，monitor 只看到 virtual-sensor 發出的 `PropertiesChanged`，
+sel-logger 完全沒有動作。原因在上游：meta-facebook 在 2026-10-14 的 commit e072b78e17
+把 `log-threshold` 拿掉了，理由是門檻事件改由感測器服務自己產生。所以「sel-logger 負責記越限」
+是較早的分工，新平台不一定如此。
+
+**實驗：改 Host 狀態。** 一邊監聽，一邊把 host1 的 `CurrentHostState` 改成 Running，再改回 Off：
+
+```bash
+busctl set-property xyz.openbmc_project.State.Host1 /xyz/openbmc_project/state/host1 \
+  xyz.openbmc_project.State.Host CurrentHostState s xyz.openbmc_project.State.Host.HostState.Running
+```
+
+當時的 unique name：phosphor-host-state-manager `:1.183`、sel-logger `:1.16`、
+phosphor-logging `:1.17`、ipmid `:1.149`。
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 35.035 | busctl → Host1，`Set CurrentHostState` | 手動改狀態 |
+| 35.054 | `:1.183` 發出 `PropertiesChanged` | 符合 sel-logger 的 match rule（`arg0namespace='xyz.openbmc_project.State.Host'`） |
+| 35.062 | `:1.16` → phosphor-logging，`Create` | sel-logger 寫一筆紀錄 |
+| 35.132 | `:1.17` 發出 `InterfacesAdded`（`/xyz/openbmc_project/logging/entry/68`） | 新紀錄出現在 D-Bus 上 |
+| 35.149–35.177 | `:1.149` → mapper `GetObject`、→ phosphor-logging `Get Associations`、`GetAll Logging.Entry` | ipmid 收到 `InterfacesAdded`，回頭讀這筆紀錄 |
+
+sel-logger 送出的 `Create`：
+
+```text
+‣ Type=method_call  Sender=:1.16  Destination=xyz.openbmc_project.Logging  Path=/xyz/openbmc_project/logging  Interface=xyz.openbmc_project.Logging.Create  Member=Create
+  MESSAGE "ssa{ss}" {
+          STRING "Host1 state is on";
+          STRING "xyz.openbmc_project.Logging.Entry.Level.Informational";
+          ARRAY "{ss}" {
+                  DICT_ENTRY "ss" {
+                          STRING "HOST_PATH";
+                          STRING "/xyz/openbmc_project/state/host1";
+                  };
+          };
+  };
+```
+
+這裡串了兩段 signal：Host 狀態的 `PropertiesChanged` 觸發 sel-logger，
+phosphor-logging 的 `InterfacesAdded` 再觸發 ipmid。中間那一步是普通的 method call。
+
+**sel-logger 也可以被直接呼叫。** 它在 D-Bus 上提供 `xyz.openbmc_project.Logging.IPMI` 介面，
+其他服務要記 SEL 時呼叫 `IpmiSelAdd`，參數是訊息、感測器路徑、事件資料、assert 方向、generator ID：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.Logging.IPMI /xyz/openbmc_project/Logging/IPMI \
+    xyz.openbmc_project.Logging.IPMI IpmiSelAdd ssaybq \
+    "Inlet temp upper critical going high" \
+    /xyz/openbmc_project/sensors/temperature/Virtual_Inlet_Temp 3 0x09 0x2d 0x28 true 0x20
+q 0
+```
+
+sel-logger 把它轉成一筆 Critical 等級的紀錄，SEL 欄位放在 `AdditionalData`：
+
+```console
+root@bletchley:~# busctl get-property xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/70 \
+    xyz.openbmc_project.Logging.Entry AdditionalData
+a{ss} 5 "EVENT_DIR" "1" "GENERATOR_ID" "32" "RECORD_TYPE" "2" "SENSOR_DATA" "092D28" "SENSOR_PATH" "/xyz/openbmc_project/sensors/temperature/Virtual_Inlet_Temp"
+```
+
+**但用 IPMI 查 SEL 是空的。** ipmid 同樣在 D-Bus 上提供 `xyz.openbmc_project.Ipmi.Server.execute`，
+可以不經網路直接送 IPMI 指令。送 Get SEL Info（NetFn Storage `0x0a`、Cmd `0x40`）：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.Ipmi.Host /xyz/openbmc_project/Ipmi \
+    xyz.openbmc_project.Ipmi.Server execute yyyaya{sv} 0x0a 0 0x40 0 0
+(yyyyay) 11 0 64 0 14 81 0 0 255 255 255 255 255 255 255 255 255 255 2
+```
+
+回應依序是 NetFn（`0x0b`）、LUN、Cmd、completion code `0`，接著 14 bytes 資料：
+SEL 版本 `0x51`、**筆數 `0 0`**。phosphor-logging 裡明明有紀錄，IPMI 卻看到零筆。
+
+原因是 bletchley 的 ipmid 載入了 Meta 的 OEM 指令庫（`/usr/lib/ipmid-providers/libzfboemcmds.so`），
+它的 SEL 存在自己的 `/var/log/fbSelRaw.json`，內容是 `{}`。也就是說，
+**「寫進 phosphor-logging」和「出現在 IPMI SEL」是兩件事**，中間怎麼接要看平台的 ipmid 實作。
+這台的 Redfish 也沒有開 EventLog，所以這些紀錄目前只看得到 D-Bus 上的 `logging/entry/*`。
+
+除錯時的教訓：事件「沒出現在 SEL」可能斷在三個地方——產生端沒發 signal、
+sel-logger 沒訂閱那種事件（build 選項）、或 ipmid 不從 phosphor-logging 讀 SEL。
+用 `busctl monitor` 可以直接看出斷在哪一段。
 
 ### 前面講的限制在 OpenBMC 也成立
 
