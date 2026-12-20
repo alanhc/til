@@ -810,3 +810,25 @@ sidebar_position: 1
 | **denial 三分類** | 撞到 neverallow 的（架構問題，最優先，因為修法可能很大）→ 重複大量出現的（通常單一根因，處理一次解決一片）→ 零星出現的（最後看，有些會在前兩類修完後自然消失）。**最容易犯的錯是逐條 allow 下去**，把噪音藏起來或掩蓋真正的架構問題 |
 | **rollback index 是單向的** | 開發機上不小心燒了較新版本，之後想燒回舊版可能被防降級機制擋住 |
 | **先開機、再收尾** | 盡早換到「能開機」的狀態，哪怕功能大量殘缺。理由不是為了看到桌面，而是**把未知變成可計數**——開機前你無法回答「還要多久」，開機後問題變成一份可排序、可估時、可砍的清單 |
+
+---
+
+## 二十九、App 開發：Room、DataStore 與測試
+
+> 出自 [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試](../Android/compose-todo-room-datastore.md)。
+
+| 名詞 | 說明 |
+|---|---|
+| **Room** | Jetpack 的 SQLite 封裝：用 `@Entity` 定義資料表、`@Dao` 寫 SQL、`@Database` 組起來，KSP 在編譯時產生實作（`*_Impl`）並檢查 SQL |
+| **Room 3** | 改用 KMP 風格的 SQLite driver API：Maven group 與套件改成 `androidx.room3`、DAO 只能是 `suspend` 或回傳 `Flow` 等可觀察型別、建資料庫要 `setDriver(...)` |
+| **`AndroidSQLiteDriver`** | 使用系統內建 SQLite 的 driver；另一個選擇是自帶 native library 的 `BundledSQLiteDriver` |
+| **Room migration** | Entity 欄位改變時要把 `@Database(version)` 加 1 並提供 migration，否則開啟舊資料庫時會閃退 |
+| **Preferences DataStore** | 取代 SharedPreferences 的非同步鍵值儲存，用 `Flow` 讀、`edit {}` 寫；每次寫入都整個檔案重寫，適合少量設定 |
+| **`preferencesDataStore` delegate** | 在頂層宣告 `Context.xxx by preferencesDataStore(name)`，確保同一個檔案只有一個 DataStore 實例（開兩個會丟例外） |
+| **KSP** | Kotlin Symbol Processing，Room 等函式庫用它在編譯時產生程式碼；取代較慢的 kapt |
+| **`stateIn` / `WhileSubscribed`** | 把冷的 `Flow` 轉成有目前值的 `StateFlow`；`WhileSubscribed(5_000)` 在沒有觀察者 5 秒後停止收集，旋轉螢幕時不用重新查詢 |
+| **`viewModelFactory`** | 建立需要建構子參數的 ViewModel；搭配 `APPLICATION_KEY` 取得 `Application`，讓依賴能從外部傳入、測試時換成假物件 |
+| **`MainDispatcherRule`** | 單元測試常用的 JUnit rule：用 `Dispatchers.setMain()` 把 `viewModelScope` 用的 Main 換成 `TestDispatcher` |
+| **`backgroundScope`** | `runTest` 提供的 scope，裡面的 coroutine 會在測試結束時自動取消；常用來保持收集 `WhileSubscribed` 的 `StateFlow` |
+| **in-memory database** | `Room.inMemoryDatabaseBuilder` 建立只存在記憶體的資料庫，每個測試都是乾淨狀態，用來在裝置上測真的 SQL |
+| **instrumented test** | 放在 `src/androidTest`、跑在模擬器或實機上的測試（`connectedDebugAndroidTest`）；相對於在電腦 JVM 上跑的 local unit test（`src/test`） |
