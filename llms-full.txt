@@ -1738,7 +1738,10 @@ Android 平台架構
 | **`Exposes`** | Entity Manager JSON 中描述「該板提供哪些 sensor/裝置」的欄位 | [entity_manager](../BMC/entity_manager.md) |
 | **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `BOARD_PRODUCT_NAME`）以 regex 比對，命中才套用該設定。**`AND`／`OR` 沒有優先順序，嚴格從左到右**，混用時要加括號 | [entity_manager](../BMC/entity_manager.md) |
 | **`xyz.openbmc_project.Configuration.*`** | 探測成功後 Entity Manager 放上 D-Bus 的設定物件，供 dbus-sensors、phosphor-pid-control 等訂閱 | [entity_manager](../BMC/entity_manager.md) |
-| **dbus-sensors** | 訂閱 Entity Manager 設定、動態建立 sensor 的服務群 | [entity_manager](../BMC/entity_manager.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **dbus-sensors** | 訂閱 Entity Manager 設定、動態建立 sensor 的服務群；一類感測器一支 daemon，物件放在 `/xyz/openbmc_project/sensors/<種類>/<Name>` | [dbus-sensors](../BMC/dbus-sensors.md)、[entity_manager](../BMC/entity_manager.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **`PowerState`（dbus-sensors）** | 感測器何時讀：`Always`（預設）、`On`、`BiosPost`、`ChassisOn`；條件不成立時標 `Available = false`，不算故障 | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`Available` vs `Functional`** | Sensor 物件上兩個狀態：`Available` 是「現在該不該有讀值」，`Functional` 是「感測器有沒有壞」；連續 5 次讀取失敗才把 `Functional` 設成 false | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **Threshold `Severity`** | Entity Manager 門檻設定的等級：0 = Warning、1 = Critical、2–4 = PerformanceLoss／SoftShutdown／HardShutdown；hysteresis 未設時為量程 1% | [dbus-sensors](../BMC/dbus-sensors.md) |
 | **Entity Manager 的價值** | 同一份 image 支援多種板型；新增硬體多半只要加 JSON，不必改 C++ | [entity_manager](../BMC/entity_manager.md) |
 | **Entity（Entity Manager）** | 實體上獨立、可偵測、可插拔的元件（主機板、PSU、PCIe 卡）；刻意不用 FRU／Component 等已有窄定義的詞 | [entity_manager](../BMC/entity_manager.md) |
 | **偵測者／反應者（detector／reactor）** | Entity Manager 架構的兩端：偵測者（fru-device、peci-pcie、smbios-mdr、gpio-presence）把看到的硬體放上 D-Bus；反應者（dbus-sensors、phosphor-pid-control）讀設定去做事。entity-manager 本身只做中間的比對與發佈 | [entity_manager](../BMC/entity_manager.md) |
@@ -2025,7 +2028,13 @@ Android 平台架構
 | **fan PID** | `fan -> pwm`：以風扇轉速（RPM）為回授做閉迴路 | [pid_control](../BMC/pid_control.md) |
 | **Stepwise** | 查表式的**非 PID** 控制方式 | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **PID 參數** | `proportionalCoeff`(P)、`integralCoeff`(I)、`derivativeCoeff`(D)、`setpoint`、`samplePeriod` | [pid_control](../BMC/pid_control.md) |
-| **設定來源的演進** | 傳統用 `/etc/phosphor-pid-control/config.json`；現多改由 **Entity Manager** 產生的 D-Bus 設定動態載入（config type：`Pid`、`Pid.Zone`、`Stepwise`、`Fan`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
+| **串接式控制（cascade）** | thermal 控制器各自算出 setpoint → zone 取最大值、被 ceiling 最小值壓住、不低於 `minThermalOutput` → fan 控制器轉成 PWM。風扇迴路 100 ms、溫度迴路 1000 ms | [pid_control](../BMC/pid_control.md) |
+| **`temp` vs `margin` 控制器** | `temp` 取輸入最大值（越大越熱），`margin` 取最小值（離門檻越近越熱）。因為 error＝setpoint−input，**`temp` PID 的 P／I 係數要填負數** | [pid_control](../BMC/pid_control.md) |
+| **feed-forward 直通** | fan PID 設 P=I=0、FF gain=1 → output＝setpoint，thermal 層直接決定 PWM%，不做轉速閉迴路 | [pid_control](../BMC/pid_control.md) |
+| **failsafe 觸發條件** | 感測器逾時、`Functional` false／critical 告警／讀值非有限數、D-Bus 物件不存在、unavailable、**margin ≤ 0**；輸出取 max(PID, failsafePercent)，`strict-failsafe-pwm` 則強制等於 | [pid_control](../BMC/pid_control.md) |
+| **`Control.Mode`（fanctrl）** | `/xyz/openbmc_project/settings/fanctrl/zoneN` 的 `Manual`（切手動，swampd 停止寫 PWM）與 `FailSafe`（唯讀狀態） | [pid_control](../BMC/pid_control.md) |
+| **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
+| **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **phosphor-fan-presence** | 風扇存在偵測與轉速控制服務 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **`pwm-fan`** | kernel 的風扇控制驅動 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **Linux thermal framework** | kernel 自己的散熱框架：`/sys/class/thermal/thermal_zoneN/`、trip point、cooling device。視平台是否採用 | [thermal](../BMC/thermal.md) |
@@ -2272,6 +2281,7 @@ Android 平台架構
 | [OpenBMC 總覽](../BMC/openbmc.md) | 全貌：Yocto 建置（recipe `.bb`／`.bbappend`／`meta-layer`、build 產物與工作目錄路徑、唯讀 rofs + rwfs overlay），核心元件（phosphor-dbus-interfaces、entity-manager、phosphor-logging 與事件子系統），對外介面（Redfish、bmcweb 的 D-Bus→JSON 翻譯角色、SSE 長連線收事件） |
 | [D-Bus](../BMC/dbus.md) | OpenBMC 的通訊骨幹：service／object path／interface／member 四層定址，property·method·signal 三種成員；`busctl list`／`tree`／`introspect`／`get-property`／`call`／`monitor` 逐一示範，含 type signature 對照表；末段講如何用 YAML + sdbusplus 建立自己的 service |
 | [Entity Manager](../BMC/entity_manager.md) | 偵測者 → entity-manager → 反應者三角色分工；JSON 設定（`Probe`／`Exposes`／`Bind*`／`$bus`/`$index` 模板）、Probe 語法（AND/OR 無優先順序、`FOUND()`）、掃描與 debounce、D-Bus 路徑與 `Configuration.<Type>` 介面、自行建立 EEPROM／I2C mux、設定檔要 upstream 不放 meta layer、感測器沒出現的除錯順序 |
+| [dbus-sensors](../BMC/dbus-sensors.md) | entity-manager 的反應者：一類感測器一支 daemon（hwmontemp、psu、adc、fan、intelcpu、nvme、external…）；找設定 → 必要時 `new_device` → 從 hwmon 反查 bus/address → 輪詢；`/xyz/openbmc_project/sensors/<種類>/<Name>` 與 Sensor.Value／Threshold／Availability／OperationalStatus 介面；門檻 Severity 與 hysteresis、`PowerState`、連續 5 次失敗才判故障；風扇 PWM 交給 pid-control；除錯順序 |
 | [Yocto Project](../BMC/yocto.md) | OpenBMC 的 firmware image 建置框架：bitbake／recipe(`.bb`)／`.bbappend`／layer(`meta-*`)，`. setup <machine>` 後 `bitbake obmc-phosphor-image`，產物落在 `tmp/deploy/images/` |
 | [在自己的筆電上開機 NVIDIA GB200 NVL 的 BMC firmware](../BMC/gb200nvl-qemu.md) | **把上面那套 Yocto 流程實際跑一遍的完整紀錄**，對象是 OpenBMC 樹內 `meta-nvidia` 的 `gb200nvl-obmc`——真實資料中心平台的 BMC 設定，且 QEMU 自 10.1 起內建由 NVIDIA 送上游的 `gb200nvl-bmc` machine，不需要實體機櫃。先讀 machine conf 能得到什麼（flash 分割 64 MB、`require pldm.inc` 讓 PLDM／MCTP 是平台原生而非自己加、`QB_MACHINE` 直接寫好怎麼開）。三個坑：發行版的 QEMU 太舊而 **`bitbake qemu-system-native` 可以免 sudo 生一份 11.0.2**（該 recipe 沒有任何 machine patch，反過來證明 machine 已在 upstream）；編出來的 QEMU 要設 `LD_LIBRARY_PATH`，否則載到系統舊版 `libslirp` 而報 `SLIRP_4.9 not found`；30 GB RAM 配 `-j 16` 會被 OOM killer 砍掉 `cc1plus`，要降平行度並開 `BB_PRESSURE_MAX_MEMORY`。最後用 PLDM 交握驗證——**`pldmd` 自己就是 responder，不需要 host**，在 `lo` 上指派 EID 後 `pldmtool base GetPLDMTypes`，並把 raw 位元組對回 DSP0240 header 自行驗算。末節誠實劃線：這證明的是軟體側能力，不是硬體 bring-up 經驗 |
 | [Git / Gerrit Workflow](../BMC/git.md) | OpenBMC 上游的 Gerrit code review 流程：一個 commit = 一個 change，用 `git review` 推送、`Change-Id` 追蹤修訂、`Code-Review +2` 才可合併、每個 commit 要 `Signed-off-by` |
@@ -2323,7 +2333,7 @@ Android 平台架構
 | [hwmon](../BMC/hwmon.md) | Linux hwmon 子系統以統一 sysfs（`/sys/class/hwmon/hwmonN/`、`temp1_input` 等命名慣例）暴露溫度／電壓／電流／風扇／功率；driver 註冊成 hwmon device，phosphor-hwmon 讀值轉成 D-Bus 的 `xyz.openbmc_project.Sensor.Value` |
 | [Sensor Porting](../BMC/sensor_porting.md) | 打通四層的完整流程：**hwmon** sysfs 命名慣例與單位（全整數放大）；**entity-manager** 用 JSON 的 `Probe`／`Exposes` 做執行期硬體偵測；**FruDevice** 掃 EEPROM 認板子（整條鏈的起點）；**dbus-sensors** 各 daemon 分工與驗證指令；末附 8 步移植檢查清單 |
 | [Thermal Management](../BMC/thermal.md) | BMC 散熱管理概念：thermal zone、thermal margin vs absolute、failsafe；OpenBMC 閉迴路由 phosphor-pid-control 執行（設定多由 Entity Manager 動態提供），對外經 Redfish `Chassis/.../Thermal` 呈現 |
-| [PID Control](../BMC/pid_control.md) | phosphor-pid-control 閉迴路風扇控制 daemon：PID zone、thermal PID(`temp->margin`)／fan PID(`fan->pwm`)／Stepwise 查表、failsafe，P／I／D 與 setpoint 參數，設定多由 Entity Manager 產生的 D-Bus config 載入 |
+| [PID Control](../BMC/pid_control.md) | phosphor-pid-control（`swampd`）完整導覽：在 OpenBMC 的位置（被動監聽 D-Bus 感測器 → 寫 sysfs `pwmN` 或 `Control.FanPwm`）、zone 與**串接式控制**（thermal 控制器各出 setpoint → zone 取最大、被 ceiling 壓住、不低於 `minThermalOutput` → fan 控制器）、100 ms／1000 ms 兩個週期、`fan`／`temp`／`margin`／`stepwise` 的輸入合併規則；照原始碼列出 PID 公式（P／I／D／FF、clamp、slew），**`temp` PID 係數要用負數、`slewNeg` 要填負值**，以及 P=I=0、FF gain=1 讓 fan 層直接輸出 PWM% 的常見寫法；設定搜尋順序（`./` → `/var/lib/swampd` → `/usr/share/swampd`，都沒有才讀 Entity Manager）、JSON 與 EM key 對照、`Profiles`／`MissingIsAcceptable`／`InputUnavailableAsFailed`；failsafe 六種觸發條件與輸出規則；`Control.Mode` 切手動；`-l`／`-t`／`-g` 與 `/etc/thermal.d/` 開關檔、調參流程與常見問題 |
 
 ---
 
@@ -2408,6 +2418,7 @@ Schematic 判讀（i2c topology / address table）
    → hwmon                      ← 讀值怎麼出現在 /sys/class/hwmon
    → Sensor Porting             ← hwmon → dbus-sensors → entity manager → fru
    → Entity Manager             ← 用 JSON 描述硬體、動態探測
+   → dbus-sensors               ← 讀感測器放上 D-Bus 的反應者
    → PID Control / Thermal      ← 讓風扇跟著這顆 sensor 轉
 ```
 
@@ -26184,6 +26195,217 @@ socat -d -d pty,raw,echo=0 pty,raw,echo=0
 
 ---
 
+## dbus-sensors
+
+
+dbus-sensors 是 OpenBMC 裡**把感測器讀值放上 D-Bus** 的一組 daemon。溫度、電壓、電流、功率、風扇轉速都靠它們讀出來，再以統一的 `xyz.openbmc_project.Sensor.*` 介面提供給 Redfish、IPMI 和風扇控制使用。
+
+它是 [Entity Manager](./entity_manager.md) 架構裡的「反應者」：entity-manager 判斷哪些硬體存在並發佈設定，dbus-sensors 讀這些設定去建立感測器。移植新板子時怎麼從 hwmon 一路查到 D-Bus，見 [sensor_porting](./sensor_porting.md)。
+
+## 在整條鏈中的位置
+
+```text
+JSON 設定 (Exposes) ─→ entity-manager ─→ D-Bus: inventory/.../Configuration.TMP75
+                                                    │
+                                                    ▼
+kernel driver ─→ /sys/class/hwmon/hwmonN/temp1_input ─→ hwmontempsensor
+                                                    │
+                                                    ▼
+                         D-Bus: /xyz/openbmc_project/sensors/temperature/Inlet_Temp
+                                                    │
+                     ┌──────────────────────────────┼──────────────────────┐
+                     ▼                              ▼                      ▼
+                  bmcweb (Redfish)          phosphor-pid-control     ipmid (SDR)
+```
+
+dbus-sensors 夾在 kernel 與 D-Bus 消費者中間。它不知道板子長什麼樣，只認得 D-Bus 上 `Configuration.<Type>` 的設定；它也不決定風扇要轉多快，只負責回報讀值與提供 PWM 寫入點。
+
+## 設計特點
+
+上游 README 列的幾個特點：
+
+- **執行期可重新設定**：設定來自 D-Bus（通常是 entity-manager），硬體插拔時感測器跟著增減，不用重開 daemon。
+- **一類感測器一支 daemon**：一支 daemon 出 bug 不容易波及其他類型，改某類感測器也只動一支。
+- **單執行緒、非同步**：用 sdbusplus 的 asio 綁定，計時器驅動輪詢，不開多執行緒。
+- **多種資料來源**：hwmon sysfs、IIO、直接透過 driver 或 bus 協定（PECI、IPMB、MCTP 等）讀取。
+
+## 有哪些 daemon
+
+每支都是獨立的 systemd service（`xyz.openbmc_project.<name>.service`），可在 build 時用 meson 選項個別關掉：
+
+| daemon | 讀什麼 | 資料來源 |
+|---|---|---|
+| `hwmontempsensor` | I2C 溫度、溼度、氣壓感測器（TMP75、LM75A、EMC1413…） | hwmon、IIO |
+| `psusensor` | PSU 與 PMBus 裝置（hot-swap controller、VR）的電壓、電流、功率、溫度、風扇 | hwmon |
+| `adcsensor` | SoC 內建 ADC 量到的電壓（例如 12V、3.3V 電源軌） | IIO（經 `iio-hwmon` 轉成 hwmon） |
+| `fansensor` | 風扇轉速（tach）、PWM、風扇在位 GPIO | hwmon |
+| `intrusionsensor` | 機殼開闔 | GPIO 或晶片暫存器 |
+| `intelcpusensor` | Intel CPU／DIMM 溫度 | PECI |
+| `ipmbsensor` | 透過 IPMB 向其他控制器（如 ME）讀感測器 | IPMB |
+| `nvmesensor` | NVMe 硬碟溫度 | NVMe-MI |
+| `mcutempsensor` | 板上 MCU 回報的溫度 | SMBus |
+| `exitairsensor` | 依風量與功耗**計算**出的出風口溫度 | 其他 D-Bus 感測器 |
+| `externalsensor` | 值由別的程式透過 D-Bus 寫入的虛擬感測器 | D-Bus |
+| `nvidiagpusensor`、`smbpbisensor` | NVIDIA GPU 的溫度、功耗等 | MCTP、SMBPBI |
+
+同一 repo 裡還有幾支不算是讀值感測器、但同樣以 entity-manager 設定驅動的 daemon：`mctpreactor`（依設定建立 MCTP endpoint）、`leakdetector`（液冷漏液偵測）、`cablemonitor`（線材連接狀態）。
+
+## 一支 daemon 怎麼運作
+
+以最常見的 `hwmontempsensor` 為例，其他 daemon 大同小異：
+
+### 1. 找設定
+
+daemon 內建一張「認得哪些 `Type`」的表，例如 `TMP75` 對應 kernel driver `tmp75`。啟動時查詢 D-Bus 上 inventory 底下所有 `xyz.openbmc_project.Configuration.TMP75` 等介面的物件，取得每顆感測器的 `Name`、`Bus`、`Address`、門檻等設定。
+
+### 2. 必要時建立 I2C 裝置
+
+如果該位址還沒有 kernel 裝置，daemon 會自己往 `/sys/bus/i2c/devices/i2c-<Bus>/new_device` 寫入「driver 名稱 位址」，請 kernel 實例化裝置並綁上 driver；設定被移除時則寫 `delete_device` 拆掉。所以**可插拔元件上的感測器不必寫進 device tree**，等 entity-manager 確認元件存在才建立。
+
+### 3. 對應到 hwmon 檔案
+
+driver 綁上後會在 `/sys/class/hwmon/hwmonN/` 產生 `temp1_input` 之類的檔案。`hwmonN` 的編號每次開機可能不同，所以 daemon 不靠編號，而是**從 hwmon 目錄往上找到所屬的 I2C 裝置**（例如 `6-0049`），解析出 bus 與 address，再跟設定比對。
+
+一顆晶片有多個通道時（例如遠端溫度二極體），設定用 `Name`、`Name1`、`Name2`… 分別對應 `temp1_input`、`temp2_input`、`temp3_input`。
+
+### 4. 定時輪詢
+
+每顆感測器有一個 asio 計時器，`hwmontempsensor` 預設每 0.5 秒讀一次，可用設定裡的 `PollRate`（單位秒）調整。hwmon 讀到的是放大過的整數（溫度是毫度 C），daemon 換算後寫進 D-Bus 的 `Value` property。
+
+為了不讓 D-Bus 被微小波動洗版，**變化小於量程的 0.01% 時不更新 property**，也就不會送出 `PropertiesChanged`。
+
+### 5. 跟著設定變化
+
+daemon 監聽 inventory 底下 `Configuration.<Type>` 介面的變化與移除。收到變化後等 1 秒（debounce），再依新設定增減感測器。這就是 PSU 熱插拔、子板被偵測到後，對應感測器會自動出現或消失的原因。
+
+## D-Bus 上的樣子
+
+每顆感測器是一個物件：
+
+```text
+service : xyz.openbmc_project.HwmonTempSensor     ← 每支 daemon 各有自己的 service name
+path    : /xyz/openbmc_project/sensors/<種類>/<Name>
+```
+
+`<種類>` 由單位決定：
+
+| 種類 | 單位 |
+|---|---|
+| `temperature` | DegreesC |
+| `voltage` | Volts |
+| `current` | Amperes |
+| `power` | Watts |
+| `fan_tach` | RPMS |
+| `fan_pwm` | Percent |
+| `humidity`、`pressure`、`airflow`… | PercentRH、Pascals、CFM… |
+
+`<Name>` 是設定裡的 `Name`，空白等不合法字元換成底線，所以 `"Inlet Temp"` 會變成 `/xyz/openbmc_project/sensors/temperature/Inlet_Temp`。
+
+物件上常見的介面：
+
+| 介面 | 內容 |
+|---|---|
+| `xyz.openbmc_project.Sensor.Value` | `Value`（讀值）、`Unit`、`MinValue`、`MaxValue` |
+| `xyz.openbmc_project.Sensor.Threshold.Warning` | `WarningHigh`／`WarningLow` 門檻值，`WarningAlarmHigh`／`WarningAlarmLow` 是否觸發 |
+| `xyz.openbmc_project.Sensor.Threshold.Critical` | 同上，Critical 等級 |
+| `xyz.openbmc_project.State.Decorator.Availability` | `Available`：現在該不該有讀值（例如主機關機時 CPU 溫度不可用） |
+| `xyz.openbmc_project.State.Decorator.OperationalStatus` | `Functional`：感測器是否被判定故障 |
+| `xyz.openbmc_project.Association.Definitions` | 指回 inventory 裡所屬的硬體（例如這顆溫度屬於哪張板子） |
+
+消費者只看這些標準介面，不在乎讀值來自哪支 daemon。這是 bmcweb 能用同一段程式碼產生所有 Redfish `Sensors` 資源的原因。
+
+## 門檻（Thresholds）
+
+門檻寫在 JSON 的 `Exposes` 裡：
+
+```json
+"Thresholds": [
+  { "Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 85 },
+  { "Direction": "greater than", "Name": "upper non critical", "Severity": 0, "Value": 75 },
+  { "Direction": "less than",    "Name": "lower critical", "Severity": 1, "Value": 5 }
+]
+```
+
+- **`Severity`** 決定等級：`0` = Warning、`1` = Critical，另有 `2`–`4` 對應 PerformanceLoss、SoftShutdown、HardShutdown。
+- **`Direction`** 決定是上限（`greater than` → `*High`）還是下限（`less than` → `*Low`）。
+- **`Hysteresis`** 可選。沒寫時預設是量程的 1%，避免讀值在門檻附近抖動時警報反覆觸發又解除。
+
+讀值越過門檻時，daemon 把對應的 `*AlarmHigh`／`*AlarmLow` 設成 true 並送出 signal，事件記錄（sel-logger、phosphor-logging）和 Redfish 事件就從這裡來。門檻值也可以從 D-Bus 改寫，daemon 會把新值寫回 entity-manager 的設定。
+
+## 主機電源狀態：`PowerState`
+
+很多感測器只在主機開機時才有意義：CPU、DIMM、VR 在主機關機時沒供電，讀了只會得到錯誤或 0。設定裡的 `PowerState` 控制何時讀：
+
+| 值 | 何時讀 |
+|---|---|
+| `Always`（預設） | 一直讀，BMC 待機電源下就有的感測器用這個 |
+| `On` | 主機上電後才讀 |
+| `BiosPost` | 主機上電且 BIOS POST 完成後才讀 |
+| `ChassisOn` | 機殼電源開啟後才讀 |
+
+daemon 監聽 phosphor-state-manager 在 D-Bus 上的電源狀態。條件不成立時，感測器停止輪詢並標成 `Available = false`，而**不是**記成故障，也不會累計錯誤。主機開機後再恢復讀取。
+
+## 故障判定
+
+讀取失敗不會立刻判定故障。daemon 會累計錯誤次數，**連續 5 次**讀取失敗才把 `Functional` 設成 false、讀值設為 NaN。中間只要有一次讀成功，計數就歸零。
+
+若讀取失敗時電源條件本來就不成立（例如主機剛關機），則只標記為不可用，不累計錯誤。這兩個狀態分開，Redfish 才能區分「感測器壞了」和「現在本來就讀不到」。
+
+## 風扇與 PWM
+
+`fansensor` 同時處理兩件事：
+
+- **轉速**：讀 `fanN_input`，放在 `/xyz/openbmc_project/sensors/fan_tach/<Name>`。
+- **PWM**：讀寫 `pwmN`，放在 `/xyz/openbmc_project/sensors/fan_pwm/<Name>`，同時提供 `xyz.openbmc_project.Control.FanPwm` 介面讓人寫入。
+
+dbus-sensors 本身**不做風扇控制**，只提供 PWM 寫入點。實際閉迴路由 [phosphor-pid-control](./pid_control.md) 負責：它讀溫度感測器、算出 PWM，再寫回 `fansensor` 提供的物件。
+
+風扇接頭與風扇本體分屬主機板和機殼，在 entity-manager 用 `BindConnector` 配對。接頭寫 `Pwm`、`Tachs` 欄位，風扇寫門檻；兩邊都被偵測到後 `fansensor` 才建立完整的風扇感測器。
+
+## 常用檢查指令
+
+```bash
+# 列出所有感測器
+busctl tree --list xyz.openbmc_project.HwmonTempSensor
+busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetSubTreePaths sias /xyz/openbmc_project/sensors 0 0
+
+# 看一顆感測器的值、門檻、狀態
+busctl introspect xyz.openbmc_project.HwmonTempSensor \
+  /xyz/openbmc_project/sensors/temperature/Inlet_Temp
+
+# 對照 kernel 層的原始讀值（毫度 C）
+cat /sys/class/hwmon/hwmon*/name
+cat /sys/class/hwmon/hwmonN/temp1_input
+
+# 看 daemon 的 log
+journalctl -u xyz.openbmc_project.hwmontempsensor
+```
+
+`GetSubTreePaths` 透過 ObjectMapper 查，不需要知道感測器由哪支 daemon 提供。
+
+## 感測器沒出現或讀值不對
+
+1. **entity-manager 有沒有發佈設定？** 用 `busctl tree xyz.openbmc_project.EntityManager` 找你的 `Exposes` 項目。沒有的話問題在 Probe 或 JSON，見 [Entity Manager 的除錯段](./entity_manager.md#除錯感測器沒出現時)。
+2. **`Type` 有沒有被某支 daemon 認得？** 拼錯或該型號不在 daemon 的支援表裡，設定就沒人接手。
+3. **那支 daemon 有沒有裝進 image、有沒有在跑？** 檢查對應的 systemd service。
+4. **kernel 裝置有沒有建起來？** 看 `/sys/bus/i2c/devices/<bus>-00<addr>/` 是否存在、driver 是否綁上。
+5. **hwmon 有沒有讀值？** 直接 `cat` 對應的 `*_input`。這裡就讀不到，是硬體或 driver 問題。
+6. **讀值是 NaN 或不更新？** 先看 `Available`：false 多半是 `PowerState` 條件不成立。再看 `Functional`：false 代表連續讀取失敗。
+7. **讀值數量級不對？** ADC 感測器檢查 `ScaleFactor`（分壓電阻的倍率），PSU 類檢查各通道的 `<Label>_ScaleFactor`／`<Label>_Offset`，以及 PMBus 裝置的格式換算（見 [pmbus](./pmbus.md)）。
+
+## 參考
+
+- dbus-sensors repo：https://github.com/openbmc/dbus-sensors
+- Sensor 介面定義（phosphor-dbus-interfaces）：https://github.com/openbmc/phosphor-dbus-interfaces/tree/master/yaml/xyz/openbmc_project/Sensor
+- 設定欄位 schema：https://github.com/openbmc/entity-manager/tree/master/schemas
+- 入門範例 My First Sensors：https://github.com/openbmc/entity-manager/blob/master/docs/my_first_sensors.md
+- ExternalSensor 設計文件：https://github.com/openbmc/docs/blob/master/designs/external-sensor.md
+
+相關筆記：[entity_manager](./entity_manager.md)、[sensor_porting](./sensor_porting.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[pmbus](./pmbus.md)、[thermal](./thermal.md)、[dbus](./dbus.md)。
+
+---
+
 ## D-Bus
 
 
@@ -27706,7 +27928,7 @@ busctl call xyz.openbmc_project.EntityManager \
 - D-Bus API：https://github.com/openbmc/entity-manager/blob/master/docs/entity_manager_dbus_api.md
 - 入門範例 My First Sensors：https://github.com/openbmc/entity-manager/blob/master/docs/my_first_sensors.md
 
-相關筆記：[sensor_porting](./sensor_porting.md)、[fru](./fru.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[hotplug](./hotplug.md)、[dbus](./dbus.md)。
+相關筆記：[dbus-sensors](./dbus-sensors.md)、[sensor_porting](./sensor_porting.md)、[fru](./fru.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[hotplug](./hotplug.md)、[dbus](./dbus.md)。
 
 ---
 
@@ -31387,27 +31609,362 @@ Merge
 
 ---
 
-## PID Control (phosphor-pid-control)
+## PID Control（phosphor-pid-control）
 
 
-OpenBMC 的風扇/散熱閉迴路控制 daemon，依感測器讀值動態調整風扇 PWM，避免過熱也避免全速空轉。
+phosphor-pid-control 是 OpenBMC 的**風扇閉迴路控制 daemon**，執行檔叫 `swampd`，systemd unit 是 `phosphor-pid-control.service`。它持續讀取溫度與風扇轉速，用 PID（或查表）算出每個散熱分區該給多少 PWM，讓元件不過熱，同時避免風扇一直全速空轉。
 
-核心概念：
-- **PID zone**：一個散熱分區，包含一組輸入 sensor 與輸出風扇。
-- **控制迴路**：
-  - `temp -> margin/setpoint`（thermal PID）：讀溫度算出目標。
-  - `fan -> pwm`（fan PID）：以風扇轉速 (RPM) 為回授做閉迴路。
-  - 也支援 `Stepwise`（查表式）非 PID 控制。
-- **failsafe**：sensor 失聯或超時時，風扇拉到安全高轉速。
-- 參數：`proportionalCoeff`(P)、`integralCoeff`(I)、`derivativeCoeff`(D)、`setpoint`、`samplePeriod`。
+散熱管理的整體概念見 [Thermal Management](./thermal.md)；感測器怎麼出現在 D-Bus 上見 [hwmon](./hwmon.md)；設定怎麼從 Entity Manager 產生見 [Entity Manager](./entity_manager.md)。
 
-設定來源：
-- 傳統用 `/etc/phosphor-pid-control/config.json`。
-- 現多改由 Entity Manager 產生的 D-Bus 設定動態載入（`Pid`, `Pid.Zone`, `Stepwise`, `Fan` 等 config type）。
+本文對照的 upstream 版本是 2026-11 的 `master`（commit `9451065`）。
 
-參考：https://github.com/openbmc/phosphor-pid-control
+## 在 OpenBMC 裡的位置
 
-相關筆記：thermal、hwmon、entity_manager。
+```mermaid
+graph LR
+    HW["溫度晶片 / 風扇 tach"] --> HWMON["kernel hwmon"]
+    HWMON --> SENS["dbus-sensors / phosphor-hwmon<br/>/xyz/openbmc_project/sensors/..."]
+    EM["Entity Manager<br/>Pid / Pid.Zone / Stepwise"] -.設定.-> SWAMPD
+    SENS -->|PropertiesChanged| SWAMPD["swampd<br/>(phosphor-pid-control)"]
+    SWAMPD -->|"寫 sysfs pwmN<br/>或 D-Bus Control.FanPwm"| PWM["風扇 PWM"]
+    SWAMPD --> MODE["/xyz/openbmc_project/settings/fanctrl/zoneN<br/>Control.Mode（Manual / FailSafe）"]
+```
+
+- **輸入**：溫度、margin、風扇轉速。通常是 D-Bus 上 `/xyz/openbmc_project/sensors/...` 的感測器，swampd 以**被動方式**監聽 `PropertiesChanged`，而不是主動去讀；也可以直接讀 sysfs。
+- **輸出**：風扇 PWM。可以直接寫 sysfs 的 `pwmN`，也可以寫 D-Bus 的 `xyz.openbmc_project.Control.FanPwm` 介面。
+- **對外介面**：每個 zone 在 `/xyz/openbmc_project/settings/fanctrl/zone<N>` 提供 `xyz.openbmc_project.Control.Mode`，用來切手動模式、查 failsafe 狀態。
+
+## 核心概念
+
+### Zone
+
+一個 **zone** 是一個散熱分區：一組風扇加上決定這組風扇轉速的感測器與控制器。
+
+- 每個 zone **至少要有一顆它獨佔的風扇**，同一顆風扇不能被兩個 zone 控制。
+- 溫度感測器可以被多個 zone 共用。
+- 每個 zone 有自己的控制迴路，彼此獨立運作。
+
+### 串接式（cascade）控制
+
+swampd 典型的設計是兩層迴路串起來：
+
+```mermaid
+graph LR
+    T1["CPU margin"] --> TP1["thermal PID<br/>(margin)"]
+    T2["Inlet temp"] --> TP2["stepwise"]
+    T3["DIMM temp"] --> TP3["thermal PID<br/>(temp)"]
+    TP1 --> Z{"zone<br/>取最大值"}
+    TP2 --> Z
+    TP3 --> Z
+    Z -->|setpoint| FP["fan PID"]
+    TACH["風扇轉速"] --> FP
+    FP --> PWM["PWM"]
+```
+
+1. **thermal 控制器**（`temp`、`margin`、`stepwise`）各自看自己的感測器，算出「我希望風扇多快」，丟進 zone 的 setpoint 清單。
+2. **zone 取所有 setpoint 的最大值**：誰最熱就聽誰的。
+3. **fan 控制器**拿這個值當目標，對照實際轉速算出 PWM 寫給風扇。
+
+### 兩個週期
+
+每個 zone 用一個 timer 驅動，有兩種節奏：
+
+| 設定（JSON） | 預設 | 做什麼 |
+|---|---|---|
+| `cycleIntervalTimeMS` | 100 ms | 每次都跑 fan 控制器、寫 PWM |
+| `updateThermalsTimeMS` | 1000 ms | 每隔這麼久才重新讀溫度、跑 thermal 控制器、更新 setpoint |
+
+也就是說，**風扇迴路比溫度迴路快 10 倍**：溫度變化慢，沒必要每 100 ms 重算；風扇轉速則要快速追上目標。
+
+每個 thermal 週期，zone 會做這幾件事（`pid/pidloop.cpp` 的 `processThermals()`）：
+
+1. 更新所有感測器讀值，檢查有沒有失效或逾時（決定要不要進 failsafe）。
+2. 清空上一輪的 setpoint 和 ceiling。
+3. 跑每個 thermal 控制器，收集新的 setpoint／ceiling。
+4. 決定最終 setpoint：**所有 setpoint 取最大值，再被所有 ceiling 的最小值壓住，最後不能低於 `minThermalOutput`**。
+
+## 控制器種類
+
+| `type` | 輸入怎麼合併 | 用途 |
+|---|---|---|
+| `fan` | 所有輸入風扇 | 把 zone 的 setpoint 轉成 PWM，也負責寫出 PWM |
+| `temp` | 取**最大值**（最熱的那顆） | 絕對溫度，數值越大越熱 |
+| `margin` | 取**最小值**（離上限最近的那顆） | 距離過熱門檻還剩幾度，數值越小越熱 |
+| `stepwise` | 取最大值 | 查表，不做 PID |
+
+### temp 與 margin
+
+**margin** 是「離門檻還剩多少度」。例如 CPU 在 100°C 開始降頻，目前 80°C，margin 就是 20。用 margin 的好處是不同元件的門檻不同，換算成 margin 之後可以用同一套邏輯控制。
+
+### stepwise
+
+stepwise 是查表：
+
+```text
+reading: 45  46  47      （輸入溫度，必須遞增，最多 20 項）
+output : 5000 2400 2600  （對應的輸出）
+```
+
+每個週期取輸入的最大值，在 `reading` 裡找**小於等於它的最大一項**，輸出對應的 `output`。`positiveHysteresis`／`negativeHysteresis` 設定遲滯：溫度要多升（或多降）這麼多才換檔，避免在邊界來回跳。
+
+`isCeiling: true` 時，它輸出的是**上限**而不是 setpoint，可以用來限制風扇最高轉速（例如機器關機時不需要全速）。
+
+## PID 演算法
+
+核心在 `pid/ec/pid.cpp`，每次呼叫做這些事：
+
+```text
+error  = setpoint - input
+P      = proportionalCoeff * error
+I      = clamp(上次 I + error * integralCoeff * samplePeriod, integralLimit_min, integralLimit_max)
+D      = derivativeCoeff * (error - 上次 error) / samplePeriod
+FF     = (setpoint + feedFwdOffsetCoeff) * feedFwdGainCoeff
+
+output = clamp(P + I + D + FF, outLim_min, outLim_max)
+再套用 slew rate：每秒最多上升 slewPos、下降 slewNeg（0 表示不限制）
+```
+
+這個公式有兩個容易踩的地方：
+
+1. **error 是 `setpoint - input`**。對 `temp` 控制器來說，溫度超過 setpoint 時 error 是負的，但我們要的是風扇**加速**，所以 **`temp` PID 的 P、I 係數要填負數**。`margin` 相反：margin 低於 setpoint 代表太熱，error 為正，係數用正數。upstream 的設定裡可以看到 temp PID 用 `PCoefficient: -0.15`、`ICoefficient: -4.64` 這樣的值。
+2. **slew 的方向**：程式算的是 `lastOutput + slewNeg * samplePeriod` 當下限，所以 **`slewNeg` 要填負值**，才代表「每秒最多下降多少」。
+
+另外，`derivativeCoeff` 是比較晚加入的參數，JSON 裡可以省略（預設 0）。實務上風扇控制多半只用 PI，D 項對雜訊很敏感。
+
+### 一個常見的 fan 控制器寫法
+
+Meta 的 Tioga Pass 設定（upstream `configurations/meta/fbtp.json`）裡，fan PID 長這樣：
+
+```json
+{
+  "Type": "Pid",
+  "Class": "fan",
+  "Name": "SP_FAN0_TACH",
+  "Inputs": ["SP_FAN0_TACH"],
+  "Outputs": ["Pwm 1"],
+  "Zones": ["Left"],
+  "PCoefficient": 0.0,
+  "ICoefficient": 0.0,
+  "FFGainCoefficient": 1.0,
+  "FFOffCoefficient": 0.0,
+  "ILimitMin": 0.0,
+  "ILimitMax": 0.0,
+  "OutLimitMin": 10.0,
+  "OutLimitMax": 100.0,
+  "SlewNeg": 0.0,
+  "SlewPos": 0.0
+}
+```
+
+P 和 I 都是 0、FF gain 是 1，代入公式就是 `output = setpoint`：**fan 控制器不做閉迴路，直接把 thermal 那層算出的值當 PWM 百分比輸出**（再夾在 10–100% 之間）。這時 thermal 控制器的輸出單位就是 PWM %，而不是 RPM。不少平台都這樣用，因為讓 thermal 層直接決定 PWM 比較好調，風扇轉速閉迴路帶來的好處有限。
+
+## 設定
+
+### 設定從哪裡來
+
+swampd 啟動時依序找 `config.json`（`main.cpp` 的 `searchConfigurationPath()`）：
+
+1. 目前工作目錄
+2. `/var/lib/swampd/config.json`
+3. `/usr/share/swampd/config.json`
+
+也可以用 `--conf` 指定路徑。**找不到 JSON 檔時，才改從 D-Bus 讀設定**，也就是 Entity Manager 根據 FRU 內容 expose 出來的 `xyz.openbmc_project.Configuration.Pid`、`.Pid.Zone`、`.Stepwise` 物件。現在大多數平台走 D-Bus 這條路，好處是同一個 image 可以依據實際插的板子、風扇數量載入不同設定。
+
+改了設定之後，`systemctl reload phosphor-pid-control`（送 SIGHUP）就會重新載入，不必重啟。
+
+### JSON 格式
+
+JSON 有兩個頂層 key：`sensors`（有哪些感測器、怎麼讀寫）和 `zones`（每個 zone 的參數與控制器）。
+
+```json
+{
+  "sensors": [
+    {
+      "name": "fan1",
+      "type": "fan",
+      "readPath": "/xyz/openbmc_project/sensors/fan_tach/fan1",
+      "writePath": "/sys/class/hwmon/hwmon0/pwm1",
+      "min": 0,
+      "max": 255
+    },
+    {
+      "name": "cpu_margin",
+      "type": "margin",
+      "readPath": "/xyz/openbmc_project/sensors/temperature/cpu_margin",
+      "timeout": 4
+    }
+  ],
+  "zones": [
+    {
+      "id": 0,
+      "minThermalOutput": 25.0,
+      "failsafePercent": 100.0,
+      "pids": [
+        {
+          "name": "cpu",
+          "type": "margin",
+          "inputs": ["cpu_margin"],
+          "setpoint": 10.0,
+          "pid": {
+            "samplePeriod": 1.0,
+            "proportionalCoeff": 3.0,
+            "integralCoeff": 0.3,
+            "feedFwdOffsetCoeff": 0.0,
+            "feedFwdGainCoeff": 0.0,
+            "integralLimit_min": 0.0,
+            "integralLimit_max": 100.0,
+            "outLim_min": 25.0,
+            "outLim_max": 100.0,
+            "slewNeg": 0.0,
+            "slewPos": 0.0
+          }
+        },
+        {
+          "name": "fans",
+          "type": "fan",
+          "inputs": ["fan1"],
+          "setpoint": 0.0,
+          "pid": {
+            "samplePeriod": 0.1,
+            "proportionalCoeff": 0.0,
+            "integralCoeff": 0.0,
+            "feedFwdOffsetCoeff": 0.0,
+            "feedFwdGainCoeff": 1.0,
+            "integralLimit_min": 0.0,
+            "integralLimit_max": 0.0,
+            "outLim_min": 25.0,
+            "outLim_max": 100.0,
+            "slewNeg": 0.0,
+            "slewPos": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+上面是示意用的係數，不能直接拿去用。幾個欄位說明：
+
+- **`readPath`** 決定讀法：含 `/xyz/openbmc_project/` 是被動 D-Bus 感測器；含 `/sys/` 是直接讀 sysfs；含 `/xyz/openbmc_project/extsensors/` 則由 swampd 自己在 D-Bus 上建立感測器，數值由外部（例如 host）寫入。
+- **`writePath`** 只對 `fan` 有意義：`/sys/...` 直接寫 sysfs；`/xyz/openbmc_project/sensors/fan_tach/fanN` 則寫 D-Bus 的 `Control.FanPwm`。sysfs 路徑可以用 `**` 代替會變動的 hwmon 編號。
+- **`min`／`max`**：`max` 非 0 時，控制器輸出的百分比會換算到 min–max 之間再寫出（例如 0–255）。
+- **`timeout`**：秒。風扇預設 2 秒、其他預設 0（不檢查）。超過這麼久沒收到新值就進 failsafe。
+- **fan 控制器的 `setpoint` 沒有作用**，它的目標來自 zone。
+
+### Entity Manager 的寫法
+
+D-Bus 設定的 key 名稱和 JSON 不同但對得起來：
+
+| JSON | Entity Manager |
+|---|---|
+| `type` | `Class`（`Type` 固定是 `Pid` 或 `Stepwise`） |
+| `inputs` | `Inputs`（填感測器名稱，不是路徑） |
+| fan 感測器的 `writePath` | `Outputs`（填 PWM 感測器名稱） |
+| zone 的 `id` | `Zones`（填 zone 名稱，對應 `Pid.Zone` 的 `Name`） |
+| `proportionalCoeff`／`integralCoeff`／`derivativeCoeff` | `PCoefficient`／`ICoefficient`／`DCoefficient` |
+| `feedFwdOffsetCoeff`／`feedFwdGainCoeff` | `FFOffCoefficient`／`FFGainCoefficient` |
+| `integralLimit_min/max`、`outLim_min/max` | `ILimitMin/Max`、`OutLimitMin/Max` |
+| `slewNeg`／`slewPos` | `SlewNeg`／`SlewPos` |
+| stepwise 的 `reading`／`output`（dictionary） | `Reading`／`Output`（一般陣列） |
+| zone 的 `minThermalOutput`／`failsafePercent` | `Pid.Zone` 的 `MinThermalOutput`／`FailSafePercent` |
+
+D-Bus 設定還有幾個 JSON 沒有的選項：
+
+- **`Profiles`**：控制器只在某個 profile 生效時才載入。profile 由 D-Bus 上的 `xyz.openbmc_project.Control.ThermalMode` 的 `Current` 決定（例如「效能」「安靜」模式），`Current` 一改，swampd 會自動重新載入整份設定。
+- **`MissingIsAcceptable`**：列出的感測器不存在時，不算失效（例如選配的元件沒插）。
+- **`InputUnavailableAsFailed`**：設成 false 時，感測器 unavailable 不會觸發 failsafe。典型用途是**主機關機時 CPU／DIMM 溫度讀不到**，但風扇常開的系統不該因此衝到全速。
+
+## Failsafe
+
+swampd 不確定狀況時，會讓 zone 進入 **failsafe**，把風扇拉到 `failsafePercent`。觸發條件（`pid/zone.hpp` 的 `processSensorInputs()` 與 `dbus/dbuspassive.cpp` 的 `getFailed()`）：
+
+- 感測器**超過 `timeout` 沒有更新**。
+- 感測器被標成失效：`OperationalStatus` 的 `Functional` 為 false、critical 門檻告警成立、讀值無效（例如 NaN）。
+- 設定裡列的感測器 **D-Bus 物件不存在**（除非在 `MissingIsAcceptable` 裡）。
+- 感測器 `Available` 為 false（除非 `InputUnavailableAsFailed` 設成 false）。
+- **margin 感測器讀到 0 或負值**：讀值本身沒錯，但代表已經沒有餘裕，PID 顯然壓不住，直接進 failsafe。
+- 剛啟動、還沒收到任何讀值時，所有感測器都先算缺值，收到值才解除。
+
+進 failsafe 之後的輸出：
+
+- 預設是 **`max(PID 算出的值, failsafePercent)`**：PID 算出更高的值時照用。
+- 編譯時開 `strict-failsafe-pwm` 選項，則**強制等於 failsafePercent**，就算 PID 想要更高也不行。
+- 個別 PID 可以設自己的 `FailSafePercent`；觸發 failsafe 的感測器分屬不同 PID 時，取其中最大值。
+- 開 tuning 模式（`-t`）時不會進 failsafe。
+
+## 手動模式與 D-Bus 介面
+
+swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件：
+
+```bash
+busctl tree xyz.openbmc_project.State.FanCtrl
+
+# 看 zone 0 的狀態
+busctl get-property xyz.openbmc_project.State.FanCtrl \
+    /xyz/openbmc_project/settings/fanctrl/zone0 \
+    xyz.openbmc_project.Control.Mode FailSafe
+
+# 切到手動模式：swampd 停止寫 PWM，交給別人控制
+busctl set-property xyz.openbmc_project.State.FanCtrl \
+    /xyz/openbmc_project/settings/fanctrl/zone0 \
+    xyz.openbmc_project.Control.Mode Manual b true
+```
+
+切到 `Manual` 之後，swampd 該 zone 的迴路會空轉，PWM 由人或其他工具直接寫（sysfs `pwmN` 或 `Control.FanPwm` 的 `Target`）。量測風扇特性、壓力測試時常用；**做完記得切回 `false`**，否則風扇會一直停在手動設定的轉速。
+
+同樣的切換也有 IPMI OEM 指令（netfn `0x2e`、cmd `0x04`、OEN `0xcf 0xc2`），讓 host 端工具可以切手動、查 failsafe，格式見 upstream 的 `ipmi.md`。
+
+## 除錯與調參
+
+### 先看 journal
+
+```bash
+journalctl -u phosphor-pid-control -f
+```
+
+swampd 在最大 setpoint 的來源改變時會印一行 `PID Zone ... max SetPoint ... requested by ...`，帶出 zone、setpoint 值與控制器名稱（各欄位可用 `journalctl -o verbose` 看），由此可以看出**現在是哪個控制器在決定風扇轉速**；來源是 `Minimum` 代表所有控制器都低於 `minThermalOutput`，`Ceiling` 代表被 stepwise ceiling 壓住。進出 failsafe 也會記錄是哪個感測器、什麼原因。
+
+### 啟動參數與開關檔
+
+| 參數 | 開關檔（存在就啟用，免改 service） | 作用 |
+|---|---|---|
+| `-l <dir>` | `/etc/thermal.d/logging`（內容可寫 log 目錄） | 每個 zone 寫一份 CSV：`<dir>/zone_<id>.log` |
+| `-t` | `/etc/thermal.d/tuning` | tuning 模式：fan setpoint 改讀 `/etc/thermal.d/setpoint`（RPM），且不進 failsafe |
+| `-g` | `/etc/thermal.d/corelogging` | 記錄每個 PID 的內部計算：`pidcoeffs.<name>`、`pidcore.<name>` |
+| `-d` | `/etc/thermal.d/debugging` | 額外的 debug 輸出 |
+
+開關檔是啟動時讀的，建好之後要重啟 service 才生效。zone log 的欄位：
+
+```text
+epoch_ms,setpt,fan1,fan2,...fanN,fleeting,failsafe
+```
+
+`pidcore.*` 會記下每一步的 error、P、I、D、FF、clamp 前後的輸出，PID 行為不如預期時最有用；但它長得很快，用完要關掉。
+
+### 調參流程（JSON 設定）
+
+upstream `tuning.md` 建議的順序：
+
+1. **先調 fan 迴路**：開 `-t`，在 `/etc/thermal.d/setpoint` 寫一個固定 RPM，看風扇多快、多穩地追上；或用 `tools/fan_rpm_loop_test.sh` 掃過一串 RPM，收集風扇的反應曲線。
+2. **再調 thermal 迴路**：在實際負載下看溫度和 setpoint 的變化，調 P、I 和 setpoint。
+3. 每次改完 `config.json`，重啟或 reload，再收一次 log 比較。
+
+## 常見問題
+
+- **風扇一直全速**：幾乎都是 failsafe。看 journal 找是哪個感測器、什麼原因：名稱打錯（D-Bus 上不存在）、主機關機時 CPU 溫度 unavailable、margin 感測器的門檻沒設好讀到 0。
+- **溫度越高風扇越慢**：`temp` 控制器的係數忘了用負數。
+- **風扇轉速忽快忽慢**：P 太大或 I 太大；stepwise 沒設遲滯；或 `slewPos`／`slewNeg` 沒限制變化速度。
+- **調了 PWM 沒反應**：zone 還在自動模式，swampd 每 100 ms 就把它寫回去；先切 `Manual`。
+- **改了 Entity Manager 設定沒生效**：確認板子上沒有殘留的 `config.json`（有 JSON 就不會讀 D-Bus），再 `systemctl reload phosphor-pid-control`。
+
+## 參考
+
+- phosphor-pid-control：https://github.com/openbmc/phosphor-pid-control
+- 設定說明（configure.md）：https://github.com/openbmc/phosphor-pid-control/blob/master/configure.md
+- 調參與 log（tuning.md）：https://github.com/openbmc/phosphor-pid-control/blob/master/tuning.md
+- Entity Manager 的 Pid／Stepwise schema：https://github.com/openbmc/entity-manager/tree/master/schemas
+- Control.Mode 介面：https://github.com/openbmc/phosphor-dbus-interfaces/blob/master/yaml/xyz/openbmc_project/Control/Mode.interface.yaml
 
 ---
 
@@ -32077,6 +32634,8 @@ FRU 資料格式細節見 [ipmi](./ipmi.md) 的 FRU 章節。
 
 ## dbus-sensors
 
+各 daemon 的運作細節、門檻、`PowerState` 與故障判定見 [dbus-sensors](./dbus-sensors.md)。
+
 **dbus-sensors** 是一組獨立的 daemon，每一支負責一類感測器，把讀值從 kernel（或直接從 I2C）搬到 D-Bus 上。
 
 常見的幾支：
@@ -32091,7 +32650,7 @@ FRU 資料格式細節見 [ipmi](./ipmi.md) 的 FRU 章節。
 
 運作方式：
 
-1. 監聽 entity-manager 在 D-Bus 上發出的 `InterfacesAdded` signal。
+1. 啟動時查詢、之後持續監聽 inventory 底下自己負責的 `xyz.openbmc_project.Configuration.<Type>` 設定變化。
 2. 看到自己負責的 `Type`（例如 `TMP75`）時，依設定裡的 bus/address 找到對應的 hwmon 路徑。
 3. 定時輪詢該 sysfs 檔案，把讀值寫成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value` property。
 4. 讀值跨過門檻時，更新 `xyz.openbmc_project.Sensor.Threshold.*` 並發出事件。
@@ -32913,7 +33472,7 @@ BMC 的散熱管理：讀溫度感測器，依策略調整風扇轉速，在「�
 對外：
 - 透過 Redfish `Chassis/.../Thermal`（或新版 `ThermalSubsystem`）呈現溫度與風扇狀態。
 
-相關筆記：pid_control、hwmon、redfish。
+相關筆記：[pid_control](./pid_control.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)。
 
 ---
 
@@ -47488,6 +48047,121 @@ mapper 本身是 `/usr/libexec/phosphor-objmgr/mapperx`。
 
 加一顆新感測器時，只要 entity-manager 的設定有它，下游自動跟上，不用改任何一個 daemon。
 細節見 [Entity Manager](../BMC/entity_manager.md) 與 [Sensor Porting](../BMC/sensor_porting.md)。
+
+### 用 busctl monitor 實際看一次
+
+romulus 沒有 entity-manager，所以這段改用 QEMU 的 `bletchley-bmc` machine（Meta 的平台，
+用 entity-manager 加 dbus-sensors），image 同樣取自 OpenBMC CI 2026-12-19 的 build：
+
+```bash
+# CI 產出的 static.mtd 只有約 59 MB，QEMU 要求和 128 MB flash 一樣大，先補零
+truncate -s 128M obmc-phosphor-image-bletchley.static.mtd
+qemu-system-arm -m 512 -M bletchley-bmc -nographic \
+  -drive file=obmc-phosphor-image-bletchley.static.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2223-:22,hostname=qemu
+```
+
+開機後 entity-manager 依板子設定，在 `.../Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP` 放出一顆
+SI7020 溫溼度感測器的設定（I2C bus 10、位址 0x40），還有四組門檻值：
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.EntityManager \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+NAME                                                 TYPE      SIGNATURE RESULT/VALUE          FLAGS
+xyz.openbmc_project.Configuration.SI7020             interface -         -                     -
+.Address                                             property  t         64                    emits-change
+.Bus                                                 property  t         10                    emits-change
+.Name                                                property  s         "FRONT_PANEL_TEMP"    emits-change
+.Type                                                property  s         "SI7020"              emits-change
+xyz.openbmc_project.Configuration.SI7020.Thresholds0 interface -         -                     -
+.Name                                                property  s         "upper critical"      emits-change writable
+.Value                                               property  d         40                    emits-change writable
+...
+```
+
+**實驗：改一個門檻值，看誰有反應。** 一邊用 `busctl monitor` 監聽 entity-manager，
+一邊把 upper critical 從 40 改成 41：
+
+```bash
+busctl monitor xyz.openbmc_project.EntityManager > /tmp/th.txt &
+busctl set-property xyz.openbmc_project.EntityManager \
+  /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP \
+  xyz.openbmc_project.Configuration.SI7020.Thresholds0 Value d 41
+```
+
+當時各服務的 unique name 是：entity-manager `:1.537`、HwmonTempSensor `:1.545`、
+ObjectMapper `:1.12`，下指令的 busctl 是 `:1.790`。整理後的訊息順序：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 26.296 | `:1.790` → entity-manager，`method_call Set` | busctl 寫入 `Thresholds0.Value = 41` |
+| 26.318 | entity-manager 發出 `signal PropertiesChanged` | 廣播「這個 object 的屬性變了」，沒有指定收件人 |
+| 26.327 | entity-manager → `:1.790`，`method_return` | 回覆 busctl 寫入成功 |
+| 27.350 | mapper → `:1.545`，`method_return a{sa{sas}}` | HwmonTempSensor 問 mapper 現在有哪些設定 object |
+| 27.361 | `:1.545` → entity-manager，`method_call GetAll` ×5 | HwmonTempSensor 把 SI7020 和四組門檻一一重讀 |
+
+其中 signal 的內容：
+
+```text
+‣ Type=signal  Sender=:1.537  Path=.../FRONT_PANEL_TEMP  Interface=org.freedesktop.DBus.Properties  Member=PropertiesChanged
+  MESSAGE "sa{sv}as" {
+          STRING "xyz.openbmc_project.Configuration.SI7020.Thresholds0";
+          ARRAY "{sv}" {
+                  DICT_ENTRY "sv" {
+                          STRING "Value";
+                          VARIANT "d" {
+                                  DOUBLE 41;
+                          };
+                  };
+          };
+          ARRAY "s" {
+          };
+  };
+```
+
+幾個值得注意的地方：
+
+- **entity-manager 不知道誰在聽。** 它只發了一個 signal，HwmonTempSensor 會收到，
+  是因為它事先向 bus 登記了 match rule。這就是前面說的解耦。
+- **收到 signal 後是「回頭重讀」，不是直接用 signal 帶來的值。** HwmonTempSensor 先問 mapper、
+  再對每個 interface 呼叫 `GetAll`。signal 只當成「設定變了」的通知。
+- **中間隔了約 1 秒。** dbus-sensors 收到設定變動後會先等一下，把連續的變動合併成一次處理，
+  免得 entity-manager 一口氣放出幾十個 object 時重建幾十次。
+
+在 QEMU 裡這條鏈停在第 2 步：QEMU 的 bletchley 模型在 bus 10 的 0x40 沒有放這顆晶片，
+所以 HwmonTempSensor 讀完設定也建不出感測器，`/xyz/openbmc_project/sensors` 底下沒有 `FRONT_PANEL_TEMP`。
+設定有了、訂閱者也反應了，缺的是硬體。真機上沒看到某顆感測器時，可以照這個順序一段一段查。
+
+**另一個觀察：重啟 entity-manager。** 一邊監聽 `NameOwnerChanged` 與 `InterfacesAdded`，
+一邊 `systemctl restart xyz.openbmc_project.EntityManager`：
+
+| 時間 | 事件 |
+|---|---|
+| 46.92–46.97 | ADCSensor、FanSensor、HwmonTempSensor、PSUSensor 的名字**全部被釋放** |
+| 47.21 | EntityManager 的名字被釋放 |
+| 47.92 | 新的 entity-manager 拿到名字（`:1.537`） |
+| 48.89–49.14 | 四支 dbus-sensors daemon 重新拿到名字 |
+| 59.00–59.15 | entity-manager 開始放出 `InterfacesAdded`：Front Panel Board、SI7020 設定、四組門檻 |
+
+dbus-sensors 跟著一起重啟，**不是 signal 造成的**，是 systemd 的依賴：
+
+```console
+root@bletchley:~# systemctl cat xyz.openbmc_project.hwmontempsensor.service | grep -E 'Requires|After|Type|BusName'
+Requires=xyz.openbmc_project.EntityManager.service
+After=xyz.openbmc_project.EntityManager.service
+Type=dbus
+BusName=xyz.openbmc_project.HwmonTempSensor
+```
+
+`Requires=` 讓 entity-manager 停止時連帶停掉它。另外，entity-manager 拿到名字後約 11 秒才放出設定，
+這段時間在做 probe（依條件判斷哪些板子存在）。這裡 front panel 的 probe 條件是
+`Inventory.Decorator.Asset` 的 `Model` 等於 `Bletchley_FPB_SI7021`，由 settings 服務提供的
+`/xyz/openbmc_project/inventory/system/chassis0/frontpanel` 滿足。
+
+**monitor 的雜訊。** 在這台 bletchley 上被動監聽 20 秒，會看到 63 條「連上就斷」的短命連線，
+絕大多數是 `Hello` → 一次 `Get` 查 `presence_sled1`～`presence_sled6` → 斷線。
+這是平台腳本每次呼叫 `busctl get-property` 留下的痕跡，每次呼叫都是一條新連線。
+在 monitor 裡找東西時，先用 `--match` 把範圍縮小，不然會被這類訊息淹沒。
 
 ### 前面講的限制在 OpenBMC 也成立
 

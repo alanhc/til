@@ -147,6 +147,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [com0com / com2tcp 筆記](https://alanhc.github.io/til/docs/BMC/com0com-com2tcp): > Windows 上的虛擬序列埠與 serial-over-TCP 橋接工具
 - [CPLD](https://alanhc.github.io/til/docs/BMC/cpld): **CPLD**（Complex Programmable Logic Device）是板上的可程式邏輯裝置，容量介於 GAL 與 FPGA 之間，非揮發（開機即運作，不需外部載入 bitstream）。伺服器主機板常用它做「膠合邏輯」與時序控制。
 - [資料中心叢集架構](https://alanhc.github.io/til/docs/BMC/data_center): 資料中心以 **cluster（叢集）** 為單位組織大量伺服器，透過高速網路把多台機器組成一個運算/儲存整體。常見的節點角色分工如下：
+- [dbus-sensors](https://alanhc.github.io/til/docs/BMC/dbus-sensors): dbus-sensors 是 OpenBMC 裡**把感測器讀值放上 D-Bus** 的一組 daemon。溫度、電壓、電流、功率、風扇轉速都靠它們讀出來，再以統一的 `xyz.openbmc_project.Sensor.*` 介面提供給 Redfish、IPMI 和風扇控制使用。
 - [D-Bus](https://alanhc.github.io/til/docs/BMC/dbus): **D-Bus** 是 Linux 上的行程間通訊（IPC）機制。OpenBMC 把它當成整個系統的骨幹：感測器讀值、電源狀態、韌體版本、事件記錄……各個 daemon 都把資料掛在 D-Bus 上，彼此透過 D-Bus 互相查詢與呼叫，而不是各自開 socket 或寫檔案。
 - [BMC 除錯手法](https://alanhc.github.io/til/docs/BMC/debug): BMC 上資源有限（記憶體小、無 GUI），常用兩種方式除錯：遠端 **gdb server** 動態除錯，以及事後的 **coredump analysis**。
 - [設備租約與遠端除錯通道](https://alanhc.github.io/til/docs/BMC/device-lease-design): > 實驗室設備的租約服務。讓遠端使用者拿到設備的獨佔使用權，
@@ -178,7 +179,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [OpenBMC](https://alanhc.github.io/til/docs/BMC/openbmc): **OpenBMC** 是 Linux Foundation 底下的開源 BMC 韌體專案，由 IBM、Intel、Google、Microsoft 等共同維護。它取代過去各家自行開發的封閉 BMC 韌體，提供一套可共用、可審計的基礎。
 - [OpenBMC Boot Flow](https://alanhc.github.io/til/docs/BMC/openbmc_boot_flow): OpenBMC 是由 Linux Foundation 主導的開源 BMC（Baseboard Management Controller）韌體專案，廣泛應用於伺服器管理晶片（如 ASPEED AST2500/AST2600、Nuvoton NPCM）。本文整理完整的 OpenBMC 開機流程...
 - [CanopyBMC](https://alanhc.github.io/til/docs/BMC/openbmc_canopybmc): https://canopybmc.org/blog/qemu-to-hardware-testing-approach/
-- [PID Control (phosphor-pid-control)](https://alanhc.github.io/til/docs/BMC/pid_control): OpenBMC 的風扇/散熱閉迴路控制 daemon，依感測器讀值動態調整風扇 PWM，避免過熱也避免全速空轉。
+- [PID Control（phosphor-pid-control）](https://alanhc.github.io/til/docs/BMC/pid_control): phosphor-pid-control 是 OpenBMC 的**風扇閉迴路控制 daemon**，執行檔叫 `swampd`，systemd unit 是 `phosphor-pid-control.service`。它持續讀取溫度與風扇轉速，用 PID（或查表）算出每個散熱分區該給多少 ...
 - [PMBus](https://alanhc.github.io/til/docs/BMC/pmbus): **PMBus**（Power Management Bus）是電源管理裝置的標準通訊協定，建立在 [SMBus](./hardware.md) 之上（SMBus 又建立在 I2C 之上）。伺服器上的 PSU、VRM、hot-swap controller、eFuse 都用它，讓 BMC 可以...
 - [pyftdi / FT2232H / PCA9555 筆記](https://alanhc.github.io/til/docs/BMC/pyftdi-ft2232h-pca9555): 用 PC 當主機去控制硬體低階匯流排（SPI / I²C / JTAG / GPIO）時常見的一組東西。
 - [Redfish](https://alanhc.github.io/til/docs/BMC/redfish): **Redfish** 是 DMTF 定義的 RESTful 管理介面標準，用 HTTPS + JSON 管理伺服器硬體，目標是取代老舊、二進位、難擴充的 **IPMI**。
