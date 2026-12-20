@@ -1898,6 +1898,7 @@ Android 平台架構
 | **Linear11** | 浮點編碼格式：N = 高 5 bit 有號整數、Y = 低 11 bit 有號整數，實際值 = Y 乘以 2 的 N 次方 | [device_driver](../BMC/device_driver/device_driver.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **Linear16 (ULINEAR16)** | **專給 `READ_VOUT`**：整個 16-bit word 都是無號尾數 Y，指數 N 另外放在 `VOUT_MODE` 的低 5 bit（有號）。分開是為了給電壓更高解析度 | [pmbus](../BMC/pmbus.md) |
 | **`VOUT_MODE` (0x20)** | 回報 VOUT 用哪種格式與指數。**probe 時要先讀它才能正確換算電壓** | [pmbus](../BMC/pmbus.md) |
+| **`PB_VOUT_MODE_DIRECT`** | driver 在 `read_word_data` 攔截 `PMBUS_VOUT_MODE` 直接回傳此值，強制 VOUT 用 direct 格式；用於各 rail 格式可不同的晶片，避免 core 因格式不符回 `-ENODEV` | [bmc-qa](../BMC/bmc-qa.md) |
 | **`PAGE` (0x00)** | PMBus 的分頁機制：多路輸出的晶片用它切換目前操作哪一路，各路有各自的 `READ_VOUT` 等暫存器 | [pmbus](../BMC/pmbus.md) |
 | **格式判斷錯誤** | 移植 driver 最常見的 bug：用 Linear 解 Direct 的值，會得到「看起來有點像但就是不對」的數字。用 `P=IV` 或轉換效率是否 > 100% 可快速察覺 | [pmbus](../BMC/pmbus.md) |
 | **direct format 的 m / b / R** | direct 格式需依公式填入三個係數：`X = (1/m) * (Y * 10^(-R) - b)`，程式中設定 `info->m[...]`、`info->b[...]`、`info->R[...]` | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
@@ -1921,9 +1922,10 @@ Android 平台架構
 | **`MODULE_DEVICE_TABLE(i2c, ...)`** | 宣告 driver 支援的 i2c device id 表 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **`i2c_driver` 結構** | 含 `.driver.name`、`.of_match_table`、`.probe_new`、`.remove`、`.id_table`，最後用 `module_i2c_driver()` 註冊 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **dts / dtsi / dtb / dtc** | Device Tree 的原始檔／可被 include 的片段／編譯後的 binary／編譯器 | [device_tree](../BMC/device_tree.md) |
-| **`compatible`** | device node 與 driver 配對的字串（如 `"mps,mpc42013"`），搭配 `reg` 指定 I2C 位址 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md)、[hwmon](../BMC/hwmon.md) |
+| **`compatible`** | device node 與 driver 配對的字串（如 `"example,pmic1234"`），搭配 `reg` 指定 I2C 位址 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md)、[hwmon](../BMC/hwmon.md) |
 | **binding yaml** | driver 的 device tree 文件，位置 `linux/Documentation/devicetree/bindings/hwmon/...`，用 `$id` / `$schema` / `properties` 描述 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **phandle** | Device Tree 中指向另一個 node 的參照 | [device_tree](../BMC/device_tree.md) |
+| **`of_i2c_register_devices()`** | I²C adapter 註冊時只掃**自己的直接子節點**建立 `i2c_client`；phandle 引用不會搬動節點，所以要被 hotplug re-probe 的裝置必須寫在 hotplug 節點底下 | [bmc-qa](../BMC/bmc-qa.md) |
 | **device tree 階層** | 由 `.dts` 逐層 include `.dtsi`，如 `aspeed-<project>-<board>-evt.dts` → `...-ast2600-<board>.dtsi` → `...-swb.dtsi` → `...-swb-i2c.dtsi`。插入 node 前要先找對層級 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **i2c alias** | 在 `<board>-i2c-aliases.dtsi` 中用 `alias` 為 bus 取固定編號，避免編號浮動 | [device_driver](../BMC/device_driver/device_driver.md) |
 | **`linux-aspeed`** | Yocto 建置樹中 kernel 原始碼的位置（`build/workspace/sources/linux-aspeed`） | [device_tree](../BMC/device_tree.md) |
@@ -1936,6 +1938,7 @@ Android 平台架構
 | **GPIO hog** | 在 device tree 中宣告某支 GPIO 於**開機時就被 kernel 佔用並設成固定狀態**，不需 driver 或 user space 介入。常用於 enable、reset、power-good select | [hog](../BMC/hog.md) |
 | **`gpio-hog` 屬性** | 標示該子節點是一個 hog；方向用 `output-high` / `output-low` / `input`；`line-name` 命名 | [hog](../BMC/hog.md) |
 | **hog 的取捨** | kernel 在 probe gpio controller 時就套用，**早於大部分服務**；但被 hog 的 pin 之後不能再被別的 driver/user space 請求。**要動態控制就別用 hog** | [hog](../BMC/hog.md) |
+| **active-low enable 不宜 hog** | 用 `output-low` hog 住 active-low 的 enable 腳等於開機即使能，可能早於電源／reset 時序完成；應讓腳位維持硬體預設，條件滿足後再由軟體控制 | [bmc-qa](../BMC/bmc-qa.md)、[hog](../BMC/hog.md) |
 | **`devmem`** | 直接讀寫實體記憶體位址（暫存器）的工具 | [hardware](../BMC/hardware.md) |
 | **ADC** | 類比數位轉換，BMC 用來讀電壓（AST2600 上的驅動為 `aspeed-adc`） | [hardware](../BMC/hardware.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **SPI（single / dual / quad / octal）** | 序列周邊介面，依資料線數量分級。BMC 的 U-Boot / kernel / rootfs 都放在 SPI Flash 上 | [hardware](../BMC/hardware.md) |
@@ -1962,7 +1965,10 @@ Android 平台架構
 | **`i2ctransfer -y -f 13 w2@0x48 0x00 0x00 r128`** | 無 driver 時直接讀 EEPROM：對 bus 13、位址 0x48 先寫 2-byte 內部位址（word address），再連讀 128 bytes | [fru](../BMC/fru.md) |
 | **Common Header** | FRU dump 開頭的區塊，內含指向 Chassis / Board / Product Info 各區塊的 offset | [fru](../BMC/fru.md) |
 | **`ipmitool fru` / `frutool`** | 把 FRU raw bytes 解析成人類可讀欄位 | [fru](../BMC/fru.md) |
-| **FruDevice** | entity-manager 的子程式：掃描各 I2C bus 的 `0x50`–`0x57`，驗證 FRU header 後解析並掛上 D-Bus。**它是硬體偵測整條鏈的起點**——FRU 沒燒好會出現「什麼感測器都沒有」 | [sensor_porting](../BMC/sensor_porting.md) |
+| **FruDevice** | entity-manager 的子程式：掃描各 I2C bus 的 `0x0d`–`0x77`（已綁驅動的讀 sysfs `eeprom`，`block-list.json` 可跳過 bus／位址），驗證 FRU header 後以 `BOARD_PRODUCT_NAME` 為路徑掛上 D-Bus。**它是硬體偵測整條鏈的起點**——FRU 沒燒好會出現「什麼感測器都沒有」 | [fru](../BMC/fru.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **`WriteFru`／`ReScan`／`ReScanBus`** | FruDevice 在 `/xyz/openbmc_project/FruDevice` 上的 method：`WriteFru qyay` 寫 FRU 後自動重掃；改 `BOARD_SERIAL_NUMBER` 等 writable 屬性會寫回 EEPROM 並重算 checksum | [fru](../BMC/fru.md) |
+| **FRU header checksum 錯** | FruDevice 只記 debug log，**整份當不存在、journal 看不到**；area checksum 錯則記 error 但照樣發佈 | [fru](../BMC/fru.md) |
+| **IPMI 製造日期 rollover** | 3 bytes 分鐘數從 1996-01-01 起算，2027-11 溢位；fru-device 把小於 2006-01-01 的值當成溢位後的日期，所以填 0 會顯示 20271124 | [fru](../BMC/fru.md) |
 | **EEPROM 位址寬度** | 2Kbit（256 byte）以下用 1 byte word address，再大要 2 byte。**用錯會讀到完全錯的位置**，是最常見的錯誤 | [spec](../BMC/spec.md) |
 | **page size** | EEPROM 寫入的頁邊界。**跨頁不會自動接續，而是 wrap around 回頁首覆蓋掉前面的資料**——燒 FRU 時最容易踩的一項 | [hardware-overview](../BMC/hardware-overview.md)、[spec](../BMC/spec.md) |
 | **write cycle time / WP 腳** | EEPROM 寫入後需約 5ms 內部寫入時間（期間不回 ACK）；WP 腳拉高則唯讀，板上常接 GPIO，燒 FRU 前要先放掉 | [spec](../BMC/spec.md) |
@@ -1980,6 +1986,7 @@ Android 平台架構
 | **redriver vs retimer** | redriver 只做類比等化/放大（**不重生時脈**）；retimer 有 **CDR**，會完整重建訊號，等於一個新的訊號起點 | [retimer](../BMC/retimer.md) |
 | **eye margin** | retimer 的訊號品質狀態，通常透過 I2C/SMBus 由 BMC 存取 | [retimer](../BMC/retimer.md) |
 | **retimer 韌體更新** | BMC 常透過 I2C 或 **PLDM (Type 5, firmware update)** 更新並回報版本。**通常需在特定 power state 下進行**，避免影響鏈路 | [retimer](../BMC/retimer.md) |
+| **retimer status unhealthy** | 多半代表**尚未 link up**，要等鏈路另一端的 PCIe 裝置也就緒；剛 AC on 就查常會看到，量測流程要寫明等待時間 | [bmc-qa](../BMC/bmc-qa.md) |
 | **tmp75** | 常見的 I2C 溫度感測晶片，看 datasheet 與 address table 時的典型例子 | [schemantic](../BMC/schemantic.md)、[spec](../BMC/spec.md)、[hwmon](../BMC/hwmon.md) |
 | **TMP75 換算與 byte order** | 12-bit 模式每個 LSB = **0.0625°C**（1/16），溫度值靠左對齊，須 $T = (raw \gg 4) \times 0.0625$。**word 模式讀回來的兩個 byte 順序與直覺相反**（`0x1027` 實際是 0x2710 → 39°C），換算前先確認 byte order | [hardware-overview](../BMC/hardware-overview.md)、[hwmon](../BMC/hwmon.md) |
 | **block diagram** | 讀 spec / datasheet 時的入口，先看方塊圖再查暫存器 | [spec](../BMC/spec.md) |
@@ -2072,10 +2079,15 @@ Android 平台架構
 | **Event Log** | OpenBMC 的事件/錯誤紀錄機制，把硬體與系統事件記成**結構化 log**，供本機除錯與遠端（Redfish）查詢 | [event_log](../BMC/event_log.md) |
 | **phosphor-logging** | 核心服務，提供建立與儲存 log 的 D-Bus 介面（`xyz.openbmc_project.Logging`） | [event_log](../BMC/event_log.md)、[openbmc](../BMC/openbmc.md) |
 | **log entry 欄位** | `Severity`、`Message`、時間戳、`AdditionalData`（key=value 附加資訊） | [event_log](../BMC/event_log.md) |
-| **`lg2` / `elog`** | 開發者用來產生 log 的 API | [event_log](../BMC/event_log.md) |
-| **callout** | 嚴重事件可帶的附加資訊，**指出故障零件** | [event_log](../BMC/event_log.md) |
+| **`lg2` / `elog`** | 開發者用來產生 log 的 API：`lg2::error()` 等寫 journal；event log 現行用 `lg2::commit()`，`elog`／`report` 為舊式（metadata 經 journal 傳遞、已棄用） | [event_log](../BMC/event_log.md) |
+| **`lg2::commit`** | 現行建立 event log 的方式：事件定義在 phosphor-dbus-interfaces 的 `*.events.yaml`，build 時同時產生 C++ class（編譯期檢查 metadata）與 Redfish Message Registry | [event_log](../BMC/event_log.md) |
+| **`Logging.Create`** | phosphor-logging 的 D-Bus method `Create(Message, Severity, AdditionalData)`，不需事先定義事件；已棄用但許多 daemon 與手動測試仍在用 | [event_log](../BMC/event_log.md) |
+| **event log 上限** | build 選項 `error_cap`（Notice 以上，預設 200）與 `error_info_cap`（Informational／Debug，預設 10）；滿了建新紀錄時刪同類最舊一筆 | [event_log](../BMC/event_log.md) |
+| **`redfish-dbus-log`** | bmcweb 選項，預設關閉：關閉時 Redfish EventLog 讀 journal 裡帶 `REDFISH_MESSAGE_ID` 的訊息（`/var/log/redfish`），開啟才改讀 phosphor-logging 的紀錄 | [event_log](../BMC/event_log.md)、[bmcweb](../BMC/bmcweb.md) |
+| **`QuiesceOnHwError`** | phosphor-logging 設定：帶 callout 且嚴重度高於 Informational 的紀錄會擋住主機開機，`obmcutil listbootblock` 查哪筆在擋 | [event_log](../BMC/event_log.md) |
+| **callout** | 嚴重事件可帶的附加資訊，**指出故障零件**：`AdditionalData` 的 `CALLOUT_INVENTORY_PATH`／`CALLOUT_DEVICE_PATH` 會產生紀錄端 `callout`、硬體端 `fault` 的 association；紀錄標為已解決時清除 | [event_log](../BMC/event_log.md) |
 | **`/xyz/openbmc_project/logging/entry/*`** | D-Bus 上的 log entry 路徑，可用 `busctl` 查詢 | [event_log](../BMC/event_log.md) |
-| **Redfish LogService** | 對外讀取事件的介面：`/redfish/v1/Systems/system/LogServices/EventLog/Entries` | [event_log](../BMC/event_log.md) |
+| **Redfish LogService** | 對外讀取事件的介面：`/redfish/v1/Systems/system/LogServices/EventLog/Entries`；內容來源取決於 bmcweb 的 `redfish-dbus-log` 選項 | [event_log](../BMC/event_log.md) |
 | **phosphor-log-manager** | 系統事件記錄服務（SEL / Event Log） | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-sel-logger** | 專責產生並維護 **IPMI SEL** 的服務：監聽 D-Bus 事件（sensor threshold 觸發等），寫成 IPMI SEL entry（含 sensor type、event data、時間戳） | [sel_logger](../BMC/sel_logger.md) |
 | **`ipmitool sel list` / `sel clear`** | 查詢／清除 SEL 的傳統工具指令 | [sel_logger](../BMC/sel_logger.md) |
@@ -2201,6 +2213,7 @@ Android 平台架構
 | **report（測試報告）** | 彙整每個 test case 的 pass/fail、實際結果、log 與環境資訊，作為版本是否可釋出的判斷依據 | [testing](../BMC/testing.md) |
 | **stress / regression / recovery test** | 完整驗證常再加上：長時間穩定度、回歸測試、斷電/更新失敗還原 | [testing](../BMC/testing.md) |
 | **Robot Framework (`robot`)** | OpenBMC 上撰寫自動化測試腳本的工具 | [testing](../BMC/testing.md) |
+| **VPD（virtual power drain）** | 模擬斷電再上電（S5 → S0），比 reboot 更接近 power cycle；驗證開機時腳位狀態要和 reboot、power cycle 三種情境一起測 | [bmc-qa](../BMC/bmc-qa.md) |
 
 ### AI 輔助開發
 
@@ -2340,7 +2353,7 @@ Android 平台架構
 | [Device Tree](../BMC/device_tree.md) | 為何 ARM 需要 device tree（週邊不可列舉）；dts／dtsi／dtc／dtb／dtbo 工具鏈與反編譯；`compatible` 作為硬體↔driver 的配對鍵（probe 沒被呼叫的頭號原因）；**phandle** 與 `#*-cells` 的引用機制；`/delete-node/`／`/delete-property/`；binding YAML 與 `make dtbs_check`；開機時 dtb 的傳遞路徑與 `devtool modify` 修改流程 |
 | [CPLD](../BMC/cpld.md) | 板上可程式邏輯裝置（非揮發，開機即運作）：伺服器用它做 power sequencing、reset／clock 邏輯、glue logic、presence／strap 讀取；BMC 經 GPIO／I2C／JTAG 與它互動，並可在板做 in-system programming |
 | [PCIe Retimer](../BMC/retimer.md) | retimer 用 CDR 重新取樣、重建 PCIe 訊號以延長走線（對比 redriver 只放大不重生時脈）；BMC 經 I2C／SMBus 讀 eye margin，並用 I2C 或 PLDM(Type 5) 更新其韌體 |
-| [FRU（Field Replaceable Unit）](../BMC/fru.md) | FRU EEPROM（IPMI FRU 格式）存製造商／序號等資產資訊，掛在 I2C bus；有 `at24` driver 時 `hexdump -C eeprom`，無 driver 時用 `i2ctransfer` 直讀，`ipmitool fru` 解析成人類可讀欄位 |
+| [FRU（Field Replaceable Unit）](../BMC/fru.md) | FRU EEPROM（IPMI FRU 格式）存製造商／序號等資產資訊，掛在 I2C bus；有 `at24` driver 時 `hexdump -C eeprom`，無 driver 時用 `i2ctransfer` 直讀，`ipmitool fru` 解析成人類可讀欄位。**FruDevice**：掃 `0x0d`–`0x77`、block-list、命名與同名 `_0` 後綴、`WriteFru`／`ReScan` method。**附 QEMU bletchley 實測**：EEPROM 全 0 所以什麼都沒有；用 Python 產生最小 FRU、`WriteFru` 寫入後 2 秒內 Baseboard／Chassis 成立、感測器出現；改 writable 屬性會寫回 EEPROM；**header checksum 錯完全沒 log**、area checksum 錯照樣發佈；同名 FRU 讓 entity-manager 撞 path；清掉 FRU 後 **ADC 感測器不會移除**；製造日期 0 顯示成 2027 rollover |
 | [GPIO Hog](../BMC/hog.md) | 在 device tree 用 `gpio-hog` 宣告某支 GPIO 開機時即被 kernel 佔用並設固定狀態（enable／reset／power-good），早於大部分服務啟動，但被 hog 的 pin 之後不能再被別的 driver 或 user space 請求 |
 | [Linux 中斷處理（Interrupt）](../BMC/interrupt.md) | IRQ 機制與 `/proc/interrupts` 觀察；top half（interrupt context、不可睡眠、只做 ack 與記錄）／bottom half（softirq／tasklet／workqueue，其中 workqueue 可睡眠）；`request_irq()` 註冊 handler 回傳 `IRQ_HANDLED`／`IRQ_NONE` |
 | [I2C Hotplug](../BMC/hotplug.md) | `i2c-hotplug`：在可熱插拔裝置（模組／cable card／riser）出現或消失時，由 presence GPIO／interrupt 觸發，動態建立或移除 I2C bus 與 device node，重點是拔除時要乾淨移除避免殘留 stale 節點 |
@@ -2368,7 +2381,7 @@ Android 平台架構
 
 | 文章 | 內容 |
 |---|---|
-| [Event Log](../BMC/event_log.md) | OpenBMC 結構化事件／錯誤紀錄：phosphor-logging 提供 D-Bus 介面（log entry 有 `Severity`／`Message`／`AdditionalData`／callout），用 `lg2`／`elog` 產生，對外經 Redfish LogService 讀取 |
+| [Event Log（phosphor-logging）](../BMC/event_log.md) | journal 與 event log 兩層的分工；`Logging.Entry` 屬性與 8 級 `Severity`；**三種建立方式**（`lg2::commit` + `*.events.yaml` 同時產生 C++ class 與 Redfish Registry、已棄用但常見的 D-Bus `Create`、最舊的 `elog`／`report` 回頭撈 journal）；callout 與 `callout`／`fault` association、`QuiesceOnHwError` 擋開機；存放於 `/var/lib/phosphor-logging/errors-json`、**上限 200／資訊 10 筆、滿了刪最舊**；**bmcweb 預設 EventLog 讀 journal 來源，要開 `redfish-dbus-log` 才看得到 phosphor-logging 紀錄**；PEL／AMD／CPER 擴充、rsyslog 遠端、除錯表 |
 | [phosphor-sel-logger](../BMC/sel_logger.md) | 專責產生 IPMI 相容的 SEL：監聽 D-Bus 事件（sensor 越限等）寫成 SEL entry，`ipmitool sel list`／`sel clear` 查詢；對比 phosphor-logging 是通用 event／error log，本服務只負責 IPMI SEL 格式 |
 
 ---
@@ -2399,6 +2412,7 @@ Android 平台架構
 |---|---|
 | [BMC 除錯手法](../BMC/debug.md) | 資源有限的兩種除錯：BMC 端跑輕量 `gdbserver` + 開發主機 cross gdb `target remote` 動態除錯；`ulimit -c unlimited` 保 coredump 後 `gdb binary core` 看 `bt`，須用未 strip 的 binary，OpenBMC 多用 systemd-coredump 收集 |
 | [韌體測試流程](../BMC/testing.md) | BMC 韌體驗證三步：test plan（範圍／環境／通過標準）→ functional testing（IPMI／Redfish 回應、感測讀值、開關機／SOL／更新）→ report；並補 stress／regression／recovery 與 Robot Framework 自動化 |
+| [BMC 學習 Q&A](../BMC/bmc-qa.md) | 問答形式整理：前半是入門自我檢核題（Yocto、systemd、D-Bus、I2C／SMBus／PMBus、GPIO 與 ADC 分壓換算、MTD／flash、IPMI SEL／SDR／FRU）；後半是除錯現場——PMBus `VOUT_MODE` 格式衝突與 uV／mV 單位、Kconfig 沒生效、I2C hotplug 的兩個 bus 編號與 phandle 為何不會 re-probe、中斷腳能力、retimer refclk 不宜 gpio-hog 與 unhealthy＝未 link up、`sel clear` 後 Record ID 不歸零、`ipmitool lan print` 遇 `0x80` 提前返回（皆附上游原始碼連結） |
 
 ---
 
@@ -25995,6 +26009,193 @@ for f in $(find /tmp/am -name '*.c'); do n=$(scripts/kernel-doc -none "$f" 2>&1 
 
 ---
 
+## BMC 學習 Q&A：入門自我檢核題與除錯現場的問答
+
+
+這篇把學 BMC 過程中「被問到、或自己卡住過」的問題整理成問答。前半是入門時用來自我檢核的題目，後半是實際除錯時遇到的問題，每題都盡量寫出**為什麼**和**怎麼驗證**，細節則連到對應的主題文章。
+
+---
+
+## 一、入門自我檢核題
+
+### Yocto
+
+**Q：`.bb` 和 `.bbappend` 差在哪？**
+`.bb` 是 recipe，定義一個軟體怎麼 fetch、configure、compile、package；`.bbappend` 用來在**不改原檔**的前提下擴充或覆寫既有 recipe（加 patch、改設定、多裝檔案）。客製化平台時幾乎都是寫 `.bbappend`，讓上游 recipe 保持乾淨、好升級。
+
+**Q：meta layer 是什麼？怎麼指定要 build 哪個平台？**
+layer 是一組 recipe 與設定的集合（通用的 `meta`、硬體相關的 BSP layer、應用類的 `meta-oe` 等）。`conf/machine/*.conf` 決定目標硬體，`local.conf` 設 `MACHINE`／`DISTRO`，最後 `bitbake <target>`。OpenBMC 用 `TEMPLATECONF` 指到平台的設定模板，再 source 環境腳本。
+
+**Q：build 出來的東西在哪？**
+單一 recipe 的安裝結果在 `tmp/work/<machine>/<recipe>/<version>/image/`；整包 image 在 `tmp/deploy/images/<machine>/`。詳見 [Yocto Project](./yocto.md)。
+
+### systemd
+
+**Q：service 和 target 差在哪？設定檔放在哪？**
+service 是一個被管理的背景程序（`.service`）；target 是一組 unit 的集合，代表一個系統狀態，類似 SysVinit 的 runlevel（例：`multi-user.target`）。相依關係用 `Requires`（必要）、`Wants`（建議）、`After`（順序）表達。套件裝的放 `/usr/lib/systemd/system/`，管理者自訂的放 `/etc/systemd/system/`。看 log 用 `journalctl -u <service>`。詳見 [systemd](./systemd.md)。
+
+### D-Bus
+
+**Q：object、interface、property、signal 各是什麼？**
+object 用 path 識別（`/xyz/openbmc_project/...`）；interface 是這個 object 對外的 API 合約；property 是可讀寫的狀態；signal 是單向、非同步的事件廣播（例：`PropertiesChanged`）。`busctl tree`／`introspect`／`call`／`get-property`／`monitor` 是最常用的五個指令。詳見 [D-Bus](./dbus.md)。
+
+### I2C / SMBus / PMBus
+
+**Q：三者是什麼關係？**
+I²C 定義實體訊號與交易；SMBus 在上面加了 PEC（CRC）、timeout 與標準交易型態，用於系統管理；PMBus 再往上定義電源裝置專用的 command code 與資料格式。詳見 [Hardware](./hardware.md)、[PMBus](./pmbus.md)。
+
+**Q：怎麼用 `i2ctransfer` 直接讀溫度感測器和 EEPROM？**
+先 `i2cdetect -y <bus>` 看位址：數字代表有裝置回應、`UU` 代表已經被 kernel driver 佔用。EEPROM 若是 16-bit 位址，要先寫兩個 byte 的 offset 再讀：
+
+```bash
+i2ctransfer -y <bus> w2@0x50 0x00 0x00 r128
+```
+
+TMP75 這類感測器讀回 `0x2710` 時，取高 12 bit 得 `0x271 = 625`，乘上 0.0625°C/LSB ≈ 39.06°C；hwmon 顯示的是放大 1000 倍的整數 `39062`。注意 word 模式的 byte order，詳見 [Spec / Datasheet 判讀](./spec.md)。
+
+**Q：datasheet 寫 0x22，程式卻要填 0x11？**
+這是 7-bit 和 8-bit 位址的差別：8-bit 寫法把 R/W bit 也算進去，右移一位才是 Linux 要的 7-bit 位址。詳見 [Schematic 判讀](./schemantic.md)。
+
+### GPIO / ADC
+
+**Q：控制 GPIO 有哪幾種方法？**
+libgpiod（`gpioset`／`gpioget`／`gpioinfo`，推薦）、sysfs `/sys/class/gpio`（已 deprecated）、`devmem` 直接寫 SoC register（只適合 debug）。訊號名稱結尾是 `_N` 代表 active-low。
+
+**Q：ADC 換算出來的電壓跟 rail 對不起來？**
+例：10-bit ADC、參考電壓 2.5V，讀到 raw 762：
+
+```text
+腳位電壓 = 762 / 1023 × 2.5V ≈ 1.862V   ← hwmon 的 in*_input 顯示的就是這個
+rail 電壓 = 腳位電壓 × (R1 + R2) / R2
+         = 1.862V × (5600 + 1000) / 1000 ≈ 12.3V
+```
+
+hwmon 給的是**分壓之後**的腳位電壓，要乘上板上電阻的分壓比才是實際電壓。這個比例常寫在 device tree 或 user space 的設定裡。
+
+### SPI / Flash / 韌體更新
+
+**Q：MTD 是什麼？為什麼不能直接當硬碟寫？**
+MTD 是 Linux 給 raw flash（NOR／NAND）用的子系統，沒有 block device 的抽象。flash 寫入前必須先**整個 erase block 擦掉**，所以要用 `flash_erase`／`flashcp` 這類懂 erase 的工具，或確保 `dd` 的 `bs` 對齊 erase block。
+
+**Q：NOR 和 NAND 怎麼選？**
+NOR 可以隨機讀、支援 XIP、可靠度高，適合放 bootloader 和 firmware；NAND 容量大、便宜、寫入快，但需要 ECC 與壞塊管理，適合大量資料。
+
+**Q：BMC 韌體燒壞、開不了機怎麼辦？**
+最後手段是拆下（或用夾具夾住）SPI NOR flash，用外部燒錄器直接寫回 image。這也是為什麼很多平台會規劃兩份 BMC image（主要＋備援）。詳見 [Flash](./flash.md)。
+
+### IPMI
+
+**Q：SEL、SDR、FRU 各放什麼？**
+SEL 是事件日誌（record ID、時間戳、sensor type／number、event data）；SDR 描述每個 sensor 的屬性、換算參數與門檻（**不是讀值本身**）；FRU 是零件的身分資料（製造商、料號、序號），存在 EEPROM。練習方式是用 `ipmitool raw` 送 request，把 response 逐 byte 對照 IPMI spec 解碼。詳見 [IPMI](./ipmi.md)。
+
+---
+
+## 二、除錯現場的問答
+
+### PMBus driver
+
+**Q：VOUT 一直報 error，或讀值的解析度怪怪的？**
+pmbus core 在 probe 時會讀 `VOUT_MODE`：只要回傳值不是 `0xff`，就會依 mode bit 檢查 driver 宣告的格式（linear／VID／direct），對不上就回 `-ENODEV`。如果晶片每個 rail 可以設不同格式，常見做法是在 driver 的 `read_word_data` hook 裡攔截 `PMBUS_VOUT_MODE`，直接回 `PB_VOUT_MODE_DIRECT`，同時把 `format[PSC_VOLTAGE_OUT]` 設成 `direct`。上游有不少 driver 這樣寫，例如 [`mpq8785.c`](https://github.com/torvalds/linux/blob/master/drivers/hwmon/pmbus/mpq8785.c)，常數定義在 [`pmbus.h`](https://github.com/torvalds/linux/blob/master/drivers/hwmon/pmbus/pmbus.h)。
+
+**Q：`in2_input` 讀到 `11726000`，這樣對嗎？**
+不對。hwmon 的電壓單位是 **mV**，這個值是 uV（11.726V 被放大成 11726000）。上層程式都照 hwmon ABI 假設 mV，所以單位錯了就整條鏈都錯。驗證方式：看 [hwmon sysfs ABI](https://docs.kernel.org/hwmon/sysfs-interface.html) 的單位定義，再用 `P = I × V` 交叉檢查電壓、電流、功率三個讀值彼此是否吻合。詳見 [PMBus](./pmbus.md)。
+
+**Q：datasheet 給的公式算不出合理的數值？**
+先用預期值反推（例如輸入大約 51V、3–4A，功率就應該在 150–200W 之間），確認是 datasheet 本身有錯，再找 vendor 要正確的公式，不要硬調係數去湊。
+
+**Q：改了 Kconfig，但板子上的 driver 好像還是舊的？**
+比對兩邊的 config 是不是同一份：
+
+```bash
+zcat /proc/config.gz | md5sum          # 板子上實際在跑的 kernel config
+md5sum <build-dir>/linux/.config       # build 機上的
+```
+
+Buildroot 的正確流程是 `make linux-menuconfig` → `make linux-savedefconfig`（寫回 defconfig）→ `make linux-dirclean` → `make`。只改 `.config` 不存回 defconfig，下次 clean 就會被蓋掉。
+
+### U-Boot build
+
+**Q：出現 `implicit declaration of function 'pci_conv_size_to_32'`？**
+先 clean 再 build，排除殘留的 object。如果還是一樣，這個函式來自 U-Boot 的 PCI Driver Model，宣告在 [`include/pci.h`](https://github.com/u-boot/u-boot/blob/master/include/pci.h)，要開啟 DM PCI 相關 config 才會有宣告。
+
+### I2C hotplug
+
+**Q：hotplug 之後，同一顆裝置為什麼出現在兩個 bus 編號上？**
+一個是 device tree 用 alias **固定**下來的編號，另一個是 hotplug driver 建出虛擬 adapter 時由 kernel **動態配置**的編號（通常是很大的數字）。在 dmesg 裡會看到同一個 driver 在兩個 bus 上各 probe 一次。`i2cget` 走的是 `/dev/i2c-N` → `i2c_transfer` → adapter driver → 硬體，所以要搞清楚自己是對哪一條 bus 下指令。
+
+**Q：用 phandle 指到別處的節點，為什麼 hotplug 之後沒有被 re-probe？**
+I²C adapter 註冊時，`of_i2c_register_devices()` 只會掃**自己的直接子節點**來建立 `i2c_client`。phandle 只是引用（像 C 的指標），不會把節點搬過去或換 parent。要被 hotplug 重新 probe 的裝置，必須真的寫在 hotplug 節點底下；不想改原始 dts 的話，可以在板級 dts 用 `/delete-node/` 刪掉舊位置再重新宣告。詳見 [Device Tree](./device_tree.md)、[I2C Hotplug](./hotplug.md)。
+
+**Q：拿 power-good 訊號當 hotplug 的中斷來源，為什麼收不到事件？**
+先確認那根腳**能不能產生中斷**。很多 IO expander 上的 power-good 只是 EN 腳（例如 I²C repeater 的 enable：High 接通、Low 斷開變高阻），是被動接收的輸入，本身不會產生 IRQ。要改接 SoC 上支援中斷的 GPIO，並查 SoC datasheet 確認該腳的中斷能力。用下面這行看中斷計數有沒有在動：
+
+```bash
+watch -n1 'grep -E "gpio|i2c-hotplug" /proc/interrupts'
+```
+
+詳見 [Linux 中斷處理](./interrupt.md)。
+
+### Retimer 與 GPIO hog
+
+**Q：retimer 的 refclk enable 腳為什麼不該用 gpio-hog 拉住？**
+gpio-hog 會在 GPIO controller probe 的當下就把腳位設成固定值並一直佔著。若 enable 是 active-low，用 `output-low` hog 等於**一開機就打開 refclk**，這時電源和 reset 時序可能還沒完成，retimer 被過早使能，行為就不可預期。比較好的做法是讓腳位維持硬體預設狀態，等條件滿足再由軟體控制。驗證方式：
+
+1. 拿掉 hog 後，`gpioinfo` 應顯示該腳 `unused`、方向 `input`。
+2. 在 AC on、BMC reboot、power cycle 三種情境下都記錄腳位值，確認 BMC 沒有在這些事件中去翻動它。
+3. 有示波器的話，量開機過程的波形。
+
+詳見 [GPIO Hog](./hog.md)。
+
+**Q：refclk 關掉之後讀不到 retimer status，是壞掉了嗎？**
+不是。沒有參考時鐘的 retimer 多半會進入低功耗或未就緒狀態，管理匯流排上會 NACK，查詢回「unable to get data」是預期行為。
+
+**Q：剛 AC on 就查，retimer 顯示 unhealthy？**
+unhealthy 通常代表**還沒 link up**。要等鏈路另一端的 PCIe 裝置也就緒，host 完整開機可能要 15–20 分鐘以上（遇到新硬體、BIOS 要重新訓練時會更久）。量測流程要明確寫「等多久之後再查」，否則結果不可重現。
+
+**Q：retimer 有自己的 firmware 嗎？**
+有。BMC image 和 retimer firmware 是兩份，各自有版本。retimer 狀態異常時，除了 BMC 這邊，也要檢查 retimer FW 版本。詳見 [PCIe Retimer](./retimer.md)。
+
+**Q：刷完 BMC 之後，一堆指令報 `nil value` 之類的錯誤？**
+先比對 image 的 checksum，確認刷的是正確檔案；再確認板子的 **product name／平台識別**是不是這版 image 支援的。同一台機器可能剛被拿去驗證別的平台設定，刷之前先檢查，可以省下很多時間。
+
+### IPMI / OpenBMC 服務
+
+**Q：`ipmitool sel clear` 之後，新的 SEL 為什麼不是從 Record ID 1 開始？**
+清除只刪了 log 檔，負責發號的 next-record 計數沒有重設。上游 [phosphor-sel-logger](https://github.com/openbmc/phosphor-sel-logger/blob/master/src/sel_logger.cpp) 的 `clearSelLogFiles()` 會刪 log 檔、reload rsyslog，**並把 next record 重設成 1、同步寫回 `next_records` 備份檔**，對外以 D-Bus `Clear` method 提供。所以要檢查 IPMI 的 Clear SEL handler 是不是走這個 method，而不是自己只刪檔。另外要注意：有些 IPMI 實作會把「Clear SEL」本身記成一筆 record，所以「清完從 1 開始」要先確認規格怎麼定義。詳見 [phosphor-sel-logger](./sel_logger.md)。
+
+**Q：`ipmitool lan print` 印到一半就停了，少了後面的欄位？**
+用 debug print 看到某個 LAN parameter 回傳 completion code `0x80`（parameter not supported）。舊的處理方式把它當錯誤**提前 return**，後面的欄位就全部沒印。新版 [ipmitool `lib/ipmi_lanp.c`](https://github.com/ipmitool/ipmitool/blob/master/lib/ipmi_lanp.c) 把 `0x80`／`0xC9`／`0xCC` 當成「合法但空的回應」繼續往下走。遇到不同平台結果不一樣，先比對兩邊的 ipmitool 版本。
+
+**Q：Redfish webui 顯示「resource of type SSE not found」，但 SSE 功能壞了嗎？**
+打開瀏覽器開發者工具看 request header：SSE 應該是 `Accept: text/event-stream`，這裡卻送 `text/html`，代表問題在前端怎麼發 request，不在 BMC。直接用 `curl` 打 SSE endpoint 驗證功能正常即可。詳見 [Server-Sent Events](./sse.md)。
+
+**Q：NTP server 沒有預設值？**
+時間同步本身可能是正常的（`journalctl -u systemd-timesyncd` 看得到已經連上 time server），但 `timedatectl show-timesync --all` 裡的 `LinkNTPServers=` 是空的，`/etc/systemd/network/` 底下也少了該介面的 `.network` 檔。修法的方向是：讓網路管理服務在 time-sync 之後才啟動，並在建立介面時寫入預設的 NTP 設定。詳見 [NTP](./ntp.md)、[Network](./network.md)。
+
+### 測試自動化
+
+**Q：BMC 功能測試要怎麼開始自動化？**
+先把測項分三類：
+
+1. **有標準答案可以比對**：SSH 下指令（例如用 paramiko），直接比對 stdout。
+2. **要看 log**：同時監控 serial console 和 SSH 指令輸出，把 log 存檔後比對。
+3. **要看實體現象**（LED、風扇）：不放進工具的範圍。
+
+先把第 1 類做完就很有感：把測試表上的指令欄位自動執行、結果自動回填，就能大幅減少手動時間和複製貼上的錯誤。詳見 [韌體測試流程](./testing.md)。
+
+**Q：VPD（virtual power drain）跟 reboot 差在哪？**
+reboot 只重啟 BMC 或 host 的軟體；VPD 模擬斷電再上電（S5 → S0），比較接近 power cycle，會重新走一次電源時序。驗證「開機時腳位狀態」這類問題時，三種情境（VPD／reboot／power cycle）都要測。
+
+---
+
+## 三、還沒完全搞懂、之後要補的
+
+- **SSC（Spread Spectrum Clocking）** 對 retimer refclk 架構的影響，以及它跟 Common Refclk、SRNS、SRIS 的關係。
+- `dd` 寫 flash 時，`bs` 怎麼依 erase block 大小選才最有效率。
+- GPIO 觸發的 I2C hotplug，跟「poll presence + 動態載入 overlay」兩種設計各自的取捨。
+
+---
+
 ## bmcweb
 
 
@@ -27732,7 +27933,7 @@ user space（例如：sensors）
    ↓
 PMBus core
    ↓
-mpc42013_read_word_data(client, page, reg)
+pmic1234_read_word_data(client, page, reg)
    ↓
 底層實際透過 I2C 傳送 command code（reg） → 取得 word 資料
 ```
@@ -27832,8 +28033,8 @@ Find the correct location to insert your device node:
 &i2c7 {
 	status = "okay";
 	...
-	mpc42013@63 {
-		compatible = "mps,mpc42013";
+	pmic1234@63 {
+		compatible = "example,pmic1234";
 		reg = <0x63>;
 	};
 ```
@@ -27842,14 +28043,14 @@ Find the correct location to insert your device node:
 Define a config option so the kernel can recognize and enable the driver through menuconfig.
 
 ```
-config SENSORS_MPC42013
-	tristate "MPS MPC42013"
+config SENSORS_PMIC1234
+	tristate "Example PMIC1234"
 	help
-	  If you say yes here you get hardware monitoring support for MPS
-	  MPC42013.
+	  If you say yes here you get hardware monitoring support for the
+	  PMIC1234.
 
 	  This driver can also be built as a module. If so, the module will
-	  be called mpc42013.
+	  be called pmic1234.
 ```
 
 ## Default configuration file
@@ -27862,15 +28063,15 @@ config SENSORS_MPC42013
 **Path**: 
 `<linux>/drivers/hwmon/pmbus/Makefile
 `
-Tell the compiler to build this driver if .config has CONFIG_SENSORS_MPC42013=y or =m.
+Tell the compiler to build this driver if .config has CONFIG_SENSORS_PMIC1234=y or =m.
 
 ```makefile
-obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
+obj-$(CONFIG_SENSORS_PMIC1234)	+= pmic1234.o
 ```
 
 ## driver code
 - **path**:
-`<linux>/drivers/hwmon/pmbus/mpc42013.c`
+`<linux>/drivers/hwmon/pmbus/pmic1234.c`
 
 ### Code Structure
 - [pmbus driver template](https://gist.github.com/alanhc/3bcc48d62040e4063fdf887ac669208a)
@@ -27879,20 +28080,20 @@ obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
 
 ### device table
 ```
-MODULE_DEVICE_TABLE(i2c, mpc42013_id);
+MODULE_DEVICE_TABLE(i2c, pmic1234_id);
 ```
 ### driver structure
 ```c
-static struct i2c_driver mpc42013_driver = {
+static struct i2c_driver pmic1234_driver = {
     .driver = {
-        .name = "mpc42013",
-        .of_match_table = of_match_ptr(mpc42013_of_match),
+        .name = "pmic1234",
+        .of_match_table = of_match_ptr(pmic1234_of_match),
     },
-    .probe_new = mpc42013_probe,
+    .probe_new = pmic1234_probe,
     .remove = pmbus_do_remove,
-    .id_table = mpc42013_id,
+    .id_table = pmic1234_id,
 };
-module_i2c_driver(mpc42013_driver);
+module_i2c_driver(pmic1234_driver);
 ```
 ### Read datasheet
 ![image](https://hackmd.io/_uploads/Sy5qXhhree.png)
@@ -27913,7 +28114,7 @@ module_i2c_driver(mpc42013_driver);
                 $$
             - code: 
                 ```c
-                info = devm_kmemdup(dev, &mpc42013_info, sizeof(*info), GFP_KERNEL);
+                info = devm_kmemdup(dev, &pmic1234_info, sizeof(*info), GFP_KERNEL);
                 ...
                 info->m[PSC_VOLTAGE_IN] = 8;
                 info->b[PSC_VOLTAGE_IN] = 0;
@@ -27921,7 +28122,7 @@ module_i2c_driver(mpc42013_driver);
 - `.func[0]`: Enables supported PMBus commands using the functionality bitmask, also defined in `pmbus.h`.
 
 ### `.read_word_data`  
-- `.read_word_data = mpc42013_read_word_data`:
+- `.read_word_data = pmic1234_read_word_data`:
 Assigns the driver's word data read handler. This function is responsible for reading sensor values.
 
 - Inside the function:
@@ -27931,28 +28132,28 @@ This API sends a PMBus command to the device to read a 16-bit word from the spec
 PMBus register constants, such as PMBUS_READ_VIN, are defined in pmbus.h.
 
 ## Driver Doumentation
-- `<linux>/Documentation/devicetree/bindings/hwmon/pmbus/mps,mpc42013,yaml`
+- `<linux>/Documentation/devicetree/bindings/hwmon/pmbus/example,pmic1234,yaml`
 
 ```
 # SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
 %YAML 1.2
 ---
 
-$id: http://devicetree.org/schemas/hwmon/pmbus/mps,mpc42013,yaml
+$id: http://devicetree.org/schemas/hwmon/pmbus/example,pmic1234,yaml
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: MPS MPC 42013
+title: Example PMIC1234
 
 maintainers:
   -Alan Tseng <alan_tseng@example.com>
 
 description: |
-  MPC 42013 pmbus driver
+  PMIC1234 pmbus driver
  
 properties:
   compatible:
     enum:
-      - mps, mpc42013
+      - example,pmic1234
 
   reg:
     maxItems: 1
@@ -28621,27 +28822,249 @@ systemctl start xyz.openbmc_project.EntityManager
 
 ---
 
-## Event Log
+## Event Log（phosphor-logging）
 
 
-OpenBMC 的事件/錯誤紀錄機制，把硬體與系統事件記成結構化 log，供本機除錯與遠端（Redfish）查詢。
+OpenBMC 的紀錄分兩層，用途完全不同：
 
-phosphor-logging：
-- 核心服務，提供建立與儲存 log 的 D-Bus 介面（`xyz.openbmc_project.Logging`）。
-- log entry 有 `Severity`、`Message`、時間戳與 `AdditionalData`（key=value 附加資訊）。
-- 開發者用 `lg2` / `elog` API 產生 log；嚴重事件可帶 callout（指出故障零件）。
+| | 一般 log | Event log |
+|---|---|---|
+| 給誰看 | 開發者除錯 | 管理者、維修人員、上層管理系統 |
+| 內容 | 程式執行過程的訊息 | 需要被注意的事件：感測器越限、PSU 故障、韌體更新失敗 |
+| 存在哪 | systemd journal | phosphor-logging 管理的持久檔案，D-Bus 上每筆一個物件 |
+| 怎麼讀 | `journalctl` | `busctl`、Redfish LogService、IPMI SEL |
+| 數量 | 依 journal 容量輪替 | 有固定上限（預設 200 筆） |
 
-對外呈現：
-- 透過 Redfish **LogService**（`/redfish/v1/Systems/system/LogServices/EventLog/Entries`）讀取。
-- 也可映射成 IPMI SEL（見 sel_logger 筆記）。
+兩層都由 **phosphor-logging** 這個 repo 提供：寫 journal 的 `lg2` API，以及管理 event log 的 daemon `phosphor-log-manager`。這篇主要講 event log。`lg2` 的基本用法見 [OpenBMC 總覽](./openbmc.md#phosphor-logging)。
 
-常見操作：
-- `busctl` 查詢 `/xyz/openbmc_project/logging/entry/*`。
-- journal（`journalctl`）看底層 daemon log。
+## 一筆 event log 長什麼樣子
 
-參考：https://github.com/openbmc/phosphor-logging
+`phosphor-log-manager` 的 D-Bus service name 是 `xyz.openbmc_project.Logging`。每筆紀錄是一個物件：
 
-相關筆記：sel_logger、event_service、redfish。
+```text
+/xyz/openbmc_project/logging/entry/<ID>
+```
+
+ID 從 1 開始遞增。物件上的介面：
+
+| 介面 | 用途 |
+|---|---|
+| `xyz.openbmc_project.Logging.Entry` | 紀錄本體 |
+| `xyz.openbmc_project.Association.Definitions` | 指向被點名的硬體（callout） |
+| `xyz.openbmc_project.Object.Delete` | 提供 `Delete` 刪除這筆 |
+| `xyz.openbmc_project.Software.Version` | 發生時的韌體版本 |
+
+`Logging.Entry` 的主要屬性：
+
+| 屬性 | 內容 |
+|---|---|
+| `Id` | 紀錄編號 |
+| `Timestamp`／`UpdateTimestamp` | 建立時間、最後修改時間（毫秒） |
+| `Severity` | 嚴重度，見下表 |
+| `Message` | 事件名稱，例如 `xyz.openbmc_project.Common.Error.Timeout` |
+| `AdditionalData` | 附加資訊，key-value 字典 |
+| `Resolved` | 是否已處理，可寫 |
+| `Resolution` | 建議的處理方式 |
+| `EventId` | 給特定平台用的事件識別碼 |
+
+`Severity` 沿用 syslog 的 8 個等級：
+
+| D-Bus 值 | syslog 數值 | 計入哪個上限 |
+|---|---|---|
+| `Emergency`、`Alert`、`Critical`、`Error`、`Warning`、`Notice` | 0–5 | 錯誤上限（預設 200） |
+| `Informational`、`Debug` | 6–7 | 資訊上限（預設 10） |
+
+`Message` 是**事件類型**，不是給人讀的句子。人讀的訊息由 Redfish 的 Message Registry 依 `Message` 和 `AdditionalData` 組出來，見後面「對外呈現」。
+
+## 建立紀錄的三種方式
+
+phosphor-logging 經過幾次改版，現在三種寫法並存。新程式碼用第一種。
+
+### 1. `lg2::commit`（現行做法）
+
+事件先定義在 phosphor-dbus-interfaces 的 `*.events.yaml`：
+
+```yaml
+errors:
+  - name: UpdateFailure
+    severity: critical
+    metadata:
+      - name: TARGET
+        type: string
+        primary: true
+    en:
+      description: While updating the firmware on a device, the update failed.
+      message: A failure occurred updating {TARGET}.
+      resolution: Retry update.
+```
+
+build 時從這份 YAML 產生兩樣東西：**一個 C++ class** 和 **一份 Redfish Message Registry**。程式碼建構那個 class 再交給 `lg2::commit`：
+
+```cpp
+auto path = lg2::commit(
+    sdbusplus::event::xyz::openbmc_project::Logging::Cleared(
+        "NUMBER_OF_LOGS", count));
+
+lg2::resolve(path);   // 之後要標記已解決時
+```
+
+這個做法解決了舊方式的幾個問題：
+
+- **metadata 在編譯期檢查**。class 的建構子要求帶齊 YAML 定義的欄位，少帶就編不過。
+- **一份定義產生兩端**。C++ 端與 Redfish Registry 從同一份 YAML 產生，訊息格式不會跟程式碼脫節。
+- **應用程式不必知道 Redfish**。產生事件的 daemon 只管事件類型與參數，怎麼呈現給 Redfish、IPMI 是下游的事。
+
+`lg2::commit` 送出的方式由 build 選項 `lg2_commit_strategy` 決定：`dbus`（呼叫 `Create` 建紀錄）、`journal`（寫成帶 `OPENBMC_MESSAGE_ID` 的 journal 訊息）、`both`（預設，兩者都做）。另外可以用 `event-filter` 選項指定一份 JSON 政策，在編譯期擋掉平台不想要的事件，常用來過濾大量的資訊等級事件。
+
+### 2. D-Bus `Create`（已棄用，但很常見）
+
+直接呼叫 daemon 的 method：
+
+```text
+service   : xyz.openbmc_project.Logging
+path      : /xyz/openbmc_project/logging
+interface : xyz.openbmc_project.Logging.Create
+method    : Create(Message, Severity, AdditionalData)
+```
+
+不需要事先定義事件，什麼字串都可以塞，所以很多 daemon 還在用，例如 [phosphor-sel-logger](./sel_logger.md)。也最適合手動測試：
+
+```bash
+busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
+  xyz.openbmc_project.Logging.Create Create ssa{ss} \
+  "xyz.openbmc_project.Common.Error.InternalFailure" \
+  xyz.openbmc_project.Logging.Entry.Level.Error 1 \
+  CALLOUT_INVENTORY_PATH /xyz/openbmc_project/inventory/system/board/<板子>
+```
+
+回傳新紀錄的 object path。上游建議即使用這個方法，`Message` 也照既有的命名規則寫（`<網域>.<分類>.Error.<名稱>`），方便之後轉成正式定義。
+
+### 3. `elog`／`report`（已棄用）
+
+最早的做法：事件定義在 `*.errors.yaml` 與 `*.metadata.yaml`，程式呼叫 `report<SomeError>(metadata...)` 或 `elog<SomeError>(...)` 丟例外。metadata 先寫進 journal，daemon 收到 `Commit` 後再**回頭搜尋 journal** 把 metadata 撈出來建紀錄。
+
+上游設計文件點出它的問題：搜尋 journal 很慢、metadata 沒有編譯期檢查。舊程式碼裡還很多，例如 [phosphor-hwmon](./phosphor-hwmon.md) 讀取失敗時用 `report<ReadFailure>` 記錄錯誤。
+
+## Callout：指出是哪個硬體壞了
+
+`AdditionalData` 裡有幾個特殊 key，會讓 daemon 把紀錄連到 inventory 的硬體：
+
+| key | 意思 |
+|---|---|
+| `CALLOUT_INVENTORY_PATH` | 直接給 inventory 物件路徑 |
+| `CALLOUT_DEVICE_PATH` | 給 sysfs 裝置路徑，daemon 用 build 時的 callout YAML 對到 inventory 路徑 |
+
+daemon 會在紀錄上加一條 association：紀錄這端叫 `callout`，硬體那端叫 `fault`。ObjectMapper 在兩邊各建一個 association 物件，所以：
+
+- 讀 `.../logging/entry/<ID>/callout` 知道這筆怪誰。
+- 讀 `.../inventory/.../<硬體>/fault` 知道這個硬體被哪些紀錄點名。
+
+Redfish 與 IPMI 判斷零件健康狀態、亮故障燈，都可以靠這條 association，不必翻全部紀錄。紀錄被標成 `Resolved` 時 association 會被清掉，所以 `fault` 只反映**未解決**的錯誤。
+
+### 硬體錯誤時禁止開機
+
+phosphor-logging 支援一個設定：新紀錄帶有 callout、且嚴重度高於 Informational 時，讓主機無法開機，避免帶著壞掉的硬體繼續跑。
+
+```bash
+# 啟用
+busctl set-property xyz.openbmc_project.Settings /xyz/openbmc_project/logging/settings \
+  xyz.openbmc_project.Logging.Settings QuiesceOnHwError b true
+
+# 查哪些紀錄正在擋開機
+obmcutil listbootblock
+```
+
+把對應紀錄標成已解決或刪除，就能再開機。
+
+## 存在哪裡、存多少
+
+- 紀錄存在 `/var/lib/phosphor-logging/`，每筆一個檔案。新格式在 `errors-json/<ID>.json`，舊的 cereal 二進位格式在 `errors/`，是否同時寫舊格式由 build 選項 `cereal-persist` 決定。`/var` 在可寫分區上，所以重開機紀錄還在。
+- daemon 啟動時從檔案讀回所有紀錄，重新放上 D-Bus。**檔案才是本體**，D-Bus 物件只是呈現。
+- **數量有上限**，由 build 選項決定：
+  - 錯誤等級（Notice 以上）：`error_cap`，預設 200。
+  - 資訊等級（Informational、Debug）：`error_info_cap`，預設 10。
+  - 滿了之後建新紀錄時，**先刪掉同一類裡最舊的一筆**。資訊等級上限很小，大量的資訊事件很快就會互相擠掉，但不會擠掉錯誤紀錄。
+- 有冗餘 BMC 的系統，`redundant-bmc` 選項會把 BMC 位置編進 ID 的最高位元組，避免兩顆 BMC 產生相同 ID。
+
+## 對外呈現
+
+### Redfish
+
+bmcweb 把紀錄放在 `/redfish/v1/Systems/system/LogServices/EventLog/Entries`（也可以用 build 選項移到 `Managers/bmc` 底下）。但要注意 **bmcweb 的 EventLog 有兩種來源**：
+
+| bmcweb 選項 | EventLog 讀什麼 |
+|---|---|
+| `redfish-dbus-log` 關閉（**預設**） | `/var/log/redfish` 檔案：journal 裡帶 `REDFISH_MESSAGE_ID` 欄位的訊息 |
+| `redfish-dbus-log` 開啟 | phosphor-logging 的 `Logging.Entry` 物件 |
+
+也就是說，**在預設 build 的 bmcweb 上，phosphor-logging 的紀錄不會出現在 Redfish EventLog 裡**。舊的 journal 方式要求每個應用程式直接寫 Redfish 的 MessageId，跟 Redfish 綁得很緊；`lg2::commit` 的新設計就是要改成以 phosphor-logging 為唯一來源，由 bmcweb 依 Registry 轉換。平台用哪一種，看 bmcweb 的 build 選項。
+
+在 D-Bus 來源模式下，bmcweb 依 `Message` 查 Message Registry，把 `AdditionalData` 填進 `MessageArgs`，組成人讀的 `Message`。Redfish 事件推送見 [Event Service](./event_service.md) 與 [bmcweb](./bmcweb.md)。
+
+### IPMI SEL
+
+**寫進 phosphor-logging 不代表會出現在 IPMI SEL**。兩者怎麼接，取決於平台用的 ipmid 實作與 [phosphor-sel-logger](./sel_logger.md) 的設定。實測案例見 [D-Bus 篇的 sel-logger 段](../Linux/dbus.md#sel-logger-怎麼寫-sel)。
+
+### 遠端 syslog
+
+phosphor-logging 另附 `phosphor-rsyslog-config`，可以設定遠端 rsyslog 伺服器的位址與 port，把 **journal** 的內容全部串流出去。這送的是一般 log，不是 event log；過濾與儲存要在 rsyslog 伺服器端做。
+
+## 平台擴充
+
+`phosphor-log-manager` 支援在 process 內掛擴充，在紀錄建立、刪除前後被呼叫，用來產生平台自己的錯誤格式：
+
+- **OpenPOWER PEL**：IBM Power 平台的 Platform Event Log 格式，選項 `openpower-pel-extension`。
+- **AMD Event Logging**：選項 `amd-event-log`。
+- **CPER**：處理 UEFI 規範的 CPER 錯誤紀錄，選項 `cper-processor`。
+
+擴充可以關掉預設的筆數上限、改用自己的保留規則，也可以禁止手動刪除特定紀錄。這些互動放在 process 內而不是另開 daemon 聽 D-Bus，就是為了做到這些事。
+
+## 常用操作
+
+```bash
+# 列出所有紀錄
+busctl tree xyz.openbmc_project.Logging
+
+# 看一筆紀錄的所有屬性
+busctl introspect xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/<ID>
+
+# 標記已解決
+busctl set-property xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/<ID> \
+  xyz.openbmc_project.Logging.Entry Resolved b true
+
+# 刪除一筆
+busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/<ID> \
+  xyz.openbmc_project.Object.Delete Delete
+
+# 清除全部
+busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
+  xyz.openbmc_project.Collection.DeleteAll DeleteAll
+
+# 直接看檔案
+ls /var/lib/phosphor-logging/errors-json/
+```
+
+## 除錯
+
+| 症狀 | 先查 |
+|---|---|
+| D-Bus 上有紀錄，Redfish EventLog 看不到 | bmcweb 是否開了 `redfish-dbus-log`；預設讀的是 journal 來源 |
+| D-Bus 上有紀錄，IPMI SEL 看不到 | ipmid 與 sel-logger 的實作和設定 |
+| 舊紀錄不見了 | 是否到了筆數上限被擠掉；資訊等級上限只有 10 筆 |
+| 主機開不了機 | `obmcutil listbootblock`，看是否有帶 callout 的紀錄擋住 |
+| 硬體一直顯示故障 | 讀它的 `fault` association，找出點名它的紀錄並標成已解決 |
+| 紀錄的 metadata 是空的 | 舊的 `elog`／`report` 寫法要在 metadata YAML 先定義欄位，否則 daemon 不會去 journal 撈 |
+
+## 參考
+
+- phosphor-logging：https://github.com/openbmc/phosphor-logging
+- Structured logging（`lg2`）：https://github.com/openbmc/phosphor-logging/blob/master/docs/structured-logging.md
+- Event logging 設計文件：https://github.com/openbmc/docs/blob/master/designs/event-logging.md
+- Redfish event logging in bmcweb：https://github.com/openbmc/docs/blob/master/architecture/redfish-logging-in-bmcweb.md
+- Fail boot on hardware error 設計：https://github.com/openbmc/docs/blob/master/designs/fail-boot-on-hw-error.md
+- Logging.Entry 介面：https://github.com/openbmc/phosphor-dbus-interfaces/blob/master/yaml/xyz/openbmc_project/Logging/Entry.interface.yaml
+
+相關筆記：[sel_logger](./sel_logger.md)、[event_service](./event_service.md)、[bmcweb](./bmcweb.md)、[redfish](./redfish.md)、[openbmc](./openbmc.md)、[dbus](./dbus.md)、[Linux/dbus](../Linux/dbus.md)。
 
 ---
 
@@ -28870,6 +29293,219 @@ i2ctransfer -y -f 13 w2@0x48 0x00 0x00 r128
 ## 解析
 
 dump 出的 bytes 依 IPMI FRU 格式解析：開頭是 **Common Header**，內含指向 Chassis / Board / Product Info 各區塊的 offset。可用 `ipmitool fru` 或 `frutool` 直接解析成人類可讀欄位。
+
+## FruDevice：OpenBMC 怎麼讀 FRU
+
+OpenBMC 裡負責讀 FRU 的是 entity-manager repo 裡的 `fru-device`，D-Bus service name 是 `xyz.openbmc_project.FruDevice`。它是 [entity-manager](./entity_manager.md) 最常用的偵測者：把 FRU 欄位放上 D-Bus，讓 `Probe` 拿去比對。以下對照上游 entity-manager commit 9ec4d47。
+
+**掃描方式**：
+
+- 對 `/dev/i2c-*` 每條 bus 掃 `0x03`–`0x77`，但跳過 `0x0c` 以下，所以實際是 `0x0d`–`0x77`，**不是只看 EEPROM 常用的 `0x50`–`0x57`**。
+- 已經被 kernel 的 EEPROM 驅動綁定、有 sysfs `eeprom` 檔的位址，直接讀那個檔；其他位址用 SMBus read byte 探一下，有回應才嘗試讀 FRU。
+- 有回應的位址會多一個 `/xyz/openbmc_project/FruDevice/<bus>_<address>` 物件（介面 `Inventory.Item.I2CDevice`），也可以當 Probe 的依據。
+- `/usr/share/entity-manager/block-list.json` 可以跳過整條 bus，或某條 bus 上的特定位址。亂讀某些裝置可能有副作用，所以平台會在這裡列出不能碰的位址。
+- 會重新掃描的時機：新的 `/dev/i2c-*` 出現（inotify）、`host0` 進入 Running，或有人呼叫 `ReScan`／`ReScanBus`。
+
+**放上 D-Bus 的樣子**：
+
+- 物件路徑取 `BOARD_PRODUCT_NAME`，沒有就用 `PRODUCT_PRODUCT_NAME`，都沒有就叫 `UNKNOWN<n>`。不能放進 object path 的字元換成底線。
+- 名字重複時，第二個加上 `_0`，之後依序遞增。
+- 欄位名稱是「區域_欄位」，例如 `BOARD_MANUFACTURER`、`PRODUCT_SERIAL_NUMBER`，外加 `BUS`、`ADDRESS`。製造商、序號這類文字欄位是 writable。
+
+**FruDeviceManager 介面**（掛在 `/xyz/openbmc_project/FruDevice`）：
+
+| Method | 簽章 | 作用 |
+|---|---|---|
+| `ReScan` | — | 重掃所有 bus |
+| `ReScanBus` | `q` | 只重掃一條 bus |
+| `GetRawFru` | `yy` → `ay` | 讀回原始 bytes |
+| `WriteFru` | `qyay` | 寫入 FRU（上限 512 bytes），成功後重掃所有 bus |
+
+`WriteFru` 寫入前會用解析器把資料跑一遍，解析失敗就拒絕。另外 bus 0、address 0 是特例，代表 `/etc/fru/baseboard.fru.bin` 這個檔案，給主機板 FRU 不在 I2C 上的平台用。
+
+## 在 QEMU bletchley 上實測
+
+環境：OpenBMC CI 的 bletchley image（`3.2.0-dev`，2026-12）跑在 QEMU 裡。取得 image 與開機的方法見 [dbus-sensors 的實測](./dbus-sensors.md#在-qemu-bletchley-上實測)。
+
+### 開機後：什麼都沒有
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.FruDevice
+/
+/xyz
+/xyz/openbmc_project
+/xyz/openbmc_project/FruDevice
+```
+
+連 `<bus>_<address>` 物件都沒有。原因有兩個：
+
+1. **EEPROM 是空的**。device tree 裡宣告了兩顆 24c64，kernel 已經綁上 at24，但 QEMU 模擬出來的內容全是 0：
+
+    ```console
+    root@bletchley:~# ls /sys/bus/i2c/devices/*/eeprom
+    /sys/bus/i2c/devices/6-0056/eeprom
+    /sys/bus/i2c/devices/7-0054/eeprom
+    root@bletchley:~# hexdump -C /sys/bus/i2c/devices/7-0054/eeprom
+    00000000  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+    *
+    00002000
+    ```
+
+2. **沒有空閒的裝置回應探測**。`i2cdetect` 看到的位址都已經被 kernel 驅動佔用（`UU`）。bletchley 也有自己的 `block-list.json`：bus 8、11、13、14、15 整條跳過，其他 bus 列出 TMP421、INA230 等感測器位址。
+
+    ```console
+    root@bletchley:~# i2cdetect -y 6
+         0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+    ...
+    50: -- UU -- -- -- -- UU -- -- -- -- -- -- -- -- --
+    ```
+
+FRU 是空的，[entity-manager](./entity_manager.md#在-qemu-bletchley-上實測) 的主機板設定就不會成立，後面的感測器和風扇控制也都不會出現。
+
+### 自己做一份 FRU 寫進去
+
+在 host 端用 Python 產生一份最小的 IPMI FRU：Common Header 加一個 Board Info Area。
+
+```python
+def tl(s):                      # type/length byte：0xC0 = 8-bit ASCII
+    b = s.encode()
+    return bytes([0xC0 | len(b)]) + b
+
+fields = [tl(x) for x in ["Example Corp", "Bletchley Chassis Controller",
+                          "SN0001", "PN-1234", "fru1"]]
+# 版本、長度（之後填）、語言、3 bytes 製造日期，接著各欄位，0xC1 結尾
+body = bytes([0x01, 0, 0x00]) + (0).to_bytes(3, "little") + b"".join(fields) + b"\xC1"
+n = (len(body) + 1 + 7) // 8 * 8              # 補到 8 的倍數，含最後的 checksum
+body = bytearray(body + b"\x00" * (n - len(body) - 1))
+body[1] = n // 8                              # area 長度以 8 bytes 為單位
+body.append((-sum(body)) & 0xFF)              # 整個 area 加總為 0
+hdr = bytearray([0x01, 0, 0, 1, 0, 0, 0])     # Board area 在 offset 1×8
+hdr.append((-sum(hdr)) & 0xFF)
+fru = bytes(hdr) + bytes(body)                # 共 80 bytes
+```
+
+`BOARD_PRODUCT_NAME` 選 `Bletchley Chassis Controller`，是為了對上上游 `bletchley_baseboard.json` 的 Probe：
+
+```json
+"xyz.openbmc_project.FruDevice({'BOARD_PRODUCT_NAME': 'Bletchley Chassis Controller.*'})"
+```
+
+用 `WriteFru` 寫到 bus 7 的 0x54（84）：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.FruDevice /xyz/openbmc_project/FruDevice \
+    xyz.openbmc_project.FruDeviceManager WriteFru qyay 7 84 80 1 0 0 1 0 0 0 254 1 9 ...
+root@bletchley:~# hexdump -C /sys/bus/i2c/devices/7-0054/eeprom | head -n 5
+00000000  01 00 00 01 00 00 00 fe  01 09 00 00 00 00 cc 45  |...............E|
+00000010  78 61 6d 70 6c 65 20 43  6f 72 70 dc 42 6c 65 74  |xample Corp.Blet|
+00000020  63 68 6c 65 79 20 43 68  61 73 73 69 73 20 43 6f  |chley Chassis Co|
+00000030  6e 74 72 6f 6c 6c 65 72  c6 53 4e 30 30 30 31 c7  |ntroller.SN0001.|
+00000040  50 4e 2d 31 32 33 34 c4  66 72 75 31 c1 00 00 79  |PN-1234.fru1...y|
+```
+
+`WriteFru` 寫完會自己重掃，物件馬上出現：
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.FruDevice \
+    /xyz/openbmc_project/FruDevice/Bletchley_Chassis_Controller
+NAME                           TYPE      SIGNATURE RESULT/VALUE                   FLAGS
+xyz.openbmc_project.FruDevice  interface -         -                              -
+.UpdateFruField                method    ss        b                              -
+.ADDRESS                       property  u         84                             emits-change
+.BOARD_FRU_VERSION_ID          property  s         "fru1"                         emits-change writable
+.BOARD_LANGUAGE_CODE           property  s         "0"                            emits-change
+.BOARD_MANUFACTURER            property  s         "Example Corp"                 emits-change writable
+.BOARD_MANUFACTURE_DATE        property  s         "20271124T201600Z"             emits-change
+.BOARD_PART_NUMBER             property  s         "PN-1234"                      emits-change writable
+.BOARD_PRODUCT_NAME            property  s         "Bletchley Chassis Controller" emits-change writable
+.BOARD_SERIAL_NUMBER           property  s         "SN0001"                       emits-change writable
+.BUS                           property  u         7                              emits-change
+.Common_Format_Version         property  s         "1"                            emits-change
+```
+
+**製造日期填 0，卻顯示 2027-11-24。** IPMI 的製造日期是「從 1996-01-01 起算的分鐘數」，只有 3 bytes，2^24 分鐘大約在 2027 年 11 月用完。fru-device 的處理方式是：**小於 2006-01-01 的值一律當成溢位後的日期**，加上 2^24 分鐘。0 就變成 rollover 那一刻。
+
+### 整條偵測鏈接起來
+
+entity-manager 收到新的 FruDevice 物件，2 秒內主機板和依附它的機殼設定都成立：
+
+```text
+[  123.41] entity-manager: There's still template variable $PRODUCT_PRODUCT_NAME un-replaced. Removing it from the string.
+[  123.41] entity-manager: Probe path added: /xyz/openbmc_project/FruDevice/Bletchley_Chassis_Controller probed_by /xyz/openbmc_project/inventory/system/board/Bletchley_Baseboard boards config
+[  123.94] entity-manager: Inventory Added: Bletchley Baseboard
+[  123.96] entity-manager: Inventory Added: Bletchley Chassis
+```
+
+（template variable 那幾行是因為設定檔用 `$PRODUCT_*` 把 FRU 欄位帶進 Asset 介面，這份 FRU 沒有 Product area。）
+
+dbus-sensors 接著建立感測器。依服務數有 `Sensor.Value` 的物件：
+
+| 服務 | 寫入 FRU 後 | 清掉 FRU 後 |
+|---|---|---|
+| HwmonTempSensor | 12 | 0 |
+| ADCSensor | 16 | **16** |
+| nvme.manager | 6 | 6 |
+| VirtualSensor | 3 | 3 |
+
+nvme 與 virtual sensor 不靠這份 FRU，本來就在。
+
+### 改 D-Bus 屬性會寫回 EEPROM
+
+```console
+root@bletchley:~# busctl set-property xyz.openbmc_project.FruDevice \
+    /xyz/openbmc_project/FruDevice/Bletchley_Chassis_Controller \
+    xyz.openbmc_project.FruDevice BOARD_SERIAL_NUMBER s SN0002
+root@bletchley:~# hexdump -C /sys/bus/i2c/devices/7-0054/eeprom | sed -n 4,5p
+00000030  6e 74 72 6f 6c 6c 65 72  c6 53 4e 30 30 30 32 c7  |ntroller.SN0002.|
+00000040  50 4e 2d 31 32 33 34 c4  66 72 75 31 c1 00 00 78  |PN-1234.fru1...x|
+```
+
+序號改了，Board area 最後的 checksum 也從 `0x79` 重算成 `0x78`。產線補燒序號可以走這條路，不用自己算 checksum。
+
+### checksum 錯的兩種下場
+
+| 錯在哪 | 結果 |
+|---|---|
+| **Common Header** checksum（第 8 byte） | **整份當作不存在，journal 一行都沒有**。header 驗證失敗只記 debug 等級的 log，預設看不到。`WriteFru` 也沒擋：它只跑 area 解析，不驗 header checksum |
+| **Board area** checksum | journal 記 `Checksum error in FRU area BOARD` 和 `Warnings while parsing FRU`，**但照樣放上 D-Bus** |
+
+```text
+[  200.53] fru-device: Checksum error in FRU area BOARD
+                Computed checksum: 0xce
+                The read checksum: 0xde
+[  200.54] fru-device: Warnings while parsing FRU for device at bus 6 address 86
+```
+
+所以「EEPROM 明明有寫東西、FruDevice 卻沒有、journal 也沒錯誤」時，先手算 header 的 8 bytes 加總是不是 0。
+
+### 兩顆 FRU 同名
+
+把同一份 FRU 再寫進 6-0056、`ReScanBus 6`：
+
+```text
+/xyz/openbmc_project/FruDevice/Bletchley_Chassis_Controller
+/xyz/openbmc_project/FruDevice/Bletchley_Chassis_Controller_0
+```
+
+FruDevice 這層沒問題，但 bletchley 的主機板設定 `Name` 是固定字串、沒用 `$index`。entity-manager 對第二個命中又發佈一次 `Bletchley_Baseboard`，撞到同一個 object path，journal 噴出 128 行：
+
+```text
+Unable to initialize dbus interface : sd_bus_add_object_vtable: org.freedesktop.DBus.Error.FileExists: File exists object Path : /xyz/openbmc_project/inventory/system/board/Bletchley_Baseboard interface name : xyz.openbmc_project.Configuration.Probe
+```
+
+一台機器只會有一塊的板子這樣寫沒問題；會重複出現的元件（背板、PSU）就要在 `Name` 裡用 `$index` 或 `$bus`。
+
+### 清掉 FRU：移除會一路傳下去，但 ADC 不會
+
+把兩顆 EEPROM 前 256 bytes 寫成 0，再呼叫 `ReScan`：
+
+```text
+[  234.82] entity-manager: Inventory Removed: Bletchley Baseboard
+[  235.72] entity-manager: Inventory Removed: Bletchley Baseboard
+[  235.78] entity-manager: Inventory Removed: Bletchley Chassis
+```
+
+呼叫 `ReScan` 後約 3 秒內，entity-manager 移除兩份 Baseboard 紀錄和機殼。HwmonTempSensor 跟著把 12 個溫度感測器收掉；**ADCSensor 的 16 個電壓感測器卻留在 D-Bus 上**。對照 dbus-sensors（commit 9cbe163）原始碼：`hwmon-temp`、`nvme` 等有訂閱 `InterfacesRemoved`，`adc` 沒有。所以 ADC 設定消失後感測器不會自己清掉，要重啟 adcsensor。
 
 ---
 
@@ -34440,7 +35076,7 @@ busctl tree xyz.openbmc_project.EntityManager
 
 它做的事：
 
-1. 逐一掃描各條 I2C bus 上常見的 EEPROM 位址（`0x50`–`0x57`）。
+1. 逐一掃描各條 I2C bus 的 `0x0d`–`0x77`（不只 EEPROM 常用的 `0x50`–`0x57`）；已綁 at24 等驅動的直接讀 sysfs `eeprom`，`block-list.json` 列的 bus／位址跳過。細節與 QEMU 實測見 [fru](./fru.md#frudeviceopenbmc-怎麼讀-fru)。
 2. 讀出內容，檢查開頭是不是合法的 IPMI FRU header（第一個 byte 是版本 `0x01`，後面是各 area 的 offset，最後有 checksum）。
 3. 解析出 Board / Product / Chassis 各區的欄位，掛到 D-Bus 的 `xyz.openbmc_project.FruDevice` 服務上。
 
@@ -50808,11 +51444,11 @@ ipmid 不認帳號密碼，而是問 bus「這條連線是哪個 uid」。
 ## driver 背後如何被載入？
 對應的 Makefile 裡面，Kbuild 會根據 `Kconfig` 的值來決定是否編譯該驅動程式。例如：
 ```makefile
-obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
+obj-$(CONFIG_SENSORS_PMIC1234)	+= pmic1234.o
 ```
-- 如果在 kernel config 裡面設定 `CONFIG_SENSORS_MPC42013=y`，那麼 `mpc42013.o` 會被編譯進 kernel 映像檔 (vmlinux) 中。
-- 如果設定為 `CONFIG_SENSORS_MPC42013=m`，那麼 `mpc42013.o` 會被編譯成模組檔案 `mpc42013.ko`，可以在系統啟動後由 initramfs / udev / modprobe 載入。
-- 如果設定為 `CONFIG_SENSORS_MPC42013=n`，那麼該驅動程式不會被編譯。
+- 如果在 kernel config 裡面設定 `CONFIG_SENSORS_PMIC1234=y`，那麼 `pmic1234.o` 會被編譯進 kernel 映像檔 (vmlinux) 中。
+- 如果設定為 `CONFIG_SENSORS_PMIC1234=m`，那麼 `pmic1234.o` 會被編譯成模組檔案 `pmic1234.ko`，可以在系統啟動後由 initramfs / udev / modprobe 載入。
+- 如果設定為 `CONFIG_SENSORS_PMIC1234=n`，那麼該驅動程式不會被編譯。
 
 ## 如何選擇啟動載入時機？
 - `=y`（內建）
@@ -50846,11 +51482,11 @@ lsmod 可見、modinfo foo 可看版本/別名/相依。
 ## 如何操作
 在 defconfig/.config 中會看到：
 ```
-CONFIG_SENSORS_MPC42013=y
+CONFIG_SENSORS_PMIC1234=y
 ```
 或
 ```
-CONFIG_SENSORS_MPC42013=m
+CONFIG_SENSORS_PMIC1234=m
 ```
 - 互動式設定：
     - make menuconfig / nconfig：三態項目通常用 Y/M/N 切換；二態只能 Y/N。

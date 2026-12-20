@@ -143,6 +143,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [用 Coding Agent 讀一棵陌生的 SoC BSP](https://alanhc.github.io/til/docs/Android/til-agent-assisted-bsp-navigation): > 一份可重複使用的導讀清單。重點不是「叫 agent 解釋這段程式碼」，
 - [送出 kernel patch：實際跑過一遍的步驟](https://alanhc.github.io/til/docs/Android/upstream-runbook): 這份是操作手冊。每個步驟都實際執行過，包含四個中途撞到的錯誤與它們的解法。
 - [工程機（Engineering Sample）](https://alanhc.github.io/til/docs/Android/工程機): **工程機**指的是還沒進入量產、只在開發與驗證階段流通的機器。它們不對外販售，但因為各種原因偶爾會流出到二手市場。
+- [BMC 學習 Q&A：入門自我檢核題與除錯現場的問答](https://alanhc.github.io/til/docs/BMC/bmc-qa): 這篇把學 BMC 過程中「被問到、或自己卡住過」的問題整理成問答。前半是入門時用來自我檢核的題目，後半是實際除錯時遇到的問題，每題都盡量寫出**為什麼**和**怎麼驗證**，細節則連到對應的主題文章。
 - [bmcweb](https://alanhc.github.io/til/docs/BMC/bmcweb): bmcweb 是 OpenBMC 的 web server，BMC 對外的 HTTPS 入口都在它身上：Redfish API、Web UI、KVM、序列埠主控台、虛擬媒體。上游 README 對自己的描述是「什麼都做的嵌入式 web server」。
 - [BMC 開機流程](https://alanhc.github.io/til/docs/BMC/bootup): BMC 通常是一顆 ARM SoC（如 ASPEED AST2500/AST2600），跑一套嵌入式 Linux。開機大致經過 **bootloader → kernel（zImage）→ rootfs** 三個階段。
 - [com0com / com2tcp 筆記](https://alanhc.github.io/til/docs/BMC/com0com-com2tcp): > Windows 上的虛擬序列埠與 serial-over-TCP 橋接工具
@@ -156,7 +157,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [porting pmbus driver](https://alanhc.github.io/til/docs/BMC/device_driver/porting_pmbus_driver): ![image](https://hackmd.io/_uploads/HkoDvihBgx.png)
 - [Device Tree](https://alanhc.github.io/til/docs/BMC/device_tree): x86 平台可以靠 ACPI 或 PCI 列舉自動發現硬體，但 **ARM 的嵌入式系統（BMC 就是）大多數週邊掛在 I2C、SPI、GPIO 上，是「不可列舉」的**——kernel 沒辦法自己問出「i2c-7 上 0x4c 位址接的是一顆 TMP75 溫度感測器」。
 - [Entity Manager](https://alanhc.github.io/til/docs/BMC/entity_manager): entity-manager 是 OpenBMC 裡負責「**這台機器現在插了哪些硬體**」的服務。它本身不讀感測器、也不控制風扇，只做一件事：依 JSON 設定檔判斷哪些硬體存在，再把這些硬體的設定發佈到 D-Bus，讓其他 daemon 照著去工作。
-- [Event Log](https://alanhc.github.io/til/docs/BMC/event_log): OpenBMC 的事件/錯誤紀錄機制，把硬體與系統事件記成結構化 log，供本機除錯與遠端（Redfish）查詢。
+- [Event Log（phosphor-logging）](https://alanhc.github.io/til/docs/BMC/event_log): OpenBMC 的紀錄分兩層，用途完全不同：
 - [Redfish EventService](https://alanhc.github.io/til/docs/BMC/event_service): Redfish 的事件訂閱機制，讓管理端不必一直輪詢（polling），改由 BMC 在事件發生時主動送出通知（push style）。
 - [Flash 與韌體更新](https://alanhc.github.io/til/docs/BMC/flash): BMC 的韌體存在板上的 **SPI NOR flash**（常見 32MB / 64MB）。這顆 flash 同時放 u-boot、kernel、device tree 與 rootfs，所以「更新 BMC」實質上就是把新的 image 寫進這顆 flash 的某些區段。
 - [FRU（Field Replaceable Unit）](https://alanhc.github.io/til/docs/BMC/fru): **FRU** 指「可現場更換的單元」（如主機板、電源、風扇背板）。每片板子上通常放一顆 **EEPROM**，以 **IPMI Platform Management FRU Information** 格式儲存製造商、產品名、序號、part number 等資料，供 BMC 讀取做資產盤點...
