@@ -356,6 +356,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [軟體工程](https://alanhc.github.io/til/docs/tools/software_engineering): 軟體工程中，sustainability 是很重要的議題是核心，scale也翅
 - [SSH Tunnel：從協定機制到多人系統下的安全邊界](https://alanhc.github.io/til/docs/tools/ssh-tunnel): > 本文整理 SSH port forwarding 的協定層原理、實務操作，以及在共用（multi-user）機器上使用時真正的威脅模型。內容全部取材自公開規格（RFC 4251/4253/4254）與 OpenSSH man page，不涉及任何非公開資訊。
 - [Supabase](https://alanhc.github.io/til/docs/tools/supabase): [Supabase](https://supabase.com/) 是開源的 Firebase 替代方案，以 PostgreSQL 為核心。
+- [把網頁 Todo App 改寫成 SwiftUI + SwiftData，並用命令列跑在模擬器上](https://alanhc.github.io/til/docs/tools/swiftui-todo-app): 今天先用一個 HTML 檔寫了 Todo App，再把它改寫成 SwiftUI 版，最後用命令列把它跑在 iOS 模擬器上。以下是過程中學到的東西。
 - [把整個 Tailnet 接進 macOS Finder：VNC、Taildrop 與 Taildrive 實戰](https://alanhc.github.io/til/docs/tools/tailscale-finder-vnc-taildrive): > 從「為什麼 Finder 只看得到一台機器」出發，一路踩到 Taildrive 的兩段式授權陷阱，以及一次「看起來完美但其實是巧合」的誤判。本文記錄完整的診斷過程與可直接複製的設定。
 - [畫圖 / 白板工具](https://alanhc.github.io/til/docs/tools/tool): 常用的線上白板與繪圖工具筆記。
 - [好用工具清單](https://alanhc.github.io/til/docs/tools): 平常覺得好用的工具整理。

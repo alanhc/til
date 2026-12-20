@@ -4287,6 +4287,7 @@ repo 根目錄的 `AGENTS.md` 把這些規則寫成文字，給協助整理筆�
 | [Ubuntu 常用指令](../Linux/ubuntu_cmds.md) | 速查：`ubuntu-drivers devices`／`autoinstall` 裝顯卡驅動、apt 套件管理（`sudo apt install <package>` 等）、systemctl 啟停服務與 `journalctl -u <service>` 看 log |
 | [Ubuntu PPA 404 錯誤](../Linux/ubuntu_ppa_error.md) | 單一問題排除：`apt update` 出現 PPA `404 Not Found` 時，用 `grep -r` 在 `/etc/apt/sources.list.d/` 與 `sources.list` 找出已被移除或更名的 PPA，處理掉再更新 |
 | [用 GPUI 寫 Todo App](../tools/gpui-todo-app.md) | 用 Zed 的 Rust UI 框架 GPUI 0.3 從零寫桌面待辦 App 的實戰教學。先處理 macOS 上的 **`metal shader compilation failed`**：Xcode 26 起 Metal 編譯器要另外下載，下載又遇到 `MobileAssetError.Download Code 48`（網路、磁碟、重啟 `mobileassetd`、重開機都排除過；手動解出 `Metal.xctoolchain` 也因 Xcode 只認系統 cryptex 而失敗），最後用 `gpui_platform` 的 **`runtime_shaders` feature** 改成啟動時才編譯 shader。接著講 GPUI 核心概念：Entity 與 `Render`、改狀態要 `cx.notify()`、`cx.listener` 與「可點擊元素要先 `.id()`」、action 加 key context 的快捷鍵、`EventEmitter`／`subscribe_in`（`Subscription` 要存起來）。GPUI 沒有內建文字輸入框，從官方 `examples/input.rs` 改寫，並在 Enter 時檢查 `marked_range`，避免中文輸入法選字時誤送出；存檔用「寫暫存檔再 rename」；最後是 Rust 2024 RPIT 預設捕捉所有 lifetime 造成的編譯錯誤，用 `+ use<>` 解決 |
+| [用 SwiftUI 寫 Todo App](../tools/swiftui-todo-app.md) | 把單一 HTML 的 Todo App 改寫成 SwiftUI 版的 TIL。網頁版用 `e.isComposing` 避免中文輸入法選字時的 Enter 被當成送出；SwiftUI 版用 **SwiftData**（`@Model`、`.modelContainer`、`@Query`）取代 localStorage，預設自動儲存，Preview 用 `isStoredInMemoryOnly` 的 container 塞假資料；每列用 **`@Bindable`** 把 `$todo.text` 綁給 `TextField` 直接編輯，搭配 `@FocusState` + `onChange` 在離開編輯時把空白項目刪掉；跨平台用 `.swipeActions` + `.contextMenu`、避開 iOS 限定的 `EditButton`。另記新版 Xcode 的 **JSON 格式 `project.xcproj`** 與同步資料夾（新檔自動加入 target），以及用 `xcodebuild` + `xcrun simctl` 在命令列 build、安裝、啟動、截圖——**沒有 Simulator.app 也能跑模擬器**，視窗程式和模擬器裝置是兩回事 |
 | [Obsidian](../tools/obsidian.md) | local-first 的 markdown 筆記軟體：`[[筆記名稱]]` 雙向連結與反向連結、graph view、plugin 生態（Dataview／Templater／Excalidraw），檔案是本機純文字所以能直接 Git 版控 |
 | [Chrome Extension 清單](../tools/chrome_extension.md) | 純連結收藏，無說明文字：YouTube（DeepSRT、vidiq）、頁面（Smart TOC）、翻譯（Immersive Translate）、開發（Wappalyzer、Cookie-Editor）四類 |
 | [畫圖／白板工具](../tools/tool.md) | **注意與下一篇是不同檔案**。主題是線上白板：Miro（完整團隊協作平台、範本庫、適合 workshop／sprint planning）vs Excalidraw（開源輕量、手繪風、可自架），末尾有兩者取捨的一段比較 |
@@ -64773,6 +64774,170 @@ SSH tunnel 的加密只保護「兩台機器之間」那一段；tunnel 的兩�
 可用 Docker 自架整套服務：
 
 https://supabase.com/docs/guides/self-hosting/docker#before-you-begin
+
+---
+
+## 把網頁 Todo App 改寫成 SwiftUI + SwiftData，並用命令列跑在模擬器上
+
+
+今天先用一個 HTML 檔寫了 Todo App，再把它改寫成 SwiftUI 版，最後用命令列把它跑在 iOS 模擬器上。以下是過程中學到的東西。
+
+> 環境：macOS 26、Xcode 27、iOS 27 模擬器（iPhone 17）。
+
+---
+
+## 1. 網頁版：中文輸入法選字時按的 Enter 不要當成送出
+
+用注音或拼音輸入時，選字按的 Enter 也會觸發 `keydown`。判斷 `isComposing` 就能避免把它誤當成送出：
+
+```js
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing) finish(true);
+});
+```
+
+> `<form>` 的 `submit` 事件，瀏覽器本來就會等選字完成才觸發；需要自己處理的是直接監聽 `keydown` 的地方。
+
+---
+
+## 2. SwiftData 是 SwiftUI 版的 localStorage
+
+網頁版用 `localStorage` 存成 JSON。SwiftUI 這邊用 SwiftData，只需要三個步驟：
+
+```swift
+// ① 宣告模型
+@Model
+final class Todo {
+    var text: String
+    var isDone: Bool
+    var createdAt: Date
+    init(text: String, isDone: Bool = false, createdAt: Date = .now) { ... }
+}
+
+// ② 在 App 掛上 container
+WindowGroup { ContentView() }
+    .modelContainer(for: Todo.self)
+
+// ③ 在 View 裡讀寫
+@Environment(\.modelContext) private var context
+@Query(sort: \Todo.createdAt) private var todos: [Todo]
+
+context.insert(Todo(text: "買牛奶"))
+context.delete(todo)
+```
+
+- 預設會**自動儲存**，不需要像網頁版那樣到處呼叫 `save()`。
+- `@Query` 的結果會自動更新：資料一變，畫面就會重畫。
+- 篩選（全部／未完成／已完成）直接對 `todos` 用 `filter`。資料量小的時候，這比動態改 `@Query` 的條件簡單。
+
+### Preview 要用 in-memory container
+
+```swift
+#Preview {
+    let container = try! ModelContainer(
+        for: Todo.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+    container.mainContext.insert(Todo(text: "買牛奶"))
+    return ContentView().modelContainer(container)
+}
+```
+
+這樣預覽可以有假資料，也不會動到真正的資料庫。
+
+---
+
+## 3. `@Bindable`：讓每一列都能直接編輯
+
+`@Model` 的物件可以用 `@Bindable` 包起來，再把 `$todo.text` 傳給 `TextField`，打字時就直接改到資料本身：
+
+```swift
+struct TodoRow: View {
+    @Bindable var todo: Todo
+    var body: some View {
+        TextField("待辦事項", text: $todo.text)
+    }
+}
+```
+
+網頁版的「雙擊後換成 input，再換回來」那一整套，在這裡一行就做完了。
+
+### 離開編輯時檢查內容：`@FocusState` + `onChange`
+
+為了做到「清空文字就刪除這項」，除了按 Return（`onSubmit`），使用者點到別處的情況也要處理：
+
+```swift
+@FocusState private var isEditing: Bool
+
+TextField(...)
+    .focused($isEditing)
+    .onSubmit(commit)
+    .onChange(of: isEditing) { _, editing in
+        if !editing { commit() }
+    }
+```
+
+---
+
+## 4. 跨平台要注意的小地方
+
+這個專案同時支援 iOS、macOS 和 visionOS，所以：
+
+- 刪除同時做了 `.swipeActions`（iOS 往左滑）和 `.contextMenu`（macOS 右鍵）。
+- 沒有用 `EditButton`，因為它只在 iOS 上有。
+- 空清單用 `ContentUnavailableView` 顯示，三個平台都能用。
+
+---
+
+## 5. 新版 Xcode 的專案格式
+
+`learn.xcodeproj` 裡不再是 `project.pbxproj`，而是一個 **JSON 格式的 `project.xcproj`**：
+
+```json
+"files": [
+  { "kind": "folder", "path": "learn", "target-membership": [ "learn" ] }
+]
+```
+
+`learn/` 是同步資料夾，**新增 `.swift` 檔會自動加入 target**，不用再到 Xcode 裡手動加。
+
+---
+
+## 6. 用命令列 build、安裝、啟動、截圖
+
+```bash
+# 找出已開機的模擬器
+xcrun simctl list devices booted
+
+# build 給指定的模擬器
+xcodebuild -project learn.xcodeproj -scheme learn \
+  -destination "id=<UDID>" -derivedDataPath /tmp/learn-dd build
+
+# 從 Info.plist 讀出 bundle id
+/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" \
+  /tmp/learn-dd/Build/Products/Debug-iphonesimulator/learn.app/Info.plist
+
+# 安裝 → 啟動 → 截圖
+xcrun simctl install <UDID> /tmp/learn-dd/Build/Products/Debug-iphonesimulator/learn.app
+xcrun simctl launch  <UDID> <bundle-id>
+xcrun simctl io      <UDID> screenshot /tmp/shot.png
+```
+
+只想確認能不能編譯、不需要簽章時，可以加上：
+
+```bash
+xcodebuild ... -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
+```
+
+### 意外發現：模擬器可以沒有視窗
+
+這台 Mac 上找不到 `Simulator.app`，但 `simctl` 照樣可以開機、安裝、啟動 App，甚至截圖。**模擬器裝置和 Simulator 這個「視窗程式」是兩回事**。只想做自動化或截圖的話，不需要那個視窗；要用手點來操作，才需要 Simulator.app，或者從 Xcode 用 ⌘R 執行。
+
+---
+
+## 一句話總結
+
+> 從網頁換到 SwiftUI，最大的差別是「狀態綁定」：`@Model` + `@Query` + `@Bindable` 取代了手動 `save()`、`render()` 和 DOM 操作，程式碼少很多，資料也不容易和畫面不同步。
 
 ---
 
