@@ -46,7 +46,8 @@ sidebar_position: 7
 | **initramfs / initrd** | kernel 內建的暫時 in-memory rootfs，載入掛載真 rootfs 前所需的模組（`dm_crypt`、RAID、NVMe…），完成後 `pivot_root`／`switch_root` 切換 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md)、[RISC-V Linux Boot Flow](../booting/riscv_linux_boot_flow.md) |
 | **`pivot_root` / `switch_root`** | 從 initramfs 切換到真正 rootfs 並執行 `/sbin/init` 的動作 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
 | **MBR vs GPT** | 分割表格式：MBR 上限 2TB、4 主分割區；GPT 上限 9.4ZB、預設 128 分割區、有備份表與 GUID，配 UEFI 使用 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
-| **`systemd-analyze`** | 分析開機時間：`blame`（各服務耗時）、`critical-chain`（關鍵路徑）、`plot`（視覺化） | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
+| **`systemd-analyze`** | 分析開機時間：`blame`（各服務耗時）、`critical-chain`（關鍵路徑）、`plot > bootup.svg`（時間軸圖，紅色＝activating）。**blame 第一名不一定拖慢開機**，平行啟動下要看 critical-chain | [systemd](../Linux/systemd.md)、[x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) |
+| **`Wants=`／`Requires=` vs `After=`** | 前者決定要不要一起拉起來，後者只決定先後順序；「先起 foo 再起我」兩種都要寫 | [systemd](../Linux/systemd.md) |
 | **`os-prober` / `update-grub`** | 灌 Windows 覆蓋 GRUB 後修復：`sudo os-prober` 找出其他 OS 分割區、`sudo update-grub` 重建選單 | [GRUB 修復](../booting/grub.md) |
 
 ### RISC-V（OpenSBI / SBI）
@@ -168,7 +169,7 @@ sidebar_position: 7
 | **Device Tree（`.dts` / `.dtb`）** | 描述板上硬體資訊的資料結構，`.dts` 原始檔編譯成 `.dtb`，由 bootloader 傳給 kernel | [嵌入式系統背景知識](../Embedded/embedded.md) |
 | **交叉編譯（cross-compile）** | 在一個架構的主機上編譯出另一架構可執行的程式，需對應的 toolchain | [嵌入式系統背景知識](../Embedded/embedded.md) |
 | **kernel space vs user space** | 核心空間（driver、排程、記憶體管理）與使用者空間（函式庫、應用程式）的權限分界 | [嵌入式系統背景知識](../Embedded/embedded.md) |
-| **init（BusyBox init / systemd）** | rootfs 掛載後執行的第一個使用者空間程式，管理服務啟動 | [嵌入式系統背景知識](../Embedded/embedded.md) |
+| **init（BusyBox init / systemd）** | rootfs 掛載後執行的第一個使用者空間程式，管理服務啟動 | [嵌入式系統背景知識](../Embedded/embedded.md)、[systemd](../Linux/systemd.md) |
 | **State Machine（狀態機）** | 用「狀態＋事件＋轉換規則」描述系統行為的模型，嵌入式常用來管理開機/待機/工作等狀態；實作四步驟：定義狀態 → 定義事件 → 定義轉換規則 → 實作狀態機 | [State Machine](../Embedded/state_machine.md) |
 | **`nvidia-smi`** | 查 NVIDIA GPU 狀態的指令：驅動版本、CUDA 版本、溫度功耗、佔用 VRAM 的 process | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
 | **`lsmod \| grep nvidia`** | 查 NVIDIA kernel 模組相依：`nvidia`、`nvidia_uvm`、`nvidia_drm`、`nvidia_modeset` | [NVIDIA GPU](../Embedded/gpu_nvidia.md) |
