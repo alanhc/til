@@ -23,6 +23,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [投資 / 理財 文章索引](https://alanhc.github.io/til/docs/map/investing_index): 本頁整理知識庫中投資與個人理財相關的筆記，全部放在 `investing/` 資料夾。這一類篇數不多，性質偏個人筆記與名詞整理，有幾篇目前只是連結收藏或操作備忘（下表會註明）。
 - [效能 / Benchmark 名詞表](https://alanhc.github.io/til/docs/map/perf_glossary): 從一個陌生的縮寫反查回原始筆記。文章清單見 [效能 / Benchmark 索引](perf_index.md)。
 - [效能 / Benchmark 文章索引](https://alanhc.github.io/til/docs/map/perf_index): 這一類回答的是同一個問題的不同層次：**「它到底快不快，以及你憑什麼這樣說」**。
+- [這個 TIL 站是怎麼運作的](https://alanhc.github.io/til/docs/map/til): TIL 是 Today I Learned 的縮寫：今天學到什麼就寫一篇。這個站收的就是這類筆記，
 - [工具 / 其他 文章索引](https://alanhc.github.io/til/docs/map/tools_index): 這是**雜項分類**：收的是不屬於其他大類的筆記——開發工具速查、雲端服務、自動化、資安、side project 構想。性質偏向速查與隨手紀錄，篇幅落差很大，有幾篇目前仍是佔位頁（下表會逐一註明）。
 - [AI 生態系整理](https://alanhc.github.io/til/docs/AI): 三大陣營（OpenAI / Google / Anthropic）在同樣的產品位置上各自都有對應品項，這頁用來對照，避免名詞混淆。
 - [Kubernetes 作為 AI 代理系統之縱深防禦平台：以 Hermes 為例的安全架構設計](https://alanhc.github.io/til/docs/AI/HERMES_AI_KUBERNETES_SECURITY_ARCHITECTURE): **Alan Tseng**
@@ -263,7 +264,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Linux 核心除錯案例分析 — 學習筆記](https://alanhc.github.io/til/docs/Linux/kernel_debugging): > 原文：jserv〈[Linux 核心除錯案例分析](https://hackmd.io/@sysprog/kernel-debugging)〉
 - [Linux 核心與作業系統名詞表](https://alanhc.github.io/til/docs/Linux/linux-kernel-terms): 讀 Linux kernel 文件、效能分析文章或面試考古題時，常會一次出現一大串名詞：page fault、TLB、CFS、futex、softirq、io_uring……這篇把它們依主題整理成名詞表，每個詞用一兩句話說明「它是什麼、為什麼重要」，並附上建議的學習順序。
 - [Linux 記憶體管理](https://alanhc.github.io/til/docs/Linux/memory): 每個 process 看到的是自己獨立的 **virtual address space**，實體記憶體（physical memory）由 kernel 統一管理。virtual → physical 的轉換靠 **MMU** 搭配 page table 完成。
-- [systemd](https://alanhc.github.io/til/docs/Linux/systemd): systemd 是現代多數 Linux 發行版的 **init system**（PID 1），負責開機後拉起並管理服務、掛載、裝置、socket 等。以平行化啟動與相依關係管理取代傳統 SysV init 的循序 script。
+- [systemd](https://alanhc.github.io/til/docs/Linux/systemd): systemd 是現代多數 Linux 發行版（Ubuntu、Debian、Fedora、Arch）的 **init system**。kernel 開完機後執行的第一支 user space 程式就是它，所以它的 PID 是 1。它負責拉起並管理所有服務、掛載點、裝置、socket、定時任務...
 - [Ubuntu 常用指令](https://alanhc.github.io/til/docs/Linux/ubuntu_cmds): 一些日常會用到的 Ubuntu 指令筆記。
 - [Ubuntu PPA 404 錯誤](https://alanhc.github.io/til/docs/Linux/ubuntu_ppa_error): 有時候會看到類似
 - [ARM Trusted Firmware(TF-A)解析:Android 開機前,你的手機都在跑什麼?](https://alanhc.github.io/til/docs/booting/ARM_Trusted_Firmware_解析): > 目標讀者:嵌入式/韌體工程師,或想進入 Android firmware / bootloader 領域的開發者。
