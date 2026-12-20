@@ -9,7 +9,7 @@ D-Bus 是 Linux 上最通用的行程間通訊（IPC）機制。改主機名稱�
 NetworkManager 換 Wi-Fi、桌面跳通知、systemd 啟停服務，背後幾乎都是 D-Bus 訊息。
 
 這篇從 Linux 通用的角度講 D-Bus 怎麼運作：bus daemon、名字、訊息格式、
-按需啟動、權限。`busctl` 各子指令的逐一示範與 OpenBMC 的用法另見
+按需啟動、權限，最後講 OpenBMC 怎麼把它當成整個系統的骨幹。`busctl` 各子指令的逐一示範與 OpenBMC 的用法另見
 [BMC/D-Bus](../BMC/dbus.md)，這裡不重複。
 
 ## 為什麼不直接用 socket
@@ -291,6 +291,79 @@ bus 只把符合規則的 signal 轉給它。這條規則的用途是系統要�
 曾經有人想把 D-Bus 搬進 kernel 解決效能問題（kdbus，之後的 bus1），都沒有被 Linux 主線接受。
 systemd 近年部分新介面改用 **Varlink**：點對點的 JSON over Unix socket，不需要中央 daemon，
 開機早期也能用。
+
+## OpenBMC：把 D-Bus 當成整個系統的骨幹
+
+一般 Linux 桌機上，D-Bus 是很多 IPC 管道中的一條。OpenBMC 則把它放在正中間：
+感測器讀值、電源狀態、韌體版本、事件記錄，每個 daemon 都把自己的狀態掛成 D-Bus object，
+彼此只透過 D-Bus 溝通。對外的 Redfish 與 IPMI 也只是把 D-Bus 上的資料翻譯出去。
+
+```mermaid
+flowchart LR
+  R[Redfish client] --> W[bmcweb]
+  I[ipmitool] --> P[ipmid]
+  W --> B((dbus-broker))
+  P --> B
+  B --- S[dbus-sensors]
+  B --- E[entity-manager]
+  B --- L[phosphor-logging]
+  B --- F[pid-control]
+  B --- M[ObjectMapper]
+```
+
+前面講的每個概念，在 OpenBMC 都有對應的用法：
+
+| 本文概念 | 在 OpenBMC 的樣子 |
+|---|---|
+| bus daemon | 用 **dbus-broker**，只用 system bus |
+| well-known name | 每個 daemon 一個 `xyz.openbmc_project.*` 名字，例如 `xyz.openbmc_project.EntityManager` |
+| 型別系統與 Introspect | 介面規格集中寫在 **phosphor-dbus-interfaces** 的 YAML，build 時用 **sdbusplus** 產生 C++ 程式碼。介面定義就是各 daemon 之間的合約 |
+| signal | 元件之間靠 signal 解耦，見下面的例子 |
+| bus activation | 幾乎不用。服務開機時就由 systemd 全部拉起，改用 `Type=dbus` 配 `BusName=`：拿到名字才算啟動完成，其他服務的 `After=` 才排得準（見 [BMC/systemd](../BMC/systemd.md)） |
+| polkit | 不用。使用者認證與權限檢查在對外入口（bmcweb 檢查 Redfish 角色、ipmid 檢查 IPMI 權限等級），通過之後才代替使用者呼叫 D-Bus |
+
+### 多出來的一塊：ObjectMapper
+
+D-Bus 的定址要先知道 **service 名字**才能送訊息。可是 OpenBMC 有很多個服務都實作
+`xyz.openbmc_project.Sensor.Value`：溫度、電壓、風扇轉速可能分屬不同的 dbus-sensors daemon。
+bmcweb 要列出「所有感測器」時，不可能把每個 service 名字寫死。
+
+解法是一個專門的索引服務 **`xyz.openbmc_project.ObjectMapper`**。它監聽 bus 上的
+`NameOwnerChanged` 與 `InterfacesAdded`／`InterfacesRemoved`，對每個新出現的服務做 Introspect，
+建出「object path → 哪個 service 提供、實作哪些 interface」的對照表。
+其他程式改成先問 mapper，再去找真正的服務：
+
+```bash
+# /xyz/openbmc_project/sensors 底下，所有實作 Sensor.Value 的 object 與它們的 service
+busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetSubTree sias \
+  /xyz/openbmc_project/sensors 0 1 xyz.openbmc_project.Sensor.Value
+```
+
+參數 `sias` 是起點 path、深度（0 表示不限）、要篩的 interface 清單。回傳型別 `a{sa{sas}}`
+讀作「path → (service → interface 清單)」。這是 D-Bus 規格裡沒有、OpenBMC 自己補上的一層，
+bmcweb 處理幾乎每個 Redfish 請求都會先問它。
+
+拿到 service 之後，常用標準介面 `org.freedesktop.DBus.ObjectManager` 的 `GetManagedObjects`
+一次撈回某個服務底下所有 object 的所有 property，省掉一個一個 `Get` 的來回。
+
+### signal 串起來的資料流
+
+以感測器為例，各 daemon 之間沒有直接呼叫，全靠 signal：
+
+1. **entity-manager** 依板子上偵測到的硬體，放出 `xyz.openbmc_project.Configuration.*` object，
+   bus 廣播 `InterfacesAdded`。
+2. **dbus-sensors** 訂閱這個 signal，看到設定就建立對應的感測器 object，定期更新 `Value`。
+3. `Value` 變動時發出 `PropertiesChanged`，**phosphor-pid-control** 訂閱它來調風扇轉速，
+   **phosphor-sel-logger** 訂閱越限事件寫成 SEL。
+
+加一顆新感測器時，只要 entity-manager 的設定有它，下游自動跟上，不用改任何一個 daemon。
+細節見 [Entity Manager](../BMC/entity_manager.md) 與 [Sensor Porting](../BMC/sensor_porting.md)。
+
+### 前面講的限制在 OpenBMC 也成立
+
+「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
+由軟體更新服務去處理那個檔案，D-Bus 上只交換版本與進度等狀態。
 
 ## 常見坑
 

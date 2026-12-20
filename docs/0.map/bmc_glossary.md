@@ -40,6 +40,7 @@ sidebar_position: 5
 | **`busctl introspect`** | 檢視某物件提供哪些 interface / property / method | [dbus](../BMC/dbus.md) |
 | **`busctl call` / `busctl get-property`** | 呼叫 method／讀取屬性值 | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-dbus-interfaces** | OpenBMC 標準 D-Bus 介面定義的集中處 | [openbmc](../BMC/openbmc.md)、[ai_bmc](../AI/ai_bmc.md) |
+| **ObjectMapper** | `xyz.openbmc_project.ObjectMapper`：監聽 `NameOwnerChanged`／`InterfacesAdded` 並 Introspect 各服務，建出 path → service → interface 的索引；`GetSubTree`／`GetObject` 讓 bmcweb 等程式不用寫死 service 名字 | [Linux/dbus](../Linux/dbus.md) |
 | **`xyz.openbmc_project.*`** | OpenBMC D-Bus 命名空間。**大小寫敏感**，AI 產生的 code 常拼錯 | [ai_bmc](../AI/ai_bmc.md) |
 
 ### 服務
