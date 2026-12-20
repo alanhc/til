@@ -720,9 +720,136 @@ SEL 版本 `0x51`、**筆數 `0 0`**。phosphor-logging 裡明明有紀錄，IPM
 sel-logger 沒訂閱那種事件（build 選項）、或 ipmid 不從 phosphor-logging 讀 SEL。
 用 `busctl monitor` 可以直接看出斷在哪一段。
 
+### phosphor-logging 怎麼存一筆事件
+
+sel-logger 最後是呼叫 phosphor-logging 的 `Create` 寫進去。直接對 phosphor-logging 做一輪
+「建立 → 標記已解決 → 重啟服務 → 刪除」，看一筆事件在 D-Bus 上的一生。
+
+phosphor-logging（`phosphor-log-manager`，名字 `xyz.openbmc_project.Logging`）在
+`/xyz/openbmc_project/logging` 提供：
+
+```text
+xyz.openbmc_project.Logging.Create        .Create               ssa{ss}        o
+                                          .CreateWithFFDCFiles  ssa{ss}a(syyh) o
+xyz.openbmc_project.Collection.DeleteAll  .DeleteAll            -              -
+org.freedesktop.DBus.ObjectManager        .GetManagedObjects / InterfacesAdded / InterfacesRemoved
+```
+
+`Create` 的參數是訊息、嚴重度、`AdditionalData` 字典，回傳新紀錄的 object path。
+另外有 `/xyz/openbmc_project/logging/internal/manager` 的 `Commit`，是舊式 elog 先把資料寫進 journal、
+再請 phosphor-logging 去撈的路徑，這裡沒有實測。
+
+**建立：帶一個 callout。** `AdditionalData` 裡的 `CALLOUT_INVENTORY_PATH` 有特別意義，
+表示「這個錯誤要怪這個硬體」：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
+    xyz.openbmc_project.Logging.Create Create ssa{ss} \
+    "QEMU test: front panel temperature sensor fault" \
+    xyz.openbmc_project.Logging.Entry.Level.Error 2 \
+    CALLOUT_INVENTORY_PATH /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board \
+    TEST_NOTE "made with busctl"
+o "/xyz/openbmc_project/logging/entry/167"
+```
+
+監聽 phosphor-logging（`:1.16`）與 mapper（`:1.13`）：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 55.403 | logging → bus，`GetConnectionUnixUser` | 查呼叫者是誰 |
+| 55.465 | logging 發出 `InterfacesAdded`（`entry/167`） | 新紀錄出現 |
+| 55.501 | logging → Settings，`Get QuiesceOnHwError` | 讀「硬體錯誤時是否讓 host 停下」的設定，這台是 `false` |
+| 55.515 | mapper 發出 `InterfacesAdded`（`.../Bletchley_Front_Panel_Board/fault`） | association 的一端 |
+| 55.524 | mapper 發出 `InterfacesAdded`（`.../entry/167/callout`） | association 的另一端 |
+
+紀錄本身多了一個 `Associations` 屬性：
+
+```text
+.Associations  property  a(sss)  1 "callout" "fault" "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"
+```
+
+跟後面 bmcweb 那節會看到的 `chassis`／`all_sensors` 是同一套機制：mapper 看到這個屬性，在兩邊各建一個
+association 物件，所以從哪一端都查得到另一端：
+
+```console
+root@bletchley:~# busctl get-property xyz.openbmc_project.ObjectMapper \
+    /xyz/openbmc_project/logging/entry/167/callout xyz.openbmc_project.Association endpoints
+as 1 "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"
+root@bletchley:~# busctl get-property xyz.openbmc_project.ObjectMapper \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/fault xyz.openbmc_project.Association endpoints
+as 1 "/xyz/openbmc_project/logging/entry/167"
+```
+
+想知道「這塊板子現在有沒有被哪筆錯誤點名」，讀它的 `fault` 就好，不用翻全部紀錄。
+sel-logger 那節 ipmid 收到新紀錄時，第一件事就是讀 `Associations`。
+
+**存在哪裡。** 每筆紀錄同時寫成一個 JSON 檔，`/var` 是 overlay 到可寫分區上的，所以重開機還在：
+
+```console
+root@bletchley:~# cat /var/lib/phosphor-logging/errors-json/167.json
+{
+    "additionalData": {
+        "CALLOUT_INVENTORY_PATH": "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board",
+        "TEST_NOTE": "made with busctl"
+    },
+    "associations": [
+        ["callout", "fault", "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"]
+    ],
+    "id": 167,
+    "message": "QEMU test: front panel temperature sensor fault",
+    "resolved": false,
+    "severity": 3,
+    "timestamp": 1797738355414,
+    ...
+}
+```
+
+D-Bus 上的 `Severity` 是字串 `...Level.Error`，檔案裡存成數字 3（syslog 的 error 等級）。
+紀錄的 `Common.FilePath.Path` 屬性寫的是 `/var/lib/phosphor-logging/errors/167`，
+但那個目錄是空的，實際內容在 `errors-json/`。
+
+**標記已解決。** `Resolved` 可寫：
+
+```bash
+busctl set-property xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/167 \
+  xyz.openbmc_project.Logging.Entry Resolved b true
+```
+
+phosphor-logging 依序發出三個 `PropertiesChanged`：
+
+1. `Association.Definitions.Associations` → 空陣列
+2. `Logging.Entry.Resolved` → true
+3. `Logging.Entry.UpdateTimestamp` → 新時間
+
+第 1 個是重點：**解決一筆錯誤時，它的 callout association 會被清掉**，mapper 隨之移除板子的 `fault`
+物件（之後再查會回 `Unknown object`）。「這塊板子有沒有故障」因此只反映未解決的錯誤。JSON 檔也同步更新
+（`"resolved": true`、`"associations": []`）。
+
+**重啟服務。** `systemctl restart xyz.openbmc_project.Logging.service` 之後，phosphor-logging 換了一條新連線
+（`:1.483`），`entry/167` 從 JSON 檔讀回來，`Message`、`Severity`、`Resolved` 都和重啟前相同。
+D-Bus 上的物件只是記憶體裡的呈現，檔案才是本體。
+
+**刪除。** 呼叫紀錄自己的 `xyz.openbmc_project.Object.Delete.Delete`：
+
+```text
+‣ Type=signal  Sender=:1.483  Path=/xyz/openbmc_project/logging  Interface=org.freedesktop.DBus.ObjectManager  Member=InterfacesRemoved
+  OBJECT_PATH "/xyz/openbmc_project/logging/entry/167";
+  STRING "org.freedesktop.DBus.Peer";
+  STRING "org.freedesktop.DBus.Introspectable";
+  STRING "org.freedesktop.DBus.Properties";
+  STRING "xyz.openbmc_project.Logging.Entry";
+  STRING "xyz.openbmc_project.Object.Delete";
+  STRING "xyz.openbmc_project.Association.Definitions";
+  STRING "xyz.openbmc_project.Software.Version";
+  STRING "xyz.openbmc_project.Common.FilePath";
+```
+
+`167.json` 同時被刪掉。`InterfacesRemoved` 列出這個物件原本的所有 interface，
+訂閱者看到就知道該把這筆拿掉。
+
 ### dbus-sensors 怎麼產生門檻事件
 
-上一節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
+sel-logger 那節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
 
 **先讓 dbus-sensors 有一顆真的感測器。** QEMU 的 bletchley 模型在每條 I2C bus 上放了 TMP421 溫度晶片，
 但 entity-manager 的設定沒用到它們。entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，
