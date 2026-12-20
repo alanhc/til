@@ -4,6 +4,8 @@
 
 理解 OpenBMC 的第一步，就是能用 `busctl` 把 D-Bus 上的東西翻出來看。
 
+D-Bus 本身怎麼運作（bus daemon、unique／well-known name、訊息格式、bus activation、policy 與 polkit）另見 [Linux/D-Bus](../Linux/dbus.md)。
+
 ## 四個核心概念
 
 D-Bus 的定址方式很像檔案系統加上物件導向，由外而內是四層：

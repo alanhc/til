@@ -27,8 +27,8 @@ sidebar_position: 5
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **D-Bus** | OpenBMC 的**服務溝通核心**。所有服務（bmcweb、ipmid、entity-manager、sensor、logging）都掛在同一條 message bus 上互相取用資料 | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
-| **dbus-broker / dbus-daemon** | 實際承載 message bus 的程式 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **D-Bus** | OpenBMC 的**服務溝通核心**。所有服務（bmcweb、ipmid、entity-manager、sensor、logging）都掛在同一條 message bus 上互相取用資料 | [dbus](../BMC/dbus.md)、[Linux/dbus](../Linux/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **dbus-broker / dbus-daemon** | 實際承載 message bus 的程式，協定相同可互換；OpenBMC 用 dbus-broker | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md)、[Linux/dbus](../Linux/dbus.md) |
 | **object / interface / property / signal** | D-Bus 的四個基本概念：物件路徑、介面、屬性、訊號 | [dbus](../BMC/dbus.md) |
 | **service (bus name)** | 一支行程在 bus 上註冊的名字，代表「誰提供這些資料」。**四層定址**由外而內是 service → object path → interface → member | [dbus](../BMC/dbus.md) |
 | **property / method / signal 的分工** | property 是可讀寫的狀態值；method 是可呼叫且會等回傳的函式；**signal 是主動廣播的事件通知**（如 `PropertiesChanged`、`InterfacesAdded`），OpenBMC 靠它讓元件彼此解耦 | [dbus](../BMC/dbus.md) |

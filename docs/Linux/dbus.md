@@ -1,0 +1,312 @@
+---
+title: D-Bus：Linux 桌面與系統服務的訊息匯流排
+sidebar_label: D-Bus
+---
+
+# D-Bus：Linux 桌面與系統服務的訊息匯流排
+
+D-Bus 是 Linux 上最通用的行程間通訊（IPC）機制。改主機名稱、查登入 session、
+NetworkManager 換 Wi-Fi、桌面跳通知、systemd 啟停服務，背後幾乎都是 D-Bus 訊息。
+
+這篇從 Linux 通用的角度講 D-Bus 怎麼運作：bus daemon、名字、訊息格式、
+按需啟動、權限。`busctl` 各子指令的逐一示範與 OpenBMC 的用法另見
+[BMC/D-Bus](../BMC/dbus.md)，這裡不重複。
+
+## 為什麼不直接用 socket
+
+兩支程式要溝通，最直接的是開一條 Unix socket。但系統服務一多，每一對都自己開 socket
+會一直遇到同樣的問題：
+
+| 問題 | 自己開 socket | D-Bus 的做法 |
+|---|---|---|
+| **找對方** | 要約定 socket 路徑 | 用名字定址（`org.freedesktop.login1`），由 bus 轉送 |
+| **訊息格式** | 每對程式自訂協定 | 統一的型別系統與序列化格式 |
+| **一對多通知** | 自己維護訂閱者清單 | 發一個 signal，bus 轉給所有訂閱者 |
+| **權限** | 自己檢查對方 uid | bus 依 policy 過濾，並提供對方的 uid／pid 憑證 |
+| **服務沒在跑** | 呼叫失敗 | bus 可以先把服務拉起來再轉送（activation） |
+
+D-Bus 等於把這些共通需求抽成一層基礎建設。代價是多一跳轉送，所以它適合**控制訊息**，
+不適合大量資料（後面會講）。
+
+## 架構：一個 daemon、很多連線
+
+D-Bus 是星狀拓撲：每支程式只連到中間的 **bus daemon**，所有訊息都經過它轉送。
+程式之間不直接連線。
+
+```mermaid
+flowchart LR
+  A[GNOME Settings] --> B((bus daemon))
+  C[hostnamectl] --> B
+  B --> D[systemd-hostnamed]
+  B --> E[systemd-logind]
+  B --> F[NetworkManager]
+```
+
+一台機器上通常有兩種 bus：
+
+- **system bus**：全機一條，給系統服務用。socket 在 `/run/dbus/system_bus_socket`。
+- **session bus**：每個登入使用者一條，給桌面程式用。位址放在環境變數
+  `DBUS_SESSION_BUS_ADDRESS`，systemd 環境下通常是 `unix:path=/run/user/<uid>/bus`。
+
+在一台 Ubuntu 24.04 桌機上看實際跑的 daemon：
+
+```console
+$ ps -o pid,cmd -C dbus-daemon
+    PID CMD
+   1139 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+   1697 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+  14574 /usr/bin/dbus-daemon --config-file=/usr/share/defaults/at-spi2/accessibility.conf ...
+```
+
+前兩個就是 system bus 與 session bus。`--address=systemd:` 表示 socket 是 systemd
+先開好再交給它的（`dbus.socket` → `dbus.service`）。第三個是無障礙功能（AT-SPI）專用的
+私有 bus，說明 bus 不只兩條，任何程式都可以自己起一條。
+
+### dbus-daemon 與 dbus-broker
+
+bus daemon 有兩種實作，協定相同，程式不用改：
+
+- **dbus-daemon**：freedesktop.org 的參考實作，Ubuntu 目前仍預設用它。
+- **dbus-broker**：重寫的實作，效能與資源記帳較好，Fedora、Arch 等發行版已預設改用。
+
+OpenBMC 用的也是 dbus-broker。
+
+## 名字：unique name 與 well-known name
+
+每條連線一接上 bus，bus 就發給它一個 **unique name**，像 `:1.10`。這個名字不會重複使用，
+連線斷了就消失。
+
+程式另外可以向 bus 申請 **well-known name**，像 `org.freedesktop.login1`，讓別人用固定的名字找到它。
+well-known name 只是指向某個 unique name 的別名，同一時間只有一個擁有者。
+
+```console
+$ busctl call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetNameOwner s org.freedesktop.login1
+s ":1.10"
+```
+
+這裡呼叫的是 bus daemon 自己。bus 本身也是一個 D-Bus 服務，名字就是 `org.freedesktop.DBus`，
+申請名字（`RequestName`）、訂閱訊息（`AddMatch`）、查連線憑證都是呼叫它的 method。
+
+這種分層的好處是服務可以**無縫替換**：舊行程退出、新行程拿到同一個 well-known name，
+呼叫端完全不用知道。名字換手時 bus 會廣播 `NameOwnerChanged` signal，關心的程式可以監聽它，
+知道對方重啟了。
+
+`busctl list` 的 `CONNECTION` 欄就是這個對應：
+
+```console
+$ busctl list | grep -E '^org.freedesktop.(login1|systemd1|hostname1) '
+org.freedesktop.hostname1     - -              -    (activatable) -                      -  -
+org.freedesktop.login1     1173 systemd-logind root :1.10         systemd-logind.service -  -
+org.freedesktop.systemd1      1 systemd        root :1.774        init.scope             -  -
+```
+
+`hostname1` 沒有 PID，標成 `(activatable)`：名字已經登記，但服務目前沒在跑。下一節講它。
+
+## 訊息長什麼樣
+
+D-Bus 只有四種訊息：
+
+| 類型 | 方向 | 用途 |
+|---|---|---|
+| `METHOD_CALL` | 呼叫端 → 服務 | 呼叫一個 method |
+| `METHOD_RETURN` | 服務 → 呼叫端 | 回傳結果 |
+| `ERROR` | 服務 → 呼叫端 | 回傳錯誤，帶一個錯誤名稱（如 `org.freedesktop.DBus.Error.AccessDenied`） |
+| `SIGNAL` | 服務 → 所有訂閱者 | 廣播事件，沒有回應 |
+
+property 不是獨立的訊息類型。讀寫 property 其實是呼叫標準介面
+`org.freedesktop.DBus.Properties` 的 `Get`／`Set`／`GetAll`，變動通知則是它的
+`PropertiesChanged` signal。
+
+每則訊息由 **header** 與 **body** 組成：
+
+- **header** 放路由資訊：目的地名字、object path、interface、member、
+  body 的型別簽章（signature）、序號（serial）。回應訊息另帶 `REPLY_SERIAL`，
+  對應到它回的是哪一個呼叫，所以一條連線上可以同時有很多個呼叫在飛。
+- **body** 依 signature 序列化。型別系統有基本型別（`s` 字串、`u` uint32、`b` 布林、`d` double、
+  `o` object path）與容器型別（`a` 陣列、`(...)` struct、`{...}` dict entry、`v` variant）。
+
+`busctl --verbose` 會把 body 按型別展開：
+
+```console
+$ busctl --verbose call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetNameOwner s org.freedesktop.login1
+MESSAGE "s" {
+        STRING ":1.10";
+};
+```
+
+較複雜的例子，查 logind 這條連線的憑證，回傳型別 `a{sv}` 是「字串對 variant 的字典」，
+D-Bus 裡最常見的可擴充結構：
+
+```console
+$ busctl call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetConnectionCredentials s org.freedesktop.login1
+a{sv} 4 "ProcessID" u 1173 "UnixUserID" u 0 "UnixGroupIDs" au 1 0 "LinuxSecurityLabel" ay 11 ...
+```
+
+這些憑證是 bus 從 kernel（`SO_PEERCRED`）拿的，不是對方自己報的，所以服務可以拿來做權限判斷。
+
+### object path 的跳脫
+
+object path 只允許 `[A-Za-z0-9_]` 與 `/`，其他字元要跳脫成 `_` 加兩位十六進位。
+所以 systemd 裡 `dbus.service` 這個 unit 的 path 長這樣：
+
+```console
+$ busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+    org.freedesktop.systemd1.Manager GetUnit s dbus.service
+o "/org/freedesktop/systemd1/unit/dbus_2eservice"
+```
+
+`.` 變成 `_2e`。手打 path 失敗時先檢查這個。
+
+### 不知道有什麼 method：Introspect
+
+幾乎每個 object 都實作 `org.freedesktop.DBus.Introspectable`，呼叫 `Introspect` 會回傳一段 XML，
+列出所有 interface、method、參數型別。`busctl introspect` 就是把這段 XML 排成表格：
+
+```console
+$ busctl call org.freedesktop.hostname1 /org/freedesktop/hostname1 \
+    org.freedesktop.DBus.Introspectable Introspect
+s "<!DOCTYPE node PUBLIC ...>\n<node>\n <interface name=\"org.freedesktop.DBus.Peer\">\n  <method name=\"Ping\"/>..."
+```
+
+## 按需啟動：bus activation
+
+前面 `hostname1` 標著 `(activatable)`，沒在跑。直接讀它的 property：
+
+```console
+$ busctl get-property org.freedesktop.hostname1 /org/freedesktop/hostname1 \
+    org.freedesktop.hostname1 Chassis
+s "desktop"
+
+$ systemctl status systemd-hostnamed | sed -n 3p
+     Active: active (running) since Sun 2026-12-20 10:26:29 CST; 14ms ago
+```
+
+呼叫成功了，而且服務是 14 ms 前才起來的。流程是：
+
+1. bus 收到送往 `org.freedesktop.hostname1` 的訊息，發現沒有人擁有這個名字。
+2. 查 `/usr/share/dbus-1/system-services/` 下的 service 檔，找到對應的服務。
+3. 請 systemd 啟動 service 檔指定的 unit，訊息先暫存。
+4. 服務起來、拿到名字後，bus 把暫存的訊息轉過去。
+
+service 檔長這樣：
+
+```ini
+[D-BUS Service]
+Name=org.freedesktop.hostname1
+Exec=/bin/false
+User=root
+SystemdService=dbus-org.freedesktop.hostname1.service
+```
+
+`SystemdService=` 把啟動工作交給 systemd，所以服務照樣有 cgroup、journal、依賴關係。
+`Exec=/bin/false` 是保險：bus 不是在 systemd 模式下跑時，寧可失敗也不要自己 fork 一個沒人管的行程。
+
+反方向也成立：hostnamed 閒置約 30 秒會自己退出，等下一次有人呼叫再被拉起來。
+四十秒後再看：
+
+```console
+$ systemctl is-active systemd-hostnamed
+inactive
+```
+
+這是 systemd 一堆小工具（hostnamed、timedated、localed）平常不佔資源的原因。
+
+## 權限：兩層檢查
+
+D-Bus 的權限分兩層，常被混在一起：
+
+**第一層是 bus policy**：bus daemon 依 `/usr/share/dbus-1/system.d/*.conf` 的 XML 決定
+誰可以**擁有**某個名字、誰可以**送訊息**給它。hostnamed 的設定：
+
+```xml
+<policy user="root">
+        <allow own="org.freedesktop.hostname1"/>
+        <allow send_destination="org.freedesktop.hostname1"/>
+        <allow receive_sender="org.freedesktop.hostname1"/>
+</policy>
+
+<policy context="default">
+        <allow send_destination="org.freedesktop.hostname1"/>
+        <allow receive_sender="org.freedesktop.hostname1"/>
+</policy>
+```
+
+意思是只有 root 能註冊這個名字（防止一般使用者冒充 hostnamed），但任何人都能送訊息給它。
+
+**第二層是服務自己的判斷**，通常交給 **polkit**。任何人都能送 `SetStaticHostname` 給 hostnamed，
+但 hostnamed 收到後會拿呼叫者的憑證問 polkit「這個 uid 可以改主機名稱嗎」。
+polkit 可能直接放行、拒絕，或要求輸入密碼。桌面上改設定時跳出的密碼視窗就是這一層。
+
+所以 bus policy 管「能不能送到」，polkit 管「送到之後准不准做」。
+
+另一個例子是監聽：一般使用者對 system bus 跑 `busctl monitor` 會失敗：
+
+```console
+$ busctl monitor org.freedesktop.hostname1
+Call to org.freedesktop.DBus.Monitoring.BecomeMonitor failed: Access denied
+```
+
+偷看全機的訊息需要 root。session bus 是自己的，`busctl --user monitor` 就不用。
+
+## signal 與訂閱
+
+signal 不指定接收者，bus 怎麼知道要送給誰？訂閱者要先呼叫 bus 的 `AddMatch`，
+送一條 **match rule**：
+
+```text
+type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'
+```
+
+bus 只把符合規則的 signal 轉給它。這條規則的用途是系統要睡眠前收到通知，
+讓程式先存檔或鎖螢幕。
+
+早期 match rule 可以加 `eavesdrop='true'` 偷看別人的訊息，現在已棄用，
+改用上面那個需要權限的 `BecomeMonitor`。
+
+## 用程式操作
+
+| 函式庫 | 語言 | 說明 |
+|---|---|---|
+| **libdbus** | C | 參考實作的底層函式庫，API 繁瑣，官方文件自己都建議改用上層封裝 |
+| **sd-bus** | C | systemd 的實作，`busctl` 就是用它寫的，API 精簡 |
+| **GDBus** | C（GLib） | GNOME 生態系，附 `gdbus` 命令列工具 |
+| **sdbusplus** | C++ | OpenBMC 對 sd-bus 的封裝，見 [BMC/D-Bus](../BMC/dbus.md) |
+| **dbus-next**、**jeepney** | Python | 純 Python 實作，不依賴 libdbus |
+| **zbus** | Rust | 純 Rust 實作 |
+
+命令列除了 `busctl`，還有 `dbus-send`（libdbus 附的，到處都有）與 `gdbus`。
+寫 shell script 時 `busctl` 的輸出格式最好解析，加 `--json=short` 可以直接輸出 JSON。
+
+## 不適合做什麼
+
+- **大量資料**：每則訊息要經過 bus daemon 複製兩次，規格上單則上限 128 MiB，
+  實務上幾 MB 就很慢。要傳大東西時，D-Bus 有 `h` 型別可以傳 **file descriptor**：
+  用 D-Bus 協商，拿到 fd 之後直接讀寫，資料不經過 bus。
+- **高頻率訊息**：每秒上千則的感測資料走 D-Bus 會讓 bus daemon 吃滿 CPU。
+- **開機極早期**：bus daemon 本身是 systemd 拉起來的服務，在它之前的元件用不到 D-Bus。
+
+曾經有人想把 D-Bus 搬進 kernel 解決效能問題（kdbus，之後的 bus1），都沒有被 Linux 主線接受。
+systemd 近年部分新介面改用 **Varlink**：點對點的 JSON over Unix socket，不需要中央 daemon，
+開機早期也能用。
+
+## 常見坑
+
+| 症狀 | 原因 |
+|---|---|
+| `Unknown object '/org/.../foo.service'` | object path 的 `.` 要跳脫成 `_2e` |
+| `The name is not activatable` | 名字打錯，或服務沒裝 service 檔；名字大小寫敏感 |
+| SSH 進去跑 `busctl --user` 失敗 | 沒有 `DBUS_SESSION_BUS_ADDRESS`，或使用者的 `user@.service` 沒在跑 |
+| `Access denied` 但對方明明在跑 | bus policy 沒開放送給這個名字，或需要 root |
+| `Interactive authentication required` | polkit 要求認證，但呼叫端沒有可以跳密碼視窗的 agent |
+| 自己寫的服務拿不到名字 | system bus 要在 `system.d/` 放 policy 允許 `own`，否則 bus 直接拒絕 |
+
+## 參考
+
+- D-Bus Specification：https://dbus.freedesktop.org/doc/dbus-specification.html
+- `man busctl`、`man dbus-daemon`、`man sd-bus`
+- systemd 對 D-Bus 的說明（The new sd-bus API of systemd）：https://0pointer.net/blog/the-new-sd-bus-api-of-systemd.html
+- dbus-broker：https://github.com/bus1/dbus-broker
+- Varlink：https://varlink.org/
