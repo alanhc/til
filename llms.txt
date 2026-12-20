@@ -108,7 +108,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Android 上的 Rust:Chip Vendor 需要知道什麼](https://alanhc.github.io/til/docs/Android/chip-vendor-series/rust-on-android): > 系列文章之十四。總覽請見《Chip Vendor 視角的 Android Build System》。
 - [Project Mainline 與 APEX:對 Chip Vendor 的影響](https://alanhc.github.io/til/docs/Android/chip-vendor-series/mainline-apex-vendor-impact): > 系列文章之十五。總覽請見《Chip Vendor 視角的 Android Build System》。
 - [多專案 BSP 的 Branch 與 Manifest 管理:SCM 視角](https://alanhc.github.io/til/docs/Android/chip-vendor-series/bsp-branch-manifest-management): > 系列文章之十六(完)。總覽請見《Chip Vendor 視角的 Android Build System》。
-- [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試](https://alanhc.github.io/til/docs/Android/compose-todo-room-datastore): 這篇記錄我用 Jetpack Compose 從零寫一個待辦事項 App 的過程。第一版先用 SharedPreferences 存成 JSON 讓 App 能動；接著把清單換成 Room、把篩選條件交給 DataStore；最後補上 ViewModel 單元測試，以及跑在模擬器上的 DAO ...
+- [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與三層測試](https://alanhc.github.io/til/docs/Android/compose-todo-room-datastore): 這篇記錄我用 Jetpack Compose 從零寫一個待辦事項 App 的過程。第一版先用 SharedPreferences 存成 JSON 讓 App 能動；接著把清單換成 Room、把篩選條件交給 DataStore；最後補上三層測試：在電腦上跑的 ViewModel 單元測試，以及跑...
 - [DMA-BUF Heaps 完整導覽：Android 記憶體共享機制的前世今生](https://alanhc.github.io/til/docs/Android/dma-heap-guide): > 從 PMEM 的群雄割據，到 ION 的十年統治，再到 dma-heap 的正式接班。
 - [Learning Pixel](https://alanhc.github.io/til/docs/Android/pixel/android_pixel_learning): Learning Pixel
 - [Pixel 8 AOSP 完整工作流程：從查 build ID、選版本、編譯到燒錄](https://alanhc.github.io/til/docs/Android/pixel/aosp_pixel_full_workflow): 本文是給開發者的完整教學，和「把 Pixel 刷回原廠」不同，這篇要做的是：

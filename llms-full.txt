@@ -1456,7 +1456,7 @@ Hermes Agent
 
 ## 二十九、App 開發：Room、DataStore 與測試
 
-> 出自 [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試](../Android/compose-todo-room-datastore.md)。
+> 出自 [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與三層測試](../Android/compose-todo-room-datastore.md)。
 
 | 名詞 | 說明 |
 |---|---|
@@ -1472,6 +1472,9 @@ Hermes Agent
 | **`MainDispatcherRule`** | 單元測試常用的 JUnit rule：用 `Dispatchers.setMain()` 把 `viewModelScope` 用的 Main 換成 `TestDispatcher` |
 | **`backgroundScope`** | `runTest` 提供的 scope，裡面的 coroutine 會在測試結束時自動取消；常用來保持收集 `WhileSubscribed` 的 `StateFlow` |
 | **in-memory database** | `Room.inMemoryDatabaseBuilder` 建立只存在記憶體的資料庫，每個測試都是乾淨狀態，用來在裝置上測真的 SQL |
+| **`createComposeRule`** | Compose UI 測試的 JUnit rule：`setContent {}` 放要測的畫面，再用 `onNode…` 找元件、`perform…` 操作、`assert…` 驗證 |
+| **semantics tree / matcher** | Compose 測試不是看像素，而是查 semantics tree；`hasText`、`isToggleable`、`hasAnySibling`、`hasAnyAncestor(isDialog())` 等 matcher 可以用 `and`／`!` 組合，不必在正式程式碼加 `testTag` |
+| **`EditableText` vs `Text`** | 輸入框的 semantics 中，`EditableText` 是使用者輸入的內容，`Text` 還包含 placeholder／label；`assertTextEquals` 比對兩者合併的結果 |
 | **instrumented test** | 放在 `src/androidTest`、跑在模擬器或實機上的測試（`connectedDebugAndroidTest`）；相對於在電腦 JVM 上跑的 local unit test（`src/test`） |
 
 ---
@@ -1527,7 +1530,7 @@ Hermes Agent
 | [搞懂三種 Build Variant：user／userdebug／eng](../Android/android-build-variants.md) | 三者的定位與底層差異：`ro.secure`／`ro.debuggable` 兩個屬性怎麼決定能不能 `adb root`、模組安裝範圍（eng 全裝 vs user 只裝 product 要求）、dexpreopt 最佳化開關與效能落差；附完整對照表與「重現使用者問題／量效能／QA 一律用 `userdebug` 而非 `eng`」的實務原則 |
 | [優化 Android Platform Build Time](../Android/android-build-time-optimization.md) | **工作流層面的優化**，而不是 build 系統調校：只 build 受影響的 image（`m systemimage`／`m vendorimage`／`m <module>`）、保護 `out/` 的增量狀態（環境變數或 `lunch` target 一變就近乎全量重建）、用 `out/build.trace.gz` 看時間花在哪。燒錄端則是單 partition `fastboot flash` 取代整包 download，而**大多數驗證根本不用燒錄**——userdebug 上 `adb remount` + `adb sync` 是秒級迴圈（改 framework 重啟 zygote、改 HAL kill service、改 app `install -r`）。附三層工作流（日常迭代／階段確認／最終驗證）與常見障礙對策（user build 擋 remount、流程規定要燒整包、增量 build 莫名變全量），末尾補 Gradle 端做法 |
 | [Android Product Flavor 完整教學](../Android/android-product-flavor-完整教學.md) | **App 層（Gradle）**：一份程式碼產出多個 App——build type／product flavor／build variant 三者關係、Groovy 與 Kotlin DSL 兩種寫法、flavor 能客製什麼（`applicationId`／`BuildConfig`／manifest placeholder／source set 資源與程式碼覆寫）、flavor dimensions 多維度組合、免費版 vs 付費版實戰、依 flavor 加依賴，以及常見陷阱 |
-| [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試](../Android/compose-todo-room-datastore.md) | **App 層實戰**：無狀態的 Compose 畫面 + ViewModel 分層（換兩次儲存方式畫面都不用改）；SharedPreferences／DataStore／Room 怎麼選（清單放 Room、設定放 DataStore）；**Room 3 與 2.x 的差異**——套件改成 `androidx.room3`、DAO 只能 `suspend` 或回傳 `Flow`、要 `setDriver(AndroidSQLiteDriver())`，KSP 2.3.x 可搭 AGP 9 內建 Kotlin；DAO 的 `Flow` 經 `stateIn(WhileSubscribed)` 讓畫面自動更新，以及啟動時先閃空畫面的代價；DataStore 用頂層 delegate 確保單一實例；為了可測試改成建構子注入 + `viewModelFactory`。測試分兩層：ViewModel 單元測試（假 DAO、`MainDispatcherRule`、**`WhileSubscribed` 沒人觀察就不更新**，要先在背景收集）與裝置上的 in-memory DAO 測試（測真的 SQL；測 Flow 自動更新要先收到初始值再寫入，才不會時好時壞），最後用「故意改壞看測試會不會紅」驗證測試有效 |
+| [用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與三層測試](../Android/compose-todo-room-datastore.md) | **App 層實戰**：無狀態的 Compose 畫面 + ViewModel 分層（換兩次儲存方式畫面都不用改）；SharedPreferences／DataStore／Room 怎麼選（清單放 Room、設定放 DataStore）；**Room 3 與 2.x 的差異**——套件改成 `androidx.room3`、DAO 只能 `suspend` 或回傳 `Flow`、要 `setDriver(AndroidSQLiteDriver())`，KSP 2.3.x 可搭 AGP 9 內建 Kotlin；DAO 的 `Flow` 經 `stateIn(WhileSubscribed)` 讓畫面自動更新，以及啟動時先閃空畫面的代價；DataStore 用頂層 delegate 確保單一實例；為了可測試改成建構子注入 + `viewModelFactory`。測試分三層：ViewModel 單元測試（假 DAO、`MainDispatcherRule`、**`WhileSubscribed` 沒人觀察就不更新**，要先在背景收集）與裝置上的 in-memory DAO 測試（測真的 SQL；測 Flow 自動更新要先收到初始值再寫入，才不會時好時壞），以及只測無狀態畫面的 Compose UI 測試（記錄 callback、用 `hasAnySibling` 組 matcher 不加 testTag；坑：`assertTextEquals` 會把 placeholder 算進去、範本附的 Espresso 3.5.1 在新版 Android 呼叫已移除的 hidden API 導致 UI 測試全滅），最後用「故意改壞看測試會不會紅」驗證測試有效 |
 
 ---
 
@@ -17179,10 +17182,10 @@ AOSP tag (android-15.0.0_rX)
 
 ---
 
-## 用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與兩層測試
+## 用 Jetpack Compose 寫 Todo App：Room 3、DataStore 與三層測試
 
 
-這篇記錄我用 Jetpack Compose 從零寫一個待辦事項 App 的過程。第一版先用 SharedPreferences 存成 JSON 讓 App 能動；接著把清單換成 Room、把篩選條件交給 DataStore；最後補上 ViewModel 單元測試，以及跑在模擬器上的 DAO 測試。每一步都順便記下踩到的坑。
+這篇記錄我用 Jetpack Compose 從零寫一個待辦事項 App 的過程。第一版先用 SharedPreferences 存成 JSON 讓 App 能動；接著把清單換成 Room、把篩選條件交給 DataStore；最後補上三層測試：在電腦上跑的 ViewModel 單元測試，以及跑在模擬器上的 DAO 測試和 Compose UI 測試。每一步都順便記下踩到的坑。
 
 > 環境：Android Studio 內建 JDK、AGP 9.5、Kotlin 2.2.10（AGP 9 內建 Kotlin，不用另外套 `kotlin-android` 外掛）、Compose BOM 2026.02.01、Room 3.0.3、DataStore 1.3.0、KSP 2.3.16。
 
@@ -17548,28 +17551,150 @@ fun observeAll_emitsNewListAfterEachWrite() = runTest {
 
 8 個 DAO 測試涵蓋：空資料庫、自動產生 id 且照 id 排序、勾選、修改、不存在的 id 不影響其他資料、刪除、清除已完成，以及上面這個自動更新。
 
-### 兩種測試的分工
+---
 
-| | ViewModel 測試（`test/`） | DAO 測試（`androidTest/`） |
-|---|---|---|
-| 在哪跑 | 電腦上，約 1 秒 | 模擬器或手機上，要先開機 |
-| 用什麼 | 假的 DAO、假的 DataStore | 真的 Room 和 SQLite |
-| 抓什麼錯 | 邏輯：沒去掉空白、空內容沒擋掉 | SQL：條件寫錯、刪錯資料 |
+## 九、Compose UI 測試（`src/androidTest`，在模擬器上跑）
+
+第一節把 `TodoScreen` 寫成無狀態，這時候就派上用場了：UI 測試**只測畫面本身**，直接把假資料傳進去，再檢查兩件事——
+
+1. 給定這些資料，畫面顯示得對不對。
+2. 使用者操作後，有沒有用正確的參數呼叫 callback。
+
+不碰 ViewModel、Room 和 DataStore，所以跑起來快又穩定。依賴在專案範本裡就有：`androidTestImplementation(ui-test-junit4)` 和 `debugImplementation(ui-test-manifest)`。
+
+### 把 callback 的呼叫記下來
+
+```kotlin
+@RunWith(AndroidJUnit4::class)
+class TodoScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private class Calls {
+        val added = mutableListOf<String>()
+        val toggled = mutableListOf<Long>()
+        val renamed = mutableListOf<Pair<Long, String>>()
+        // deleted / filters / clearCompleted 同理
+    }
+
+    private fun setScreen(todos: List<Todo>, filter: TodoFilter = TodoFilter.ALL): Calls {
+        val calls = Calls()
+        composeRule.setContent {
+            LearnandroidTheme {
+                TodoScreen(
+                    todos = todos,
+                    filter = filter,
+                    onAdd = { calls.added += it },
+                    onToggle = { calls.toggled += it },
+                    onRename = { id, title -> calls.renamed += id to title },
+                    // ...
+                )
+            }
+        }
+        return calls
+    }
+}
+```
+
+```kotlin
+@Test
+fun clickingAdd_callsOnAddAndClearsInput() {
+    val calls = setScreen(todos = emptyList())
+
+    composeRule.onNode(addField).performTextInput("買牛奶")
+    composeRule.onNodeWithText("新增").performClick()
+
+    assertEquals(listOf("買牛奶"), calls.added)
+}
+```
+
+### 不加 testTag，也能找到「某一列」的按鈕
+
+每一列都是 `[勾選框][標題][刪除]`，畫面上有好幾個「刪除」。與其在正式程式碼裡加 `testTag`，不如用**「旁邊有這個標題」**來組合 matcher：
+
+```kotlin
+private fun checkboxOf(title: String) =
+    composeRule.onNode(isToggleable() and hasAnySibling(hasText(title)))
+
+private fun deleteButtonOf(title: String) =
+    composeRule.onNode(hasText("刪除") and hasAnySibling(hasText(title)))
+
+// 新增用的輸入框 vs 編輯對話框裡的輸入框
+private val addField = hasSetTextAction() and !hasAnyAncestor(isDialog())
+private val dialogField = hasSetTextAction() and hasAnyAncestor(isDialog())
+```
+
+`FilterChip` 本身就帶有 selected 的語意，可以直接 `assertIsSelected()`；`Checkbox` 用 `assertIsOn()`／`assertIsOff()`。
+
+### 坑一：`assertTextEquals("")` 會把提示文字也算進去
+
+想驗證「新增後輸入框被清空」，直覺寫 `assertTextEquals("")`，結果失敗。錯誤訊息裡看得到原因：
+
+```text
+EditableText = ''
+Text = '[要做什麼？]'
+```
+
+輸入框確實清空了，但 `assertTextEquals` 比對的是 `Text + EditableText`，**placeholder 也算在 `Text` 裡**。改成只看使用者輸入的內容：
+
+```kotlin
+composeRule.onNode(addField)
+    .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+```
+
+### 坑二：專案範本附的 Espresso 在新版 Android 上全滅
+
+第一次跑，17 個 UI 測試**全部**失敗，而且錯誤跟測試內容無關：
+
+```text
+java.lang.NoSuchMethodException: android.hardware.input.InputManager.getInstance []
+    at androidx.test.espresso.Espresso.onIdle(...)
+    at androidx.compose.ui.test.EspressoLink.runUntilIdle(...)
+```
+
+Compose 測試底層會透過 Espresso 等待畫面閒置，而新專案範本附的 `espresso-core` 3.5.1 還在呼叫新版 Android 已經拿掉的 hidden API。把 `espresso-core` 升到 3.7.0、`androidx.test.ext:junit` 升到 1.3.0 就好了。**同一個專案的 DAO 測試沒事**，因為它不經過 Espresso——所以看到「只有 UI 測試全滅」時，先懷疑測試函式庫版本。
+
+### 測「狀態改變後畫面會重組」
+
+上面的測試都只檢查 callback 有沒有被呼叫。另外寫一個讓 callback **真的改狀態**的測試，模擬 ViewModel 推送新清單，確認畫面會跟著更新：
+
+```kotlin
+var todos by mutableStateOf(listOf<Todo>())
+composeRule.setContent {
+    TodoScreen(
+        todos = todos,
+        onAdd = { todos = todos + Todo(nextId++, it) },
+        onToggle = { id -> todos = todos.map { if (it.id == id) it.copy(done = !it.done) else it } },
+        // ...
+    )
+}
+```
+
+17 個 UI 測試涵蓋：空清單提示、勾選狀態與剩餘數量、三種篩選與「分類沒有項目」提示、點分頁、沒打字時「新增」按鈕不能按、按鈕和鍵盤完成鍵都能新增、勾選／刪除傳出正確 id、沒有已完成項目時「清除已完成」不能按、編輯對話框的儲存／空白不能存／取消，以及上面這個重組測試。
+
+### 三層測試的分工
+
+| | ViewModel 測試（`test/`） | DAO 測試（`androidTest/`） | UI 測試（`androidTest/`） |
+|---|---|---|---|
+| 在哪跑 | 電腦上，約 1 秒 | 模擬器或手機 | 模擬器或手機 |
+| 用什麼 | 假的 DAO、假的 DataStore | 真的 Room 和 SQLite | 只有畫面，資料和 callback 都是假的 |
+| 抓什麼錯 | 邏輯：沒去掉空白、空內容沒擋掉 | SQL：條件寫錯、刪錯資料 | 畫面：篩選顯示錯、按鈕該停用沒停用、callback 傳錯 id |
 
 ---
 
-## 九、怎麼確定測試真的有用
+## 十、怎麼確定測試真的有用
 
 測試全綠不代表它抓得到錯。我的做法是**故意把程式改壞，確認測試會失敗，再改回來**：
 
 - 把 `add()` 裡的 `trim()` 拿掉 → ViewModel 測試失敗。
 - 把 `DELETE FROM todos WHERE done = 1` 改成 `done = 0` → DAO 測試失敗。
+- 把「未完成」篩選的 `filterNot { it.done }` 改成 `filter { it.done }` → 2 個 UI 篩選測試失敗。
 
-兩次都確實失敗了，改回去後又全部通過。這比單純看到測試全綠更能讓人放心。
+三次都確實失敗了，改回去後又全部通過。這比單純看到測試全綠更能讓人放心。
 
 ---
 
-## 十、開發環境的小雜事
+## 十一、開發環境的小雜事
 
 - 系統沒裝 Java 時，在終端機跑 Gradle 會出現 `Unable to locate a Java Runtime`。可以直接借用 Android Studio 內建的 JDK：
 
@@ -17597,7 +17722,6 @@ fun observeAll_emitsNewListAfterEachWrite() = runTest {
 
 ## 下一步
 
-- Compose UI 測試：用 `createComposeRule` 測新增、勾選、篩選分頁和編輯對話框。
 - Room migration 練習：幫 `Todo` 加一個「建立時間」欄位，寫 `version = 2` 的 migration 並測試它。
 - 解決啟動時先閃一下空畫面：讓 `StateFlow` 的初始值是「載入中」，而不是空清單。
 
@@ -17607,6 +17731,7 @@ fun observeAll_emitsNewListAfterEachWrite() = runTest {
 - [Migrate from Room 2 to Room 3](https://developer.android.com/training/data-storage/room/migration-2-to-3)
 - [App architecture: DataStore](https://developer.android.com/topic/libraries/architecture/datastore)
 - [Testing Kotlin coroutines on Android](https://developer.android.com/kotlin/coroutines/test)
+- [Test your Compose layout](https://developer.android.com/develop/ui/compose/testing)
 
 ---
 
