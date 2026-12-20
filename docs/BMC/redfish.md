@@ -14,7 +14,7 @@
 - `LogServices`、`UpdateService`、`EventService`、`AccountService`。
 
 在 OpenBMC：
-- 由 **bmcweb** 實作 Redfish server，把 D-Bus 上的資料對映成 Redfish 資源。
+- 由 **[bmcweb](./bmcweb.md)** 實作 Redfish server，把 D-Bus 上的資料對映成 Redfish 資源。
 
 參考：https://www.dmtf.org/standards/redfish
 

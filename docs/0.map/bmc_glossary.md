@@ -47,7 +47,11 @@ sidebar_position: 5
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **bmcweb** | 實作 Redfish server 與 Web UI 的服務，把 D-Bus 上的資料對映成 Redfish 資源（HTTP/HTTPS） | [redfish](../BMC/redfish.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **bmcweb** | 實作 Redfish server 與 Web UI 的服務，把 D-Bus 上的資料對映成 Redfish 資源（HTTP/HTTPS）；單 process、asio 非同步、每個請求即時查 D-Bus 不快取 | [bmcweb](../BMC/bmcweb.md)、[redfish](../BMC/redfish.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **`BMCWEB_ROUTE`** | bmcweb 註冊路由的巨集：綁 URL、HTTP 方法與 `.privileges(...)`；權限表由 DMTF Privilege Registry 自動產生 | [bmcweb](../BMC/bmcweb.md) |
+| **X-Auth-Token** | Redfish session 認證：`POST /redfish/v1/SessionService/Sessions` 取得 token，之後放在標頭；bmcweb session 預設閒置 1800 秒逾時 | [bmcweb](../BMC/bmcweb.md) |
+| **`priv-admin`／`priv-operator`／`priv-user`** | OpenBMC 使用者角色，bmcweb 對到 Redfish 的 Administrator／Operator／ReadOnly；密碼過期時只剩 ConfigureSelf，必須先改密碼 | [bmcweb](../BMC/bmcweb.md) |
+| **`redfish` 群組** | bmcweb 的 PAM 設定要求本機帳號屬於這個群組才能登入 Redfish（LDAP 等遠端帳號跳過檢查） | [bmcweb](../BMC/bmcweb.md) |
 | **entity-manager** | 「描述硬體並動態探測」的服務。用 JSON 描述一塊板子有哪些 sensor/fan/FRU/電源，開機時依偵測結果決定啟用哪些設定 | [entity_manager](../BMC/entity_manager.md) |
 | **`Exposes`** | Entity Manager JSON 中描述「該板提供哪些 sensor/裝置」的欄位 | [entity_manager](../BMC/entity_manager.md) |
 | **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `BOARD_PRODUCT_NAME`）以 regex 比對，命中才套用該設定。**`AND`／`OR` 沒有優先順序，嚴格從左到右**，混用時要加括號 | [entity_manager](../BMC/entity_manager.md) |

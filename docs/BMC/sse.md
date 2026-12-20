@@ -12,6 +12,6 @@
 - 相較 push（webhook）需要一個可被 BMC 連到的 URL，SSE 適合由 client 主動拉起長連線的情境。
 
 在 OpenBMC：
-- 由 bmcweb 實作 SSE 端點。
+- 由 [bmcweb](./bmcweb.md) 實作 SSE 端點。
 
 相關筆記：event_service、redfish、event_log。

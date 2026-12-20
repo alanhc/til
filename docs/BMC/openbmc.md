@@ -246,7 +246,7 @@ curl -k -X POST https://<bmc-ip>/redfish/v1/SessionService/Sessions \
 
 ### bmcweb
 
-**bmcweb** 是 OpenBMC 實作 Redfish 的 web server（C++ 寫的輕量 HTTP server）。它的角色是**翻譯層**：
+**bmcweb** 是 OpenBMC 實作 Redfish 的 web server（C++ 寫的輕量 HTTP server），詳見 [bmcweb](./bmcweb.md)。它的角色是**翻譯層**：
 
 ```
 HTTP request → bmcweb → D-Bus 查詢 → 組成 JSON → HTTP response
