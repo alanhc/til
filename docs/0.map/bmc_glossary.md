@@ -347,6 +347,10 @@ sidebar_position: 5
 | **feed-forward 直通** | fan PID 設 P=I=0、FF gain=1 → output＝setpoint，thermal 層直接決定 PWM%，不做轉速閉迴路 | [pid_control](../BMC/pid_control.md) |
 | **failsafe 觸發條件** | 感測器逾時、`Functional` false／critical 告警／讀值非有限數、D-Bus 物件不存在、unavailable、**margin ≤ 0**；輸出取 max(PID, failsafePercent)，`strict-failsafe-pwm` 則強制等於 | [pid_control](../BMC/pid_control.md) |
 | **`Control.Mode`（fanctrl）** | `/xyz/openbmc_project/settings/fanctrl/zoneN` 的 `Manual`（切手動，swampd 停止寫 PWM）與 `FailSafe`（唯讀狀態） | [pid_control](../BMC/pid_control.md) |
+| **`DbusPidZone`** | phosphor-pid-control 的 zone class，同時是 `ZoneInterface` 實作與 D-Bus 物件 `fanctrl/zoneN`；只負責讀感測器進快取、彙整 setpoint，PID 數學在控制器裡 | [pid_control_zone](../BMC/pid_control_zone.md) |
+| **`Leader`（Debug.Pid）** | zone 上的 `Debug.Pid.Zone.Leader`＝目前決定風扇轉速的控制器（或 `Minimum`／`Ceiling`）；控制器上的 `Debug.Pid.ThermalPower.Leader`＝多個輸入中決定 `Input` 的那顆感測器 | [pid_control_zone](../BMC/pid_control_zone.md) |
+| **`accumulateSetPoint`** | zone 選項：控制器名稱去掉第一個 `_` 前綴後同名者，setpoint **相加**而非取大（例如 stepwise 基準＋PID 微調） | [pid_control_zone](../BMC/pid_control_zone.md) |
+| **redundant write** | 手動切回自動時強制重寫 PWM 一次，因為寫入端「值相同就不寫」，手動期間被改掉的 PWM 否則不會恢復 | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
 | **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **phosphor-fan-presence** | 風扇存在偵測與轉速控制服務 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |

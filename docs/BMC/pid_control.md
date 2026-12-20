@@ -2,7 +2,7 @@
 
 phosphor-pid-control 是 OpenBMC 的**風扇閉迴路控制 daemon**，執行檔叫 `swampd`，systemd unit 是 `phosphor-pid-control.service`。它持續讀取溫度與風扇轉速，用 PID（或查表）算出每個散熱分區該給多少 PWM，讓元件不過熱，同時避免風扇一直全速空轉。
 
-散熱管理的整體概念見 [Thermal Management](./thermal.md)；感測器怎麼出現在 D-Bus 上見 [hwmon](./hwmon.md)；設定怎麼從 Entity Manager 產生見 [Entity Manager](./entity_manager.md)。
+散熱管理的整體概念見 [Thermal Management](./thermal.md)；感測器怎麼出現在 D-Bus 上見 [hwmon](./hwmon.md)；設定怎麼從 Entity Manager 產生見 [Entity Manager](./entity_manager.md)；zone 物件內部怎麼運作見 [DbusPidZone 原始碼導讀](./pid_control_zone.md)。
 
 本文對照的 upstream 版本是 2026-11 的 `master`（commit `9451065`）。
 
@@ -78,6 +78,8 @@ graph LR
 | `fan` | 所有輸入風扇 | 把 zone 的 setpoint 轉成 PWM，也負責寫出 PWM |
 | `temp` | 取**最大值**（最熱的那顆） | 絕對溫度，數值越大越熱 |
 | `margin` | 取**最小值**（離上限最近的那顆） | 距離過熱門檻還剩幾度，數值越小越熱 |
+| `power` | 取最大值 | 功耗，用法同 `temp` |
+| `powersum` | 所有輸入**加總** | 例如整個 zone 的總功耗 |
 | `stepwise` | 取最大值 | 查表，不做 PID |
 
 ### temp 與 margin
@@ -301,6 +303,8 @@ busctl set-property xyz.openbmc_project.State.FanCtrl \
 
 切到 `Manual` 之後，swampd 該 zone 的迴路會空轉，PWM 由人或其他工具直接寫（sysfs `pwmN` 或 `Control.FanPwm` 的 `Target`）。量測風扇特性、壓力測試時常用；**做完記得切回 `false`**，否則風扇會一直停在手動設定的轉速。
 
+除了 zone 本身，每個 thermal 控制器在 `zone<N>/<控制器名稱>` 底下也有自己的物件：`Debug.Pid.ThermalPower` 可以看它當下的 `Input`、`Leader`、`Output`，`Object.Enable` 的 `Enabled` 設成 false 則能在執行中暫時排除它；zone 的 `Debug.Pid.Zone.Leader` 則顯示目前是誰決定風扇轉速。細節見 [DbusPidZone 導讀](./pid_control_zone.md)。
+
 同樣的切換也有 IPMI OEM 指令（netfn `0x2e`、cmd `0x04`、OEN `0xcf 0xc2`），讓 host 端工具可以切手動、查 failsafe，格式見 upstream 的 `ipmi.md`。
 
 ## 除錯與調參
@@ -322,11 +326,13 @@ swampd 在最大 setpoint 的來源改變時會印一行 `PID Zone ... max SetPo
 | `-g` | `/etc/thermal.d/corelogging` | 記錄每個 PID 的內部計算：`pidcoeffs.<name>`、`pidcore.<name>` |
 | `-d` | `/etc/thermal.d/debugging` | 額外的 debug 輸出 |
 
-開關檔是啟動時讀的，建好之後要重啟 service 才生效。zone log 的欄位：
+開關檔是啟動時讀的，建好之後要重啟 service 才生效。zone log 的欄位（以目前程式的 `initializeLog()` 為準；upstream `tuning.md` 寫的 `epoch_ms,setpt,fan1,...,fleeting,failsafe` 是舊格式）：
 
 ```text
-epoch_ms,setpt,fan1,fan2,...fanN,fleeting,failsafe
+epoch_ms,setpt,requester,fan1,fan1_raw,fan1_pwm,fan1_pwm_raw,...,temp1,temp1_raw,...,failsafe
 ```
+
+`requester` 是當下決定 setpoint 的控制器名稱，各欄位的意思見 [DbusPidZone 導讀](./pid_control_zone.md#讀-zone-log)。
 
 `pidcore.*` 會記下每一步的 error、P、I、D、FF、clamp 前後的輸出，PID 行為不如預期時最有用；但它長得很快，用完要關掉。
 
