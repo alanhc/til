@@ -66,7 +66,7 @@ phosphor-hwmon      ─┼─→   或                     ├─→   fan monit
 
 ### 感測
 
-溫度、風扇轉速、功耗從 [dbus-sensors](./dbus-sensors.md) 或 phosphor-hwmon 放上 D-Bus，路徑是 `/xyz/openbmc_project/sensors/temperature/...`、`.../fan_tach/...`。控制 daemon 只看 D-Bus，不直接碰硬體。
+溫度、風扇轉速、功耗從 [dbus-sensors](./dbus-sensors.md) 或 [phosphor-hwmon](./phosphor-hwmon.md) 放上 D-Bus，路徑是 `/xyz/openbmc_project/sensors/temperature/...`、`.../fan_tach/...`。控制 daemon 只看 D-Bus，不直接碰硬體。
 
 有些溫度沒有實體感測器，而是**算出來的**。dbus-sensors 的 `exitairsensor` 用系統功耗與風量估算出風口溫度：功耗越高、風量越小，出風就越熱。
 

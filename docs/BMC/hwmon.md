@@ -14,6 +14,6 @@ driver define：
 - 綁定方式常見於 device tree 的 `compatible`，或 i2c board info。
 
 在 OpenBMC：
-- `phosphor-hwmon` 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`，供 Redfish/IPMI/風扇控制使用。
+- [phosphor-hwmon](./phosphor-hwmon.md) 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`，供 Redfish/IPMI/風扇控制使用；另一套做法是 [dbus-sensors](./dbus-sensors.md)。
 
 相關筆記：sensor_porting、pmbus、pid_control。

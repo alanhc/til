@@ -322,7 +322,9 @@ sidebar_position: 5
 | **`*_max` / `*_crit` / `*_label`** | 提供門檻與名稱的 hwmon 屬性 | [hwmon](../BMC/hwmon.md) |
 | **找 driver 落在哪個 hwmon** | 逐一 `cat /sys/class/hwmon/hwmon*/name` 比對——hwmon 編號會浮動，不能寫死 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **driver define** | 感測晶片（tmp75、adm1275、pmbus 裝置）的 kernel driver 註冊成 hwmon device，並定義提供哪些 channel/屬性 | [hwmon](../BMC/hwmon.md) |
-| **phosphor-hwmon** | 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value` | [hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **phosphor-hwmon** | 讀 hwmon sysfs，把讀值轉成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value`；每個 hwmon 裝置由 udev 啟動一個 `xyz.openbmc_project.Hwmon@<path>.service`，設定在 `/etc/default/obmc/hwmon/<path>.conf` | [phosphor-hwmon](../BMC/phosphor-hwmon.md)、[hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **`LABEL_<類型><N>`（phosphor-hwmon）** | `.conf` 裡決定通道名稱與是否上 D-Bus 的屬性；同格式還有 `WARNHI`／`CRITHI` 等門檻（hwmon 原始單位，40°C 寫 40000）、`GAIN`／`OFFSET`、`INTERVAL`（微秒） | [phosphor-hwmon](../BMC/phosphor-hwmon.md) |
+| **`REMOVERCS`** | phosphor-hwmon 設定：讀取遇到列出的 errno 時只把該感測器從 D-Bus 拿掉，讀成功再加回；否則預設整個 process 結束、由 systemd 重啟 | [phosphor-hwmon](../BMC/phosphor-hwmon.md) |
 | **`xyz.openbmc_project.Sensor.Value`** | 感測器讀值在 D-Bus 上的標準介面，供 Redfish / IPMI / 風扇控制取用 | [hwmon](../BMC/hwmon.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-sensor-svcs** | 感測器讀值服務（溫度、電壓、風扇轉速） | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **sensor porting 的四個環節** | hwmon → dbus-sensors → entity manager → fru device | [sensor_porting](../BMC/sensor_porting.md) |

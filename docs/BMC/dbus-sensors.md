@@ -480,4 +480,4 @@ systemctl restart xyz.openbmc_project.EntityManager
 - 入門範例 My First Sensors：https://github.com/openbmc/entity-manager/blob/master/docs/my_first_sensors.md
 - ExternalSensor 設計文件：https://github.com/openbmc/docs/blob/master/designs/external-sensor.md
 
-相關筆記：[entity_manager](./entity_manager.md)、[sensor_porting](./sensor_porting.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[pmbus](./pmbus.md)、[thermal](./thermal.md)、[dbus](./dbus.md)。
+相關筆記：[entity_manager](./entity_manager.md)、[sensor_porting](./sensor_porting.md)、[hwmon](./hwmon.md)、[phosphor-hwmon](./phosphor-hwmon.md)、[pid_control](./pid_control.md)、[pmbus](./pmbus.md)、[thermal](./thermal.md)、[dbus](./dbus.md)。
