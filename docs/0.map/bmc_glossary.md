@@ -221,7 +221,7 @@ sidebar_position: 5
 | **`MODULE_DEVICE_TABLE(i2c, ...)`** | 宣告 driver 支援的 i2c device id 表 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **`i2c_driver` 結構** | 含 `.driver.name`、`.of_match_table`、`.probe_new`、`.remove`、`.id_table`，最後用 `module_i2c_driver()` 註冊 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **dts / dtsi / dtb / dtc** | Device Tree 的原始檔／可被 include 的片段／編譯後的 binary／編譯器 | [device_tree](../BMC/device_tree.md) |
-| **`compatible`** | device node 與 driver 配對的字串（如 `"mps,mpc42013"`），搭配 `reg` 指定 I2C 位址 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md)、[hwmon](../BMC/hwmon.md) |
+| **`compatible`** | device node 與 driver 配對的字串（如 `"example,pmic1234"`），搭配 `reg` 指定 I2C 位址 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md)、[hwmon](../BMC/hwmon.md) |
 | **binding yaml** | driver 的 device tree 文件，位置 `linux/Documentation/devicetree/bindings/hwmon/...`，用 `$id` / `$schema` / `properties` 描述 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **phandle** | Device Tree 中指向另一個 node 的參照 | [device_tree](../BMC/device_tree.md) |
 | **`of_i2c_register_devices()`** | I²C adapter 註冊時只掃**自己的直接子節點**建立 `i2c_client`；phandle 引用不會搬動節點，所以要被 hotplug re-probe 的裝置必須寫在 hotplug 節點底下 | [bmc-qa](../BMC/bmc-qa.md) |

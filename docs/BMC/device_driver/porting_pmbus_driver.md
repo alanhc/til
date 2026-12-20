@@ -37,8 +37,8 @@ Find the correct location to insert your device node:
 &i2c7 {
 	status = "okay";
 	...
-	mpc42013@63 {
-		compatible = "mps,mpc42013";
+	pmic1234@63 {
+		compatible = "example,pmic1234";
 		reg = <0x63>;
 	};
 ```
@@ -47,14 +47,14 @@ Find the correct location to insert your device node:
 Define a config option so the kernel can recognize and enable the driver through menuconfig.
 
 ```
-config SENSORS_MPC42013
-	tristate "MPS MPC42013"
+config SENSORS_PMIC1234
+	tristate "Example PMIC1234"
 	help
-	  If you say yes here you get hardware monitoring support for MPS
-	  MPC42013.
+	  If you say yes here you get hardware monitoring support for the
+	  PMIC1234.
 
 	  This driver can also be built as a module. If so, the module will
-	  be called mpc42013.
+	  be called pmic1234.
 ```
 
 ## Default configuration file
@@ -68,17 +68,17 @@ config SENSORS_MPC42013
 **Path**: 
 `<linux>/drivers/hwmon/pmbus/Makefile
 `
-Tell the compiler to build this driver if .config has CONFIG_SENSORS_MPC42013=y or =m.
+Tell the compiler to build this driver if .config has CONFIG_SENSORS_PMIC1234=y or =m.
 
 ```makefile
-obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
+obj-$(CONFIG_SENSORS_PMIC1234)	+= pmic1234.o
 ```
 
 
 
 ## driver code
 - **path**:
-`<linux>/drivers/hwmon/pmbus/mpc42013.c`
+`<linux>/drivers/hwmon/pmbus/pmic1234.c`
 
 ### Code Structure
 - [pmbus driver template](https://gist.github.com/alanhc/3bcc48d62040e4063fdf887ac669208a)
@@ -87,20 +87,20 @@ obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
 
 ### device table
 ```
-MODULE_DEVICE_TABLE(i2c, mpc42013_id);
+MODULE_DEVICE_TABLE(i2c, pmic1234_id);
 ```
 ### driver structure
 ```c
-static struct i2c_driver mpc42013_driver = {
+static struct i2c_driver pmic1234_driver = {
     .driver = {
-        .name = "mpc42013",
-        .of_match_table = of_match_ptr(mpc42013_of_match),
+        .name = "pmic1234",
+        .of_match_table = of_match_ptr(pmic1234_of_match),
     },
-    .probe_new = mpc42013_probe,
+    .probe_new = pmic1234_probe,
     .remove = pmbus_do_remove,
-    .id_table = mpc42013_id,
+    .id_table = pmic1234_id,
 };
-module_i2c_driver(mpc42013_driver);
+module_i2c_driver(pmic1234_driver);
 ```
 ### Read datasheet
 ![image](https://hackmd.io/_uploads/Sy5qXhhree.png)
@@ -121,7 +121,7 @@ module_i2c_driver(mpc42013_driver);
                 $$
             - code: 
                 ```c
-                info = devm_kmemdup(dev, &mpc42013_info, sizeof(*info), GFP_KERNEL);
+                info = devm_kmemdup(dev, &pmic1234_info, sizeof(*info), GFP_KERNEL);
                 ...
                 info->m[PSC_VOLTAGE_IN] = 8;
                 info->b[PSC_VOLTAGE_IN] = 0;
@@ -131,7 +131,7 @@ module_i2c_driver(mpc42013_driver);
 
 
 ### `.read_word_data`  
-- `.read_word_data = mpc42013_read_word_data`:
+- `.read_word_data = pmic1234_read_word_data`:
 Assigns the driver's word data read handler. This function is responsible for reading sensor values.
 
 - Inside the function:
@@ -144,28 +144,28 @@ PMBus register constants, such as PMBUS_READ_VIN, are defined in pmbus.h.
 
 
 ## Driver Doumentation
-- `<linux>/Documentation/devicetree/bindings/hwmon/pmbus/mps,mpc42013,yaml`
+- `<linux>/Documentation/devicetree/bindings/hwmon/pmbus/example,pmic1234,yaml`
 
 ```
 # SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
 %YAML 1.2
 ---
 
-$id: http://devicetree.org/schemas/hwmon/pmbus/mps,mpc42013,yaml
+$id: http://devicetree.org/schemas/hwmon/pmbus/example,pmic1234,yaml
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: MPS MPC 42013
+title: Example PMIC1234
 
 maintainers:
   -Alan Tseng <alan_tseng@example.com>
 
 description: |
-  MPC 42013 pmbus driver
+  PMIC1234 pmbus driver
  
 properties:
   compatible:
     enum:
-      - mps, mpc42013
+      - example,pmic1234
 
   reg:
     maxItems: 1

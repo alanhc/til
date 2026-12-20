@@ -13,11 +13,11 @@
 ## driver 背後如何被載入？
 對應的 Makefile 裡面，Kbuild 會根據 `Kconfig` 的值來決定是否編譯該驅動程式。例如：
 ```makefile
-obj-$(CONFIG_SENSORS_MPC42013)	+= mpc42013.o
+obj-$(CONFIG_SENSORS_PMIC1234)	+= pmic1234.o
 ```
-- 如果在 kernel config 裡面設定 `CONFIG_SENSORS_MPC42013=y`，那麼 `mpc42013.o` 會被編譯進 kernel 映像檔 (vmlinux) 中。
-- 如果設定為 `CONFIG_SENSORS_MPC42013=m`，那麼 `mpc42013.o` 會被編譯成模組檔案 `mpc42013.ko`，可以在系統啟動後由 initramfs / udev / modprobe 載入。
-- 如果設定為 `CONFIG_SENSORS_MPC42013=n`，那麼該驅動程式不會被編譯。
+- 如果在 kernel config 裡面設定 `CONFIG_SENSORS_PMIC1234=y`，那麼 `pmic1234.o` 會被編譯進 kernel 映像檔 (vmlinux) 中。
+- 如果設定為 `CONFIG_SENSORS_PMIC1234=m`，那麼 `pmic1234.o` 會被編譯成模組檔案 `pmic1234.ko`，可以在系統啟動後由 initramfs / udev / modprobe 載入。
+- 如果設定為 `CONFIG_SENSORS_PMIC1234=n`，那麼該驅動程式不會被編譯。
 
 ## 如何選擇啟動載入時機？
 - `=y`（內建）
@@ -52,11 +52,11 @@ lsmod 可見、modinfo foo 可看版本/別名/相依。
 ## 如何操作
 在 defconfig/.config 中會看到：
 ```
-CONFIG_SENSORS_MPC42013=y
+CONFIG_SENSORS_PMIC1234=y
 ```
 或
 ```
-CONFIG_SENSORS_MPC42013=m
+CONFIG_SENSORS_PMIC1234=m
 ```
 - 互動式設定：
     - make menuconfig / nconfig：三態項目通常用 Y/M/N 切換；二態只能 Y/N。
