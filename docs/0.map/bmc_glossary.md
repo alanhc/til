@@ -197,6 +197,7 @@ sidebar_position: 5
 | **Linear11** | 浮點編碼格式：N = 高 5 bit 有號整數、Y = 低 11 bit 有號整數，實際值 = Y 乘以 2 的 N 次方 | [device_driver](../BMC/device_driver/device_driver.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **Linear16 (ULINEAR16)** | **專給 `READ_VOUT`**：整個 16-bit word 都是無號尾數 Y，指數 N 另外放在 `VOUT_MODE` 的低 5 bit（有號）。分開是為了給電壓更高解析度 | [pmbus](../BMC/pmbus.md) |
 | **`VOUT_MODE` (0x20)** | 回報 VOUT 用哪種格式與指數。**probe 時要先讀它才能正確換算電壓** | [pmbus](../BMC/pmbus.md) |
+| **`PB_VOUT_MODE_DIRECT`** | driver 在 `read_word_data` 攔截 `PMBUS_VOUT_MODE` 直接回傳此值，強制 VOUT 用 direct 格式；用於各 rail 格式可不同的晶片，避免 core 因格式不符回 `-ENODEV` | [bmc-qa](../BMC/bmc-qa.md) |
 | **`PAGE` (0x00)** | PMBus 的分頁機制：多路輸出的晶片用它切換目前操作哪一路，各路有各自的 `READ_VOUT` 等暫存器 | [pmbus](../BMC/pmbus.md) |
 | **格式判斷錯誤** | 移植 driver 最常見的 bug：用 Linear 解 Direct 的值，會得到「看起來有點像但就是不對」的數字。用 `P=IV` 或轉換效率是否 > 100% 可快速察覺 | [pmbus](../BMC/pmbus.md) |
 | **direct format 的 m / b / R** | direct 格式需依公式填入三個係數：`X = (1/m) * (Y * 10^(-R) - b)`，程式中設定 `info->m[...]`、`info->b[...]`、`info->R[...]` | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
@@ -223,6 +224,7 @@ sidebar_position: 5
 | **`compatible`** | device node 與 driver 配對的字串（如 `"mps,mpc42013"`），搭配 `reg` 指定 I2C 位址 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md)、[hwmon](../BMC/hwmon.md) |
 | **binding yaml** | driver 的 device tree 文件，位置 `linux/Documentation/devicetree/bindings/hwmon/...`，用 `$id` / `$schema` / `properties` 描述 | [device_tree](../BMC/device_tree.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **phandle** | Device Tree 中指向另一個 node 的參照 | [device_tree](../BMC/device_tree.md) |
+| **`of_i2c_register_devices()`** | I²C adapter 註冊時只掃**自己的直接子節點**建立 `i2c_client`；phandle 引用不會搬動節點，所以要被 hotplug re-probe 的裝置必須寫在 hotplug 節點底下 | [bmc-qa](../BMC/bmc-qa.md) |
 | **device tree 階層** | 由 `.dts` 逐層 include `.dtsi`，如 `aspeed-<project>-<board>-evt.dts` → `...-ast2600-<board>.dtsi` → `...-swb.dtsi` → `...-swb-i2c.dtsi`。插入 node 前要先找對層級 | [porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
 | **i2c alias** | 在 `<board>-i2c-aliases.dtsi` 中用 `alias` 為 bus 取固定編號，避免編號浮動 | [device_driver](../BMC/device_driver/device_driver.md) |
 | **`linux-aspeed`** | Yocto 建置樹中 kernel 原始碼的位置（`build/workspace/sources/linux-aspeed`） | [device_tree](../BMC/device_tree.md) |
@@ -235,6 +237,7 @@ sidebar_position: 5
 | **GPIO hog** | 在 device tree 中宣告某支 GPIO 於**開機時就被 kernel 佔用並設成固定狀態**，不需 driver 或 user space 介入。常用於 enable、reset、power-good select | [hog](../BMC/hog.md) |
 | **`gpio-hog` 屬性** | 標示該子節點是一個 hog；方向用 `output-high` / `output-low` / `input`；`line-name` 命名 | [hog](../BMC/hog.md) |
 | **hog 的取捨** | kernel 在 probe gpio controller 時就套用，**早於大部分服務**；但被 hog 的 pin 之後不能再被別的 driver/user space 請求。**要動態控制就別用 hog** | [hog](../BMC/hog.md) |
+| **active-low enable 不宜 hog** | 用 `output-low` hog 住 active-low 的 enable 腳等於開機即使能，可能早於電源／reset 時序完成；應讓腳位維持硬體預設，條件滿足後再由軟體控制 | [bmc-qa](../BMC/bmc-qa.md)、[hog](../BMC/hog.md) |
 | **`devmem`** | 直接讀寫實體記憶體位址（暫存器）的工具 | [hardware](../BMC/hardware.md) |
 | **ADC** | 類比數位轉換，BMC 用來讀電壓（AST2600 上的驅動為 `aspeed-adc`） | [hardware](../BMC/hardware.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **SPI（single / dual / quad / octal）** | 序列周邊介面，依資料線數量分級。BMC 的 U-Boot / kernel / rootfs 都放在 SPI Flash 上 | [hardware](../BMC/hardware.md) |
@@ -279,6 +282,7 @@ sidebar_position: 5
 | **redriver vs retimer** | redriver 只做類比等化/放大（**不重生時脈**）；retimer 有 **CDR**，會完整重建訊號，等於一個新的訊號起點 | [retimer](../BMC/retimer.md) |
 | **eye margin** | retimer 的訊號品質狀態，通常透過 I2C/SMBus 由 BMC 存取 | [retimer](../BMC/retimer.md) |
 | **retimer 韌體更新** | BMC 常透過 I2C 或 **PLDM (Type 5, firmware update)** 更新並回報版本。**通常需在特定 power state 下進行**，避免影響鏈路 | [retimer](../BMC/retimer.md) |
+| **retimer status unhealthy** | 多半代表**尚未 link up**，要等鏈路另一端的 PCIe 裝置也就緒；剛 AC on 就查常會看到，量測流程要寫明等待時間 | [bmc-qa](../BMC/bmc-qa.md) |
 | **tmp75** | 常見的 I2C 溫度感測晶片，看 datasheet 與 address table 時的典型例子 | [schemantic](../BMC/schemantic.md)、[spec](../BMC/spec.md)、[hwmon](../BMC/hwmon.md) |
 | **TMP75 換算與 byte order** | 12-bit 模式每個 LSB = **0.0625°C**（1/16），溫度值靠左對齊，須 $T = (raw \gg 4) \times 0.0625$。**word 模式讀回來的兩個 byte 順序與直覺相反**（`0x1027` 實際是 0x2710 → 39°C），換算前先確認 byte order | [hardware-overview](../BMC/hardware-overview.md)、[hwmon](../BMC/hwmon.md) |
 | **block diagram** | 讀 spec / datasheet 時的入口，先看方塊圖再查暫存器 | [spec](../BMC/spec.md) |
@@ -476,6 +480,7 @@ sidebar_position: 5
 | **report（測試報告）** | 彙整每個 test case 的 pass/fail、實際結果、log 與環境資訊，作為版本是否可釋出的判斷依據 | [testing](../BMC/testing.md) |
 | **stress / regression / recovery test** | 完整驗證常再加上：長時間穩定度、回歸測試、斷電/更新失敗還原 | [testing](../BMC/testing.md) |
 | **Robot Framework (`robot`)** | OpenBMC 上撰寫自動化測試腳本的工具 | [testing](../BMC/testing.md) |
+| **VPD（virtual power drain）** | 模擬斷電再上電（S5 → S0），比 reboot 更接近 power cycle；驗證開機時腳位狀態要和 reboot、power cycle 三種情境一起測 | [bmc-qa](../BMC/bmc-qa.md) |
 
 ### AI 輔助開發
 

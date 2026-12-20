@@ -108,6 +108,7 @@ sidebar_position: 4
 |---|---|
 | [BMC 除錯手法](../BMC/debug.md) | 資源有限的兩種除錯：BMC 端跑輕量 `gdbserver` + 開發主機 cross gdb `target remote` 動態除錯；`ulimit -c unlimited` 保 coredump 後 `gdb binary core` 看 `bt`，須用未 strip 的 binary，OpenBMC 多用 systemd-coredump 收集 |
 | [韌體測試流程](../BMC/testing.md) | BMC 韌體驗證三步：test plan（範圍／環境／通過標準）→ functional testing（IPMI／Redfish 回應、感測讀值、開關機／SOL／更新）→ report；並補 stress／regression／recovery 與 Robot Framework 自動化 |
+| [BMC 學習 Q&A](../BMC/bmc-qa.md) | 問答形式整理：前半是入門自我檢核題（Yocto、systemd、D-Bus、I2C／SMBus／PMBus、GPIO 與 ADC 分壓換算、MTD／flash、IPMI SEL／SDR／FRU）；後半是除錯現場——PMBus `VOUT_MODE` 格式衝突與 uV／mV 單位、Kconfig 沒生效、I2C hotplug 的兩個 bus 編號與 phandle 為何不會 re-probe、中斷腳能力、retimer refclk 不宜 gpio-hog 與 unhealthy＝未 link up、`sel clear` 後 Record ID 不歸零、`ipmitool lan print` 遇 `0x80` 提前返回（皆附上游原始碼連結） |
 
 ---
 
