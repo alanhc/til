@@ -641,7 +641,7 @@ type='signal',interface='xyz.openbmc_project.Watchdog',member='Timeout'
 `CriticalAlarmHigh` 設成 true，monitor 只看到 virtual-sensor 發出的 `PropertiesChanged`，
 sel-logger 完全沒有動作。原因在上游：meta-facebook 在 2026-10-14 的 commit e072b78e17
 把 `log-threshold` 拿掉了，理由是門檻事件改由感測器服務自己產生。所以「sel-logger 負責記越限」
-是較早的分工，新平台不一定如此。
+是較早的分工，新平台不一定如此。下一節實際看 dbus-sensors 越限時發了什麼。
 
 **實驗：改 Host 狀態。** 一邊監聽，一邊把 host1 的 `CurrentHostState` 改成 Running，再改回 Off：
 
@@ -719,6 +719,97 @@ SEL 版本 `0x51`、**筆數 `0 0`**。phosphor-logging 裡明明有紀錄，IPM
 除錯時的教訓：事件「沒出現在 SEL」可能斷在三個地方——產生端沒發 signal、
 sel-logger 沒訂閱那種事件（build 選項）、或 ipmid 不從 phosphor-logging 讀 SEL。
 用 `busctl monitor` 可以直接看出斷在哪一段。
+
+### dbus-sensors 怎麼產生門檻事件
+
+上一節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
+
+**先讓 dbus-sensors 有一顆真的感測器。** QEMU 的 bletchley 模型在每條 I2C bus 上放了 TMP421 溫度晶片，
+但 entity-manager 的設定沒用到它們。entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，
+也會讀 `/etc/entity-manager/configurations`（`/etc` 是可寫的 overlay），所以放一份測試設定進去：
+
+```json
+{
+    "Exposes": [
+        {
+            "Address": "0x4f",
+            "Bus": 10,
+            "Name": "FP_TMP421_LOCAL",
+            "PowerState": "Always",
+            "Thresholds": [
+                {"Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 40},
+                {"Direction": "greater than", "Name": "upper non critical", "Severity": 0, "Value": 35}
+            ],
+            "Type": "TMP421"
+        }
+    ],
+    "Name": "QEMU Test Board",
+    "Probe": "TRUE",
+    "Type": "Board"
+}
+```
+
+重啟 entity-manager 後，HwmonTempSensor 建出 `/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL`，
+帶 `Threshold.Critical`（40）與 `Threshold.Warning`（35）兩個 interface。跟前面的 virtual-sensor 不同，
+這裡的 `CriticalAlarmHigh` 等 alarm 屬性**不可寫**，只能讓讀值真的越限。
+
+**從 QEMU 外面改溫度。** QEMU 啟動時加 `-qmp unix:qmp.sock,server,nowait`，就能用 QMP 的 `qom-set`
+改晶片模型的屬性。TMP421 的 `temperature0` 單位是千分之一度：
+
+```json
+{"execute": "qom-set", "arguments": {"path": "/machine/unattached/device[41]", "property": "temperature0", "value": 42000}}
+```
+
+（`device[41]` 是哪一顆，是先對每顆 TMP421 設不同溫度、再對照 BMC 裡 `/sys/class/hwmon/*/temp1_input`
+找出來的。）依序設成 37 °C、42 °C、25 °C，HwmonTempSensor 每 0.5 秒讀一次，發出的訊息
+（`:1.601` 是 HwmonTempSensor，時間是 BMC 的時鐘）：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 32.926 | `PropertiesChanged` `Sensor.Value` → 36.938 | 讀到新值（TMP421 解析度 1/16 °C） |
+| 32.933 | `PropertiesChanged` `Threshold.Warning` → `WarningAlarmHigh` true | 越過 35 |
+| 32.933 | **`ThresholdAsserted`**（interface `Threshold.Warning`） | dbus-sensors 自己的 signal |
+| 38.973 | `PropertiesChanged` `Sensor.Value` → 41.938 | |
+| 38.977 | `PropertiesChanged` `CriticalAlarmHigh` true，接著 `ThresholdAsserted`（`Threshold.Critical`） | 越過 40 |
+| 53.949–53.950 | `Value` → 25 附近，`CriticalAlarmHigh`、`WarningAlarmHigh` 各自變回 false，各發一次 `ThresholdAsserted` | 解除也用同一個 signal，靠參數分辨 |
+
+`ThresholdAsserted` 的內容：
+
+```text
+‣ Type=signal  Sender=:1.601  Path=/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL  Interface=xyz.openbmc_project.Sensor.Threshold.Critical  Member=ThresholdAsserted
+  MESSAGE "sssbd" {
+          STRING "FP_TMP421_LOCAL";
+          STRING "xyz.openbmc_project.Sensor.Threshold.Critical";
+          STRING "CriticalAlarmHigh";
+          BOOLEAN true;
+          DOUBLE 41.938;
+  };
+```
+
+參數依序是感測器名稱、threshold interface、alarm 屬性名、assert 或 deassert、觸發時的讀值。
+對照 dbus-sensors 原始碼的 `assertThresholds()`：先 `set_property` 改 alarm 屬性（所以會有
+`PropertiesChanged`），改成功才另外送一個 `ThresholdAsserted`。同一個事件發兩種 signal，
+是因為 `PropertiesChanged` 只說「現在的狀態」，`ThresholdAsserted` 多帶了**觸發當下的讀值**，
+適合拿來寫事件紀錄。
+
+**誰在聽 `ThresholdAsserted`？** 上游 sel-logger 的門檻監聽訂的正是它
+（`type='signal', member='ThresholdAsserted'`），所以在有開 `log-threshold` 的平台上，
+資料流是「dbus-sensors 發 `ThresholdAsserted` → sel-logger 寫 SEL」。但這個 bletchley image 的
+sel-logger 沒有這段，在 BMC 的 `/usr/bin`、`/usr/sbin`、`/usr/libexec`、`/usr/lib` 與 ipmid 外掛裡搜尋，含有 `ThresholdAsserted` 字串的只有四支
+dbus-sensors daemon 自己。實驗前後 phosphor-logging 的紀錄數也都沒變。也就是說，**在這個 image 上，
+越限只改變了 D-Bus 上的 alarm 屬性與 signal，沒有任何服務把它變成一筆事件紀錄**。
+外部要知道越限，只能透過讀感測器的 alarm 狀態。
+
+**journal 裡的 log 會「用完」。** dbus-sensors 越限時會寫一行 INFO：
+
+```text
+hwmontempsensor[4290]: Sensor name: FP_TMP421_LOCAL, high threshold: 35.000000, assert value: 36.938000, raw data: nan
+```
+
+37 °C 時這行每 0.5 秒出現一次，出現 9 次後就停了；之後 42 °C 越過 critical 時一行都沒有。
+原因在原始碼：計數器 `cHiTrue` 是整個行程共用的 `static`，`assertLogCount` 是 10，
+`++cHiTrue < 10` 才印。所以**每個 daemon 從啟動到現在只會印前 9 次越限**，之後的越限在 journal 裡完全看不到。
+拿 journal 判斷「有沒有越限過」不可靠，要看 alarm 屬性或用 `busctl monitor` 抓 `ThresholdAsserted`。
 
 ### 前面講的限制在 OpenBMC 也成立
 
