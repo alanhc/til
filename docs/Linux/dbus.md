@@ -521,6 +521,107 @@ BusName=xyz.openbmc_project.HwmonTempSensor
 這是平台腳本每次呼叫 `busctl get-property` 留下的痕跡，每次呼叫都是一條新連線。
 在 monitor 裡找東西時，先用 `--match` 把範圍縮小，不然會被這類訊息淹沒。
 
+### pid-control 怎麼訂閱感測器
+
+資料流的第 3 步是 **phosphor-pid-control**（執行檔叫 `swampd`）訂閱感測器的 `PropertiesChanged` 來調風扇。
+同一台 bletchley 上，swampd 開機後只印了一行就停住：
+
+```console
+root@bletchley:~# journalctl -u phosphor-pid-control
+swampd[1191]: No fan zones, application pausing until new configuration
+```
+
+它的 PID 設定寫在 entity-manager 的 `bletchley_chassis.json`，probe 條件是
+`FOUND('Bletchley Baseboard')`。QEMU 裡 baseboard 沒被認出來，這份設定就不會放上 D-Bus，
+swampd 也就沒有 zone 可跑。QEMU 的模型也沒有風扇轉速與 PWM 控制器可以讀寫。
+
+所以這裡改用 swampd 的 `-c` 選項直接餵 JSON 設定，繞過 entity-manager：
+
+- **溫度輸入**：`Virtual_Inlet_Temp`。它的計算來源在 QEMU 裡不存在，值停在 `nan`，
+  但 `Value` 可寫，而且寫進去的值不會被蓋掉，正好當成可以手動調整的溫度。
+- **風扇**：讀寫 `/tmp` 底下的兩個普通檔案冒充 sysfs。swampd 用路徑裡有沒有 `/sys/` 判斷讀寫方式，
+  所以路徑取名 `/tmp/fake/sys/...`。
+- **控制邏輯**：照搬 bletchley 原本的 `inlet_temp` Stepwise 表（例如 24 °C → 37%、33 °C → 48%、
+  39 °C → 60%），風扇 PID 只用前饋（`feedFwdGainCoeff` 1.0），讓 zone 的 setpoint 直接變成 PWM 百分比。
+
+```json
+{
+  "sensors": [
+    {"name": "fan0", "type": "fan",
+     "readPath": "/tmp/fake/sys/fan0_input", "writePath": "/tmp/fake/sys/pwm1",
+     "min": 0, "max": 255},
+    {"name": "inlet", "type": "temp",
+     "readPath": "/xyz/openbmc_project/sensors/temperature/Virtual_Inlet_Temp",
+     "writePath": "", "ignoreDbusMinMax": true, "timeout": 0}
+  ],
+  "zones": [{"id": 0, "minThermalOutput": 15.0, "failsafePercent": 60.0, "pids": [
+    {"name": "fan", "type": "fan", "inputs": ["fan0"], "setpoint": 0.0,
+     "pid": {"samplePeriod": 0.1, "feedFwdGainCoeff": 1.0, "outLim_min": 0.0, "outLim_max": 100.0, "...": "其餘係數皆為 0"}},
+    {"name": "inlet_temp", "type": "stepwise", "inputs": ["inlet"], "setpoint": 0.0,
+     "pid": {"isCeiling": false, "reading": {"0": 15, "...": "...", "16": 40},
+             "output": {"0": 27, "...": "...", "16": 80}}}
+  ]}]
+}
+```
+
+（上面省略了重複的係數與表格內容；`"..."` 不是合法設定。）
+
+停掉原本的服務，一邊監聽、一邊啟動 swampd，再用 `busctl set-property` 改溫度：
+
+```bash
+systemctl stop phosphor-pid-control
+P=/xyz/openbmc_project/sensors/temperature/Virtual_Inlet_Temp
+busctl monitor --match "type=method_call,destination=org.freedesktop.DBus,member=AddMatch" \
+               --match "type=method_call,path=$P" --match "type=signal,path=$P" > /tmp/pidmon.txt &
+swampd -c /tmp/pid.json -l /tmp/pidlog &
+busctl set-property xyz.openbmc_project.VirtualSensor $P xyz.openbmc_project.Sensor.Value Value d 33
+```
+
+**結果：假風扇的 PWM 跟著溫度走。**
+
+| 寫入溫度 | Stepwise 查到 | 寫進 `pwm1`（0–255） |
+|---|---|---|
+| 25 °C | 37% | 94 |
+| 33 °C | 48% | 122 |
+| 39.5 °C | 60% | 153 |
+| 20 °C | 30% | 76 |
+
+**monitor 看到的訊息順序。** swampd 這次的連線之一是 `:1.797`，virtual-sensor 是 `:1.151`：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 36.621 | `:1.797` → bus，`AddMatch` | 登記訂閱規則，內容見下 |
+| 36.622 | `:1.797` → virtual-sensor，`GetAll Sensor.Value` | **只在啟動時**主動讀一次初值 |
+| 36.627–36.633 | `:1.797` → virtual-sensor，`Get Availability`、`GetAll Threshold.Critical` | 順便讀可用狀態與門檻 |
+| 42.599 | busctl → virtual-sensor，`Set Value = 33` | 手動改溫度 |
+| 42.606 | virtual-sensor 發出 `PropertiesChanged`（`Value` = 33） | bus 依 match rule 轉給 swampd |
+| 42.860 | （swampd 自己的 log）setpoint 37 → 48 | 下一個控制週期就用上新值 |
+| 46.725 | `PropertiesChanged`（`Value` = 39.5） | |
+| 46.860 | （swampd 的 log）setpoint 48 → 60 | |
+
+swampd 登記的 match rule：
+
+```text
+type='signal',path_namespace='/xyz/openbmc_project/sensors/temperature/Virtual_Inlet_Temp',member='PropertiesChanged',interface='org.freedesktop.DBus.Properties',arg0namespace='xyz.openbmc_project',
+```
+
+這就是前面「signal 與訂閱」一節講的 match rule 的真實樣子：限定 path、只要 `PropertiesChanged`、
+`arg0namespace` 篩第一個參數（變動的 interface 名稱）要在 `xyz.openbmc_project` 底下。
+
+幾個觀察：
+
+- **啟動後 swampd 再也沒有主動 `Get` 過溫度。** 後面每次溫度變化都只有 signal，而它的 log 照樣跟上新值。
+  官方文件把這種感測器叫 **passive dbus sensor**：用監聽屬性變動取得數值，不主動輪詢。
+  它的 zone log 每 0.1 秒記一筆，如果每個週期都用 method call 讀每顆感測器，bus 上的流量會大很多。
+- **從 signal 到 setpoint 改變約 0.13–0.25 秒**，就是等到下一個控制週期。
+- **一支行程可以有多條連線。** `busctl list` 裡 swampd 佔了 `:1.795`～`:1.798` 四個 unique name，
+  另外還擁有 `xyz.openbmc_project.State.FanCtrl` 等 well-known name。match rule 是綁在連線上的，
+  所以監聽時看到的 sender 是其中某一條。
+- **踩到的坑：`timeout`。** 第一次跑時溫度感測器沒寫 `timeout`，swampd 反覆印出
+  `The sensor is missing: Sensor timeout`，zone 一直掉進 failsafe，PWM 卡在 60%（153）。
+  官方文件寫非風扇感測器的 `timeout` 預設是 0（不檢查），實測卻會逾時；明確寫 `"timeout": 0` 才正常。
+  用 JSON 設定 swampd 時，溫度感測器的 `timeout` 最好明確寫出來。
+
 ### 前面講的限制在 OpenBMC 也成立
 
 「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
