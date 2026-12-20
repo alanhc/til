@@ -354,10 +354,14 @@ sidebar_position: 5
 | **swampd 感測器 timeout 預設值** | **fan 0（不檢查）、其他類型 2 秒**（`Sensor::getDefaultTimeout()`）；upstream `configure.md` 寫反。extsensors 由 host 推值時，推送間隔要短於 timeout | [pid_control](../BMC/pid_control.md)、[pid_control_zone](../BMC/pid_control_zone.md) |
 | **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
 | **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
-| **phosphor-fan-presence** | 風扇存在偵測與轉速控制服務 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **phosphor-fan-presence** | 一個 repo 多支散熱 daemon：fan control（事件驅動，與 phosphor-pid-control 二擇一）、fan presence（tach／GPIO 判在位）、fan monitor（目標與實際轉速差太多標為故障）、sensor monitor（Shutdown 等級告警逾時關機） | [thermal](../BMC/thermal.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **`pwm-fan`** | kernel 的風扇控制驅動 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
-| **Linux thermal framework** | kernel 自己的散熱框架：`/sys/class/thermal/thermal_zoneN/`、trip point、cooling device。視平台是否採用 | [thermal](../BMC/thermal.md) |
-| **Redfish `Chassis/.../Thermal`** | 對外呈現溫度與風扇狀態的資源（新版為 `ThermalSubsystem`） | [thermal](../BMC/thermal.md) |
+| **Linux thermal framework** | kernel 自己的散熱框架：`/sys/class/thermal/thermal_zoneN/`、trip point、cooling device。OpenBMC 的系統風扇一般不走它，而由使用者空間 daemon 寫 hwmon `pwmN` | [thermal](../BMC/thermal.md) |
+| **trip point 類型** | `active`（開風扇）、`passive`（降頻降速）、`hot`（通知 driver）、`critical`（kernel 關機） | [thermal](../BMC/thermal.md) |
+| **thermal governor** | 決定越過 trip 時 cooling device 開幾檔：`step_wise`（預設）、`bang_bang`、`fair_share`、`power_allocator`（PID 分配功率預算）、`user_space` | [thermal](../BMC/thermal.md) |
+| **散熱三層防線** | 晶片自保（降頻、超溫斷電）→ BMC 風扇控制 → 門檻告警與關機；BMC 控制的目標是讓第一層永遠不用出手 | [thermal](../BMC/thermal.md) |
+| **`Control.ThermalMode`** | D-Bus 散熱模式介面：`Supported` 列可選模式、`Current` 為目前模式；pid-control 用 `Profiles` 對應，fan-control 切換下限表 | [thermal](../BMC/thermal.md)、[pid_control](../BMC/pid_control.md) |
+| **Redfish `Chassis/.../Thermal`** | 舊版溫度與風扇資源，已由 `ThermalSubsystem`（`Fans/`、`ThermalMetrics`）取代；bmcweb 需開 `redfish-allow-deprecated-power-thermal` 才提供，預設關閉 | [thermal](../BMC/thermal.md) |
 
 ---
 
