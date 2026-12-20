@@ -319,37 +319,83 @@ flowchart LR
 | well-known name | 每個 daemon 一個 `xyz.openbmc_project.*` 名字，例如 `xyz.openbmc_project.EntityManager` |
 | 型別系統與 Introspect | 介面規格集中寫在 **phosphor-dbus-interfaces** 的 YAML，build 時用 **sdbusplus** 產生 C++ 程式碼。介面定義就是各 daemon 之間的合約 |
 | signal | 元件之間靠 signal 解耦，見下面的例子 |
-| bus activation | 幾乎不用。服務開機時就由 systemd 全部拉起，改用 `Type=dbus` 配 `BusName=`：拿到名字才算啟動完成，其他服務的 `After=` 才排得準（見 [BMC/systemd](../BMC/systemd.md)） |
+| bus activation | 不是主要手段。服務開機時就由 systemd 全部拉起，常配 `Type=dbus` 加 `BusName=`：拿到名字才算啟動完成，其他服務的 `After=` 才排得準（見 [BMC/systemd](../BMC/systemd.md)）。少數核心服務（ObjectMapper、Logging）另外放了 activation 檔當保險，開機早期誰先呼叫就先拉起來 |
 | polkit | 不用。使用者認證與權限檢查在對外入口（bmcweb 檢查 Redfish 角色、ipmid 檢查 IPMI 權限等級），通過之後才代替使用者呼叫 D-Bus |
 
 ### 多出來的一塊：ObjectMapper
 
 D-Bus 的定址要先知道 **service 名字**才能送訊息。可是 OpenBMC 有很多個服務都實作
-`xyz.openbmc_project.Sensor.Value`：溫度、電壓、風扇轉速可能分屬不同的 dbus-sensors daemon。
-bmcweb 要列出「所有感測器」時，不可能把每個 service 名字寫死。
+`xyz.openbmc_project.Sensor.Value`：溫度、電壓、風扇轉速可能分屬不同的 daemon，
+有些 daemon 還是每個硬體裝置跑一份。bmcweb 要列出「所有感測器」時，不可能把每個 service 名字寫死。
 
 解法是一個專門的索引服務 **`xyz.openbmc_project.ObjectMapper`**。它監聽 bus 上的
 `NameOwnerChanged` 與 `InterfacesAdded`／`InterfacesRemoved`，對每個新出現的服務做 Introspect，
 建出「object path → 哪個 service 提供、實作哪些 interface」的對照表。
-其他程式改成先問 mapper，再去找真正的服務：
+其他程式改成先問 mapper，再去找真正的服務。
+
+下面的輸出取自 QEMU 的 `romulus-bmc` machine，跑 OpenBMC CI 2026-12-19 build 的 romulus image
+（`VERSION_ID=3.2.0-dev-379-gb81fc3777d`）。不用自己 build，照 OpenBMC 官方
+dev-environment 文件下載 CI 的 image，用 Ubuntu 套件內的 QEMU 8.2 就能開機：
 
 ```bash
-# /xyz/openbmc_project/sensors 底下，所有實作 Sensor.Value 的 object 與它們的 service
-busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
-  xyz.openbmc_project.ObjectMapper GetSubTree sias \
-  /xyz/openbmc_project/sensors 0 1 xyz.openbmc_project.Sensor.Value
+qemu-system-arm -m 256 -M romulus-bmc -nographic \
+  -drive file=obmc-phosphor-image-romulus.static.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2222-:22,hostname=qemu
+# 等出現 login 提示，帳密 root / 0penBmc
 ```
 
+
+```console
+root@romulus:~# busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+    xyz.openbmc_project.ObjectMapper GetSubTree sias \
+    /xyz/openbmc_project/sensors 0 1 xyz.openbmc_project.Sensor.Value
+a{sa{sas}} 4 "/xyz/openbmc_project/sensors/fan_tach/fan0" 1 "xyz.openbmc_project.Hwmon-c802d5b0aa994ff2acc1a47875439b0307ccaf4671c4a383ba55073cebadade2.Hwmon1" 6 "org.freedesktop.DBus.Introspectable" "org.freedesktop.DBus.Peer" "org.freedesktop.DBus.Properties" "xyz.openbmc_project.Control.FanPwm" "xyz.openbmc_project.Sensor.Value" "xyz.openbmc_project.State.Decorator.OperationalStatus" "/xyz/openbmc_project/sensors/fan_tach/fan1" 1 "xyz.openbmc_project.Hwmon-c802d5b0...Hwmon1" 6 ... "/xyz/openbmc_project/sensors/fan_tach/fan2" 1 "xyz.openbmc_project.Hwmon-c802d5b0...Hwmon1" 6 ... "/xyz/openbmc_project/sensors/voltage/vbat" 1 "xyz.openbmc_project.Hwmon-90dc5dd3857daeb224c11f832395c5c454995ef20ee9cda4c1747f544f1f8541.Hwmon1" 5 "org.freedesktop.DBus.Introspectable" "org.freedesktop.DBus.Peer" "org.freedesktop.DBus.Properties" "xyz.openbmc_project.Sensor.Value" "xyz.openbmc_project.State.Decorator.OperationalStatus"
+```
+
+（中間三個風扇的重複部分以 `...` 省略。）
+
 參數 `sias` 是起點 path、深度（0 表示不限）、要篩的 interface 清單。回傳型別 `a{sa{sas}}`
-讀作「path → (service → interface 清單)」。這是 D-Bus 規格裡沒有、OpenBMC 自己補上的一層，
-bmcweb 處理幾乎每個 Redfish 請求都會先問它。
+讀作「path → (service → interface 清單)」，排成表就是：
+
+| object path | service | 額外的 interface |
+|---|---|---|
+| `.../fan_tach/fan0`、`fan1`、`fan2` | `xyz.openbmc_project.Hwmon-c802d5b0…Hwmon1` | `Control.FanPwm` |
+| `.../voltage/vbat` | `xyz.openbmc_project.Hwmon-90dc5dd3…Hwmon1` | — |
+
+四個感測器分屬兩個 service，而且 **service 名字裡帶一長串 hash**。romulus 用的是
+phosphor-hwmon，每個 hwmon 裝置各跑一份 `phosphor-hwmon-readd`，名字裡的 hash 是依該裝置算出的 ID：
+
+```console
+root@romulus:~# ps | grep hwmon-readd
+  285 root     13248 S    /usr/bin/phosphor-hwmon-readd -i c802d5b0aa994ff2acc...
+  286 root     13248 S    /usr/bin/phosphor-hwmon-readd -i 90dc5dd3857daeb224c...
+```
+
+這種名字只能查、不能寫死，正是 mapper 存在的理由。實際讀值也是兩步：先用 `GetObject`
+問某個 path 由誰提供，再對那個 service 讀 property：
+
+```console
+root@romulus:~# busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+    xyz.openbmc_project.ObjectMapper GetObject sas /xyz/openbmc_project/sensors/voltage/vbat 1 \
+    xyz.openbmc_project.Sensor.Value
+a{sas} 1 "xyz.openbmc_project.Hwmon-90dc5dd3857daeb224c11f832395c5c454995ef20ee9cda4c1747f544f1f8541.Hwmon1" 5 ...
+
+root@romulus:~# busctl get-property xyz.openbmc_project.Hwmon-90dc5dd3...Hwmon1 \
+    /xyz/openbmc_project/sensors/voltage/vbat xyz.openbmc_project.Sensor.Value Value Unit
+d 1.8765
+s "xyz.openbmc_project.Sensor.Value.Unit.Volts"
+```
+
+這是 D-Bus 規格裡沒有、OpenBMC 自己補上的一層，bmcweb 處理幾乎每個 Redfish 請求都會先問它。
+同一台機器上也看得到前面講的其他元件：bus daemon 是 `dbus-broker`（以 `messagebus` 使用者執行），
+mapper 本身是 `/usr/libexec/phosphor-objmgr/mapperx`。
 
 拿到 service 之後，常用標準介面 `org.freedesktop.DBus.ObjectManager` 的 `GetManagedObjects`
 一次撈回某個服務底下所有 object 的所有 property，省掉一個一個 `Get` 的來回。
 
 ### signal 串起來的資料流
 
-以感測器為例，各 daemon 之間沒有直接呼叫，全靠 signal：
+以 entity-manager 加 dbus-sensors 的較新組合為例（上面 romulus 用的是較早的 phosphor-hwmon），各 daemon 之間沒有直接呼叫，全靠 signal：
 
 1. **entity-manager** 依板子上偵測到的硬體，放出 `xyz.openbmc_project.Configuration.*` object，
    bus 廣播 `InterfacesAdded`。
@@ -377,6 +423,9 @@ bmcweb 處理幾乎每個 Redfish 請求都會先問它。
 | 自己寫的服務拿不到名字 | system bus 要在 `system.d/` 放 policy 允許 `own`，否則 bus 直接拒絕 |
 
 ## 參考
+
+- OpenBMC 開發環境（下載 image、QEMU 開機）：https://github.com/openbmc/docs/blob/master/development/dev-environment.md
+- phosphor-objmgr（ObjectMapper）：https://github.com/openbmc/phosphor-objmgr
 
 - D-Bus Specification：https://dbus.freedesktop.org/doc/dbus-specification.html
 - `man busctl`、`man dbus-daemon`、`man sd-bus`
