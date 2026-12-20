@@ -351,6 +351,7 @@ sidebar_position: 5
 | **`Leader`（Debug.Pid）** | zone 上的 `Debug.Pid.Zone.Leader`＝目前決定風扇轉速的控制器（或 `Minimum`／`Ceiling`）；控制器上的 `Debug.Pid.ThermalPower.Leader`＝多個輸入中決定 `Input` 的那顆感測器 | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **`accumulateSetPoint`** | zone 選項：控制器名稱去掉第一個 `_` 前綴後同名者，setpoint **相加**而非取大（例如 stepwise 基準＋PID 微調） | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **redundant write** | 手動切回自動時強制重寫 PWM 一次，因為寫入端「值相同就不寫」，手動期間被改掉的 PWM 否則不會恢復 | [pid_control_zone](../BMC/pid_control_zone.md) |
+| **swampd 感測器 timeout 預設值** | **fan 0（不檢查）、其他類型 2 秒**（`Sensor::getDefaultTimeout()`）；upstream `configure.md` 寫反。extsensors 由 host 推值時，推送間隔要短於 timeout | [pid_control](../BMC/pid_control.md)、[pid_control_zone](../BMC/pid_control_zone.md) |
 | **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
 | **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
 | **phosphor-fan-presence** | 風扇存在偵測與轉速控制服務 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |

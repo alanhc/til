@@ -239,7 +239,7 @@ JSON 有兩個頂層 key：`sensors`（有哪些感測器、怎麼讀寫）和 `
 - **`readPath`** 決定讀法：含 `/xyz/openbmc_project/` 是被動 D-Bus 感測器；含 `/sys/` 是直接讀 sysfs；含 `/xyz/openbmc_project/extsensors/` 則由 swampd 自己在 D-Bus 上建立感測器，數值由外部（例如 host）寫入。
 - **`writePath`** 只對 `fan` 有意義：`/sys/...` 直接寫 sysfs；`/xyz/openbmc_project/sensors/fan_tach/fanN` 則寫 D-Bus 的 `Control.FanPwm`。sysfs 路徑可以用 `**` 代替會變動的 hwmon 編號。
 - **`min`／`max`**：`max` 非 0 時，控制器輸出的百分比會換算到 min–max 之間再寫出（例如 0–255）。
-- **`timeout`**：秒。風扇預設 2 秒、其他預設 0（不檢查）。超過這麼久沒收到新值就進 failsafe。
+- **`timeout`**：秒，設 0 表示不檢查。**預設值是風扇 0、其他類型 2 秒**（`Sensor::getDefaultTimeout()`）；upstream `configure.md` 寫成「fan 2 秒、其他 0」，剛好相反，以程式為準，QEMU 實測見 [DbusPidZone 篇](./pid_control_zone.md#timeout-造成的-failsafe)。超過這麼久沒收到新值就進 failsafe。
 - **fan 控制器的 `setpoint` 沒有作用**，它的目標來自 zone。
 
 ### Entity Manager 的寫法
@@ -285,7 +285,7 @@ swampd 不確定狀況時，會讓 zone 進入 **failsafe**，把風扇拉到 `f
 
 ## 手動模式與 D-Bus 介面
 
-swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件：
+swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件（沒有任何 zone 時 `fanctrl` 底下是空的，journal 會印 `No fan zones, application pausing until new configuration`；QEMU bletchley 的預設 image 就是這樣，完整的 `busctl` 實測輸出見 [DbusPidZone 篇](./pid_control_zone.md#在-qemu-bletchley-上實測)）：
 
 ```bash
 busctl tree xyz.openbmc_project.State.FanCtrl
@@ -315,7 +315,7 @@ busctl set-property xyz.openbmc_project.State.FanCtrl \
 journalctl -u phosphor-pid-control -f
 ```
 
-swampd 在最大 setpoint 的來源改變時會印一行 `PID Zone ... max SetPoint ... requested by ...`，帶出 zone、setpoint 值與控制器名稱（各欄位可用 `journalctl -o verbose` 看），由此可以看出**現在是哪個控制器在決定風扇轉速**；來源是 `Minimum` 代表所有控制器都低於 `minThermalOutput`，`Ceiling` 代表被 stepwise ceiling 壓住。進出 failsafe 也會記錄是哪個感測器、什麼原因。
+swampd 在最大 setpoint 的來源改變時會印一行，例如 `PID Zone 0 max SetPoint 68.000000 requested by inlet_pid`，由此可以看出**現在是哪個控制器在決定風扇轉速**；來源是 `Minimum` 代表所有控制器都低於 `minThermalOutput`，`Ceiling` 代表被 stepwise ceiling 壓住。進出 failsafe 也會記錄是哪個感測器、什麼原因。
 
 ### 啟動參數與開關檔
 
