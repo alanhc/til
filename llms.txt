@@ -269,6 +269,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Device Driver](https://alanhc.github.io/til/docs/Linux/device_driver): Device Driver
 - [Device Tree](https://alanhc.github.io/til/docs/Linux/device_tree): Device Tree (DT) 是一種描述硬體的資料結構，用來告訴 kernel 那些「無法自我探測 (non-discoverable)」的硬體。常見於 ARM、RISC-V 等 embedded 平台；x86 多半靠 ACPI/PCI 自動列舉，較少用 DT。
 - [Hibernation:一份可以寫回 kernel 記憶體的快照](https://alanhc.github.io/til/docs/Linux/hibernation): 大部分人對 hibernation 的理解停在一句話:「把記憶體存到硬碟,然後關機。」
+- [用 QEMU 學 kdump：從設定到用 crash 抓出 NULL 指標](https://alanhc.github.io/til/docs/Linux/kdump-qemu-lab): 這篇在一台遠端 Linux 主機上用 QEMU 開一台 VM，讓它的 kernel 當機，把當機瞬間的記憶體存成 vmcore，再用 `crash` 一路追到原始碼的第 10 行。全程不需要 host 的 sudo，也不需要螢幕。
 - [Linux Kernel 概觀](https://alanhc.github.io/til/docs/Linux/kernel): Linux 是 monolithic kernel：排程、記憶體管理、檔案系統、網路、driver 都跑在同一個 kernel address space。但它支援 loadable kernel module (`.ko`)，可在執行期動態載入/卸載，兼具模組化彈性。
 - [Linux 核心除錯案例分析 — 學習筆記](https://alanhc.github.io/til/docs/Linux/kernel_debugging): > 原文：jserv〈[Linux 核心除錯案例分析](https://hackmd.io/@sysprog/kernel-debugging)〉
 - [Linux 核心與作業系統名詞表](https://alanhc.github.io/til/docs/Linux/linux-kernel-terms): 讀 Linux kernel 文件、效能分析文章或面試考古題時，常會一次出現一大串名詞：page fault、TLB、CFS、futex、softirq、io_uring……這篇把它們依主題整理成名詞表，每個詞用一兩句話說明「它是什麼、為什麼重要」，並附上建議的學習順序。
