@@ -31,6 +31,10 @@ sidebar_position: 0
 
 [關於我](about.md)——工作範圍、技術主軸、代表性筆記與聯絡方式。
 
+## 這個站
+
+[這個 TIL 站是怎麼運作的](til.md)——內容分佈、找東西的入口、從寫完到上線的流程與踩過的坑。
+
 ## 開源貢獻
 
 [開源貢獻紀錄](contributions.md)——GitHub PR、AOSP Gerrit、OpenBMC Gerrit 三邊的貢獻與合入狀態，
