@@ -351,7 +351,7 @@ uptime   temp1_input  D-Bus Value
 
 延遲都在 0.5 秒以內，對應 `hwmontempsensor` 預設 0.5 秒的輪詢週期（原始碼 `HwmonTempMain.cpp` 的 `pollRateDefault = 0.5`）。
 
-（QEMU 模型設 36000 會讀回 35938，差 1/16 °C，是模型的換算，跟 dbus-sensors 無關。）
+（設 36000 會讀回 35938：TMP421 的解析度是 1/16 °C，跟 dbus-sensors 無關。）
 
 ### 門檻與遲滯
 
@@ -367,6 +367,8 @@ uptime   temp1_input  D-Bus Value
 | 39 °C | 38.938 | true | false |
 | 38 °C | 37.938 | true | false |
 | 37 °C | 36.938 | **false** | false |
+
+越限當下 bus 上會發出哪些 signal（`PropertiesChanged` 與 dbus-sensors 自己的 `ThresholdAsserted`），見 [D-Bus 那篇的門檻事件實測](../Linux/dbus.md#dbus-sensors-怎麼產生門檻事件)。
 
 往上時一越過 40 就觸發，往下卻要降到 37 才解除。這就是遲滯：設定沒寫 `Hysteresis` 時，預設是 `(MaxValue − MinValue) × 1%` = (127 − (−128)) × 0.01 = **2.55 °C**，所以要低於 40 − 2.55 = 37.45 才解除。37.938 還在遲滯區裡，36.938 才出來。
 
