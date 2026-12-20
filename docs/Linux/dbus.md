@@ -406,6 +406,121 @@ mapper 本身是 `/usr/libexec/phosphor-objmgr/mapperx`。
 加一顆新感測器時，只要 entity-manager 的設定有它，下游自動跟上，不用改任何一個 daemon。
 細節見 [Entity Manager](../BMC/entity_manager.md) 與 [Sensor Porting](../BMC/sensor_porting.md)。
 
+### 用 busctl monitor 實際看一次
+
+romulus 沒有 entity-manager，所以這段改用 QEMU 的 `bletchley-bmc` machine（Meta 的平台，
+用 entity-manager 加 dbus-sensors），image 同樣取自 OpenBMC CI 2026-12-19 的 build：
+
+```bash
+# CI 產出的 static.mtd 只有約 59 MB，QEMU 要求和 128 MB flash 一樣大，先補零
+truncate -s 128M obmc-phosphor-image-bletchley.static.mtd
+qemu-system-arm -m 512 -M bletchley-bmc -nographic \
+  -drive file=obmc-phosphor-image-bletchley.static.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2223-:22,hostname=qemu
+```
+
+開機後 entity-manager 依板子設定，在 `.../Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP` 放出一顆
+SI7020 溫溼度感測器的設定（I2C bus 10、位址 0x40），還有四組門檻值：
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.EntityManager \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+NAME                                                 TYPE      SIGNATURE RESULT/VALUE          FLAGS
+xyz.openbmc_project.Configuration.SI7020             interface -         -                     -
+.Address                                             property  t         64                    emits-change
+.Bus                                                 property  t         10                    emits-change
+.Name                                                property  s         "FRONT_PANEL_TEMP"    emits-change
+.Type                                                property  s         "SI7020"              emits-change
+xyz.openbmc_project.Configuration.SI7020.Thresholds0 interface -         -                     -
+.Name                                                property  s         "upper critical"      emits-change writable
+.Value                                               property  d         40                    emits-change writable
+...
+```
+
+**實驗：改一個門檻值，看誰有反應。** 一邊用 `busctl monitor` 監聽 entity-manager，
+一邊把 upper critical 從 40 改成 41：
+
+```bash
+busctl monitor xyz.openbmc_project.EntityManager > /tmp/th.txt &
+busctl set-property xyz.openbmc_project.EntityManager \
+  /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP \
+  xyz.openbmc_project.Configuration.SI7020.Thresholds0 Value d 41
+```
+
+當時各服務的 unique name 是：entity-manager `:1.537`、HwmonTempSensor `:1.545`、
+ObjectMapper `:1.12`，下指令的 busctl 是 `:1.790`。整理後的訊息順序：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 26.296 | `:1.790` → entity-manager，`method_call Set` | busctl 寫入 `Thresholds0.Value = 41` |
+| 26.318 | entity-manager 發出 `signal PropertiesChanged` | 廣播「這個 object 的屬性變了」，沒有指定收件人 |
+| 26.327 | entity-manager → `:1.790`，`method_return` | 回覆 busctl 寫入成功 |
+| 27.350 | mapper → `:1.545`，`method_return a{sa{sas}}` | HwmonTempSensor 問 mapper 現在有哪些設定 object |
+| 27.361 | `:1.545` → entity-manager，`method_call GetAll` ×5 | HwmonTempSensor 把 SI7020 和四組門檻一一重讀 |
+
+其中 signal 的內容：
+
+```text
+‣ Type=signal  Sender=:1.537  Path=.../FRONT_PANEL_TEMP  Interface=org.freedesktop.DBus.Properties  Member=PropertiesChanged
+  MESSAGE "sa{sv}as" {
+          STRING "xyz.openbmc_project.Configuration.SI7020.Thresholds0";
+          ARRAY "{sv}" {
+                  DICT_ENTRY "sv" {
+                          STRING "Value";
+                          VARIANT "d" {
+                                  DOUBLE 41;
+                          };
+                  };
+          };
+          ARRAY "s" {
+          };
+  };
+```
+
+幾個值得注意的地方：
+
+- **entity-manager 不知道誰在聽。** 它只發了一個 signal，HwmonTempSensor 會收到，
+  是因為它事先向 bus 登記了 match rule。這就是前面說的解耦。
+- **收到 signal 後是「回頭重讀」，不是直接用 signal 帶來的值。** HwmonTempSensor 先問 mapper、
+  再對每個 interface 呼叫 `GetAll`。signal 只當成「設定變了」的通知。
+- **中間隔了約 1 秒。** dbus-sensors 收到設定變動後會先等一下，把連續的變動合併成一次處理，
+  免得 entity-manager 一口氣放出幾十個 object 時重建幾十次。
+
+在 QEMU 裡這條鏈停在第 2 步：QEMU 的 bletchley 模型在 bus 10 的 0x40 沒有放這顆晶片，
+所以 HwmonTempSensor 讀完設定也建不出感測器，`/xyz/openbmc_project/sensors` 底下沒有 `FRONT_PANEL_TEMP`。
+設定有了、訂閱者也反應了，缺的是硬體。真機上沒看到某顆感測器時，可以照這個順序一段一段查。
+
+**另一個觀察：重啟 entity-manager。** 一邊監聽 `NameOwnerChanged` 與 `InterfacesAdded`，
+一邊 `systemctl restart xyz.openbmc_project.EntityManager`：
+
+| 時間 | 事件 |
+|---|---|
+| 46.92–46.97 | ADCSensor、FanSensor、HwmonTempSensor、PSUSensor 的名字**全部被釋放** |
+| 47.21 | EntityManager 的名字被釋放 |
+| 47.92 | 新的 entity-manager 拿到名字（`:1.537`） |
+| 48.89–49.14 | 四支 dbus-sensors daemon 重新拿到名字 |
+| 59.00–59.15 | entity-manager 開始放出 `InterfacesAdded`：Front Panel Board、SI7020 設定、四組門檻 |
+
+dbus-sensors 跟著一起重啟，**不是 signal 造成的**，是 systemd 的依賴：
+
+```console
+root@bletchley:~# systemctl cat xyz.openbmc_project.hwmontempsensor.service | grep -E 'Requires|After|Type|BusName'
+Requires=xyz.openbmc_project.EntityManager.service
+After=xyz.openbmc_project.EntityManager.service
+Type=dbus
+BusName=xyz.openbmc_project.HwmonTempSensor
+```
+
+`Requires=` 讓 entity-manager 停止時連帶停掉它。另外，entity-manager 拿到名字後約 11 秒才放出設定，
+這段時間在做 probe（依條件判斷哪些板子存在）。這裡 front panel 的 probe 條件是
+`Inventory.Decorator.Asset` 的 `Model` 等於 `Bletchley_FPB_SI7021`，由 settings 服務提供的
+`/xyz/openbmc_project/inventory/system/chassis0/frontpanel` 滿足。
+
+**monitor 的雜訊。** 在這台 bletchley 上被動監聽 20 秒，會看到 63 條「連上就斷」的短命連線，
+絕大多數是 `Hello` → 一次 `Get` 查 `presence_sled1`～`presence_sled6` → 斷線。
+這是平台腳本每次呼叫 `busctl get-property` 留下的痕跡，每次呼叫都是一條新連線。
+在 monitor 裡找東西時，先用 `--match` 把範圍縮小，不然會被這類訊息淹沒。
+
 ### 前面講的限制在 OpenBMC 也成立
 
 「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
