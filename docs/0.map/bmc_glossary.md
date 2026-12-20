@@ -50,10 +50,16 @@ sidebar_position: 5
 | **bmcweb** | 實作 Redfish server 與 Web UI 的服務，把 D-Bus 上的資料對映成 Redfish 資源（HTTP/HTTPS） | [redfish](../BMC/redfish.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **entity-manager** | 「描述硬體並動態探測」的服務。用 JSON 描述一塊板子有哪些 sensor/fan/FRU/電源，開機時依偵測結果決定啟用哪些設定 | [entity_manager](../BMC/entity_manager.md) |
 | **`Exposes`** | Entity Manager JSON 中描述「該板提供哪些 sensor/裝置」的欄位 | [entity_manager](../BMC/entity_manager.md) |
-| **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `PRODUCT_PRODUCT_NAME`）比對，命中才套用該設定 | [entity_manager](../BMC/entity_manager.md) |
+| **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `BOARD_PRODUCT_NAME`）以 regex 比對，命中才套用該設定。**`AND`／`OR` 沒有優先順序，嚴格從左到右**，混用時要加括號 | [entity_manager](../BMC/entity_manager.md) |
 | **`xyz.openbmc_project.Configuration.*`** | 探測成功後 Entity Manager 放上 D-Bus 的設定物件，供 dbus-sensors、phosphor-pid-control 等訂閱 | [entity_manager](../BMC/entity_manager.md) |
 | **dbus-sensors** | 訂閱 Entity Manager 設定、動態建立 sensor 的服務群 | [entity_manager](../BMC/entity_manager.md)、[sensor_porting](../BMC/sensor_porting.md) |
 | **Entity Manager 的價值** | 同一份 image 支援多種板型；新增硬體多半只要加 JSON，不必改 C++ | [entity_manager](../BMC/entity_manager.md) |
+| **Entity（Entity Manager）** | 實體上獨立、可偵測、可插拔的元件（主機板、PSU、PCIe 卡）；刻意不用 FRU／Component 等已有窄定義的詞 | [entity_manager](../BMC/entity_manager.md) |
+| **偵測者／反應者（detector／reactor）** | Entity Manager 架構的兩端：偵測者（fru-device、peci-pcie、smbios-mdr、gpio-presence）把看到的硬體放上 D-Bus；反應者（dbus-sensors、phosphor-pid-control）讀設定去做事。entity-manager 本身只做中間的比對與發佈 | [entity_manager](../BMC/entity_manager.md) |
+| **`FOUND()`** | Probe 運算元：指定名稱的設定已 Probe 成功才為真，讓機殼／子板設定依賴主機板 | [entity_manager](../BMC/entity_manager.md) |
+| **`Bind*`（如 `BindConnector`）** | Exposes 欄位：這筆紀錄要跟另一份設定裡同名紀錄合併才完整，典型是主機板上的風扇接頭＋機殼裡的風扇 | [entity_manager](../BMC/entity_manager.md) |
+| **`$bus`／`$address`／`$index`** | Entity Manager 模板變數，Probe 成功時代換成 FRU 所在 bus、位址、流水號，讓一份 JSON 涵蓋多個同款元件 | [entity_manager](../BMC/entity_manager.md) |
+| **`/var/configuration/system.json`** | Entity Manager 存下的完整偵測結果；韌體版本不變時開機會先沿用，再移除這次沒偵測到的裝置 | [entity_manager](../BMC/entity_manager.md) |
 
 ### Yocto 建置
 
