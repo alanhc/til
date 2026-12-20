@@ -109,7 +109,7 @@ busctl tree xyz.openbmc_project.EntityManager
 
 它做的事：
 
-1. 逐一掃描各條 I2C bus 上常見的 EEPROM 位址（`0x50`–`0x57`）。
+1. 逐一掃描各條 I2C bus 的 `0x0d`–`0x77`（不只 EEPROM 常用的 `0x50`–`0x57`）；已綁 at24 等驅動的直接讀 sysfs `eeprom`，`block-list.json` 列的 bus／位址跳過。細節與 QEMU 實測見 [fru](./fru.md#frudeviceopenbmc-怎麼讀-fru)。
 2. 讀出內容，檢查開頭是不是合法的 IPMI FRU header（第一個 byte 是版本 `0x01`，後面是各 area 的 offset，最後有 checksum）。
 3. 解析出 Board / Product / Chassis 各區的欄位，掛到 D-Bus 的 `xyz.openbmc_project.FruDevice` 服務上。
 

@@ -279,7 +279,10 @@ sidebar_position: 5
 | **`i2ctransfer -y -f 13 w2@0x48 0x00 0x00 r128`** | 無 driver 時直接讀 EEPROM：對 bus 13、位址 0x48 先寫 2-byte 內部位址（word address），再連讀 128 bytes | [fru](../BMC/fru.md) |
 | **Common Header** | FRU dump 開頭的區塊，內含指向 Chassis / Board / Product Info 各區塊的 offset | [fru](../BMC/fru.md) |
 | **`ipmitool fru` / `frutool`** | 把 FRU raw bytes 解析成人類可讀欄位 | [fru](../BMC/fru.md) |
-| **FruDevice** | entity-manager 的子程式：掃描各 I2C bus 的 `0x50`–`0x57`，驗證 FRU header 後解析並掛上 D-Bus。**它是硬體偵測整條鏈的起點**——FRU 沒燒好會出現「什麼感測器都沒有」 | [sensor_porting](../BMC/sensor_porting.md) |
+| **FruDevice** | entity-manager 的子程式：掃描各 I2C bus 的 `0x0d`–`0x77`（已綁驅動的讀 sysfs `eeprom`，`block-list.json` 可跳過 bus／位址），驗證 FRU header 後以 `BOARD_PRODUCT_NAME` 為路徑掛上 D-Bus。**它是硬體偵測整條鏈的起點**——FRU 沒燒好會出現「什麼感測器都沒有」 | [fru](../BMC/fru.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **`WriteFru`／`ReScan`／`ReScanBus`** | FruDevice 在 `/xyz/openbmc_project/FruDevice` 上的 method：`WriteFru qyay` 寫 FRU 後自動重掃；改 `BOARD_SERIAL_NUMBER` 等 writable 屬性會寫回 EEPROM 並重算 checksum | [fru](../BMC/fru.md) |
+| **FRU header checksum 錯** | FruDevice 只記 debug log，**整份當不存在、journal 看不到**；area checksum 錯則記 error 但照樣發佈 | [fru](../BMC/fru.md) |
+| **IPMI 製造日期 rollover** | 3 bytes 分鐘數從 1996-01-01 起算，2027-11 溢位；fru-device 把小於 2006-01-01 的值當成溢位後的日期，所以填 0 會顯示 20271124 | [fru](../BMC/fru.md) |
 | **EEPROM 位址寬度** | 2Kbit（256 byte）以下用 1 byte word address，再大要 2 byte。**用錯會讀到完全錯的位置**，是最常見的錯誤 | [spec](../BMC/spec.md) |
 | **page size** | EEPROM 寫入的頁邊界。**跨頁不會自動接續，而是 wrap around 回頁首覆蓋掉前面的資料**——燒 FRU 時最容易踩的一項 | [hardware-overview](../BMC/hardware-overview.md)、[spec](../BMC/spec.md) |
 | **write cycle time / WP 腳** | EEPROM 寫入後需約 5ms 內部寫入時間（期間不回 ACK）；WP 腳拉高則唯讀，板上常接 GPIO，燒 FRU 前要先放掉 | [spec](../BMC/spec.md) |
