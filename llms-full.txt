@@ -18,7 +18,7 @@ This file contains all documentation content in a single document following the 
 | **Android / Pixel** | AOSP 建置、boot flow、TF-A、Pixel 刷機、SELinux、Root | [android.md](../Android/android.md) | [Android 系列索引](android_index.md) | [Android 名詞表](android_glossary.md) |
 | **AI / Agent** | Claude Code / Skills、MCP、Gemini、本地推論（Ollama、Jan AI）、AI 應用與文章 | [AI.md](../AI/AI.md) | [AI 系列索引](ai_index.md) | [AI 名詞表](ai_glossary.md) |
 | **BMC** | OpenBMC、CanopyBMC、IPMI / Redfish、sensor / thermal、Yocto | [BMC/openbmc_boot_flow.md](../BMC/openbmc_boot_flow.md) | [BMC 系列索引](bmc_index.md) | [BMC 名詞表](bmc_glossary.md) |
-| **Linux / 系統** | Kernel、kernel 除錯（Oops／crash dump）、device tree / driver、systemd、memory、Ubuntu 指令、GRUB、Docker | [Linux/Linux.md](../Linux/Linux.md) | 走 `Linux/` 資料夾側邊欄 | [Linux 核心名詞表](../Linux/linux-kernel-terms.md) |
+| **Linux / 系統** | Kernel、kernel 除錯（Oops／crash dump）、device tree / driver、systemd、D-Bus、memory、Ubuntu 指令、GRUB、Docker | [Linux/Linux.md](../Linux/Linux.md) | 走 `Linux/` 資料夾側邊欄 | [Linux 核心名詞表](../Linux/linux-kernel-terms.md) |
 | **Embedded / 韌體 / 硬體** | Bootloader、firmware testing / image management、Raspberry Pi、晶片與半導體、矽後驗證與半導體量產測試 | [embedded.md](../Embedded/embedded.md) | [Embedded 系列索引](embedded_index.md) | [Embedded 名詞表](embedded_glossary.md) |
 | **DSA / 演算法** | Linked List、hash / LRU、樹與堆積、圖與 BFS/DFS、二分與排序、DP／回溯、雙指標／單調堆疊、位元與環形緩衝 | [DSA/Linked_List/0.linked_list.md](../DSA/Linked_List/0.linked_list.md) | [DSA 系列索引](dsa_index.md) | — |
 | **效能 / Benchmark** | CPU DVFS、power / browser benchmark、codec 判讀、PMU/Ftrace/EMI 三層觀測 | [benchmark.md](../perf/benchmark.md) | [效能 Benchmark 索引](perf_index.md) | [效能 Benchmark 名詞表](perf_glossary.md) |
@@ -1713,8 +1713,8 @@ Android 平台架構
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **D-Bus** | OpenBMC 的**服務溝通核心**。所有服務（bmcweb、ipmid、entity-manager、sensor、logging）都掛在同一條 message bus 上互相取用資料 | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
-| **dbus-broker / dbus-daemon** | 實際承載 message bus 的程式 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **D-Bus** | OpenBMC 的**服務溝通核心**。所有服務（bmcweb、ipmid、entity-manager、sensor、logging）都掛在同一條 message bus 上互相取用資料 | [dbus](../BMC/dbus.md)、[Linux/dbus](../Linux/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **dbus-broker / dbus-daemon** | 實際承載 message bus 的程式，協定相同可互換；OpenBMC 用 dbus-broker | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md)、[Linux/dbus](../Linux/dbus.md) |
 | **object / interface / property / signal** | D-Bus 的四個基本概念：物件路徑、介面、屬性、訊號 | [dbus](../BMC/dbus.md) |
 | **service (bus name)** | 一支行程在 bus 上註冊的名字，代表「誰提供這些資料」。**四層定址**由外而內是 service → object path → interface → member | [dbus](../BMC/dbus.md) |
 | **property / method / signal 的分工** | property 是可讀寫的狀態值；method 是可呼叫且會等回傳的函式；**signal 是主動廣播的事件通知**（如 `PropertiesChanged`、`InterfacesAdded`），OpenBMC 靠它讓元件彼此解耦 | [dbus](../BMC/dbus.md) |
@@ -1726,6 +1726,7 @@ Android 平台架構
 | **`busctl introspect`** | 檢視某物件提供哪些 interface / property / method | [dbus](../BMC/dbus.md) |
 | **`busctl call` / `busctl get-property`** | 呼叫 method／讀取屬性值 | [dbus](../BMC/dbus.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **phosphor-dbus-interfaces** | OpenBMC 標準 D-Bus 介面定義的集中處 | [openbmc](../BMC/openbmc.md)、[ai_bmc](../AI/ai_bmc.md) |
+| **ObjectMapper** | `xyz.openbmc_project.ObjectMapper`：監聽 `NameOwnerChanged`／`InterfacesAdded` 並 Introspect 各服務，建出 path → service → interface 的索引；`GetSubTree`／`GetObject` 讓 bmcweb 等程式不用寫死 service 名字 | [Linux/dbus](../Linux/dbus.md) |
 | **`xyz.openbmc_project.*`** | OpenBMC D-Bus 命名空間。**大小寫敏感**，AI 產生的 code 常拼錯 | [ai_bmc](../AI/ai_bmc.md) |
 
 ### 服務
@@ -3736,7 +3737,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 |---|---|
 | [開機流程（泛用概念）](../booting/boot.md) | 跨架構的共通骨架：Reset vector → 韌體／初階 bootloader → Bootloader → Kernel，解釋多階段開機為何存在、chain of trust 與 root of trust |
 | [x86 Linux Boot Flow](../booting/x86_linux_boot_flow.md) | 從 Reset Vector `0xFFFFFFF0` 到 login：BIOS/POST/MBR 與 UEFI（SEC/PEI/DXE/BDS、ESP、Secure Boot）兩條路徑對照、GRUB 各載入階段、kernel 解壓縮與模式切換、initramfs、systemd target 順序、MBR vs GPT，含 `journalctl`／`systemd-analyze` 除錯與常見開機失敗原因 |
-| [systemd](../Linux/systemd.md) | kernel 交棒後的 PID 1：為何取代 SysV init（平行啟動、cgroup 追蹤、socket activation）、unit 型別與 `.service` 三段、**`Wants`/`Requires` 管要不要拉起、`After`/`Before` 只管順序**、target 開機鏈、unit 檔優先序與 drop-in、`journalctl -b -1`；開機分析 `systemd-analyze` 的 blame／critical-chain／**`plot > bootup.svg` 時間軸圖讀法**（顏色、空白段代表在等誰），以及為何 blame 第一名不一定拖慢開機 |
+| [systemd](../Linux/systemd.md) | kernel 交棒後的 PID 1：為何取代 SysV init（平行啟動、cgroup 追蹤、socket activation）、unit 型別與 `.service` 三段、**`Wants`/`Requires` 管要不要拉起、`After`/`Before` 只管順序**、target 開機鏈、unit 檔優先序與 drop-in、`journalctl -b -1`；開機分析 `systemd-analyze` 的 blame／critical-chain／**`plot > bootup.svg` 時間軸圖讀法**（顏色、空白段代表在等誰；附 Ubuntu 24.04 cloud image 實測圖，cloud-init 卡住 10 秒），以及為何 blame 第一名不一定拖慢開機 |
 | [RISC-V Linux Boot Flow](../booting/riscv_linux_boot_flow.md) | ZSBL → FSBL → OpenSBI → U-Boot SPL/Proper → Kernel：M/S/U-mode 特權層級與 CSR、SBI 介面與呼叫慣例、OpenSBI 三種韌體映像（FW_JUMP/FW_PAYLOAD/FW_DYNAMIC）、DTB 傳遞鏈、PLIC/CLINT 中斷架構，並比較 QEMU virt、HiFive Unmatched、VisionFive 2、Milk-V Pioneer 各平台 |
 | [從零寫 bootloader（一）：學習路線圖，與在 QEMU 上跑起第一條指令](../booting/bare-metal-boot-lab.md) | **系列起點，不用任何韌體**：在 QEMU `virt` 上從 reset 後第一條指令開始寫。列出八階段路線圖（迴圈 → UART → 字串 → stack 與 C → 自己的 SPL → 例外與降 EL → 對照 TF-A／SPL／OpenSBI → 回到 Milk-V Jupiter 實機），arm64 為主、RISC-V 對照。實作前兩步：讀 RISC-V reset stub 留在 `a1` 的 DTB 位址與 `sp=0`、`mtvec=0` 這些伏筆；發現 arm64 `virt` 預設從 **EL1** 開始，`secure=on` 才是 EL3；在 EL3 用 `strb` 往 PL011 寫出第一個字元，並用 `objdump` 看 `ldr x0, =常數` 其實是 literal pool 讀取。附初學者會踩的五個坑 |
 | [Das U-Boot](../Embedded/uboot.md) | U-Boot 實用速查：`printenv`/`setenv`/`saveenv` 環境變數、`bootcmd` 與 `bootargs` 差異、用 `tftp`／`fatload` 載入 kernel 與 dtb 後 `booti` 啟動 |
@@ -26177,6 +26178,8 @@ socat -d -d pty,raw,echo=0 pty,raw,echo=0
 
 理解 OpenBMC 的第一步，就是能用 `busctl` 把 D-Bus 上的東西翻出來看。
 
+D-Bus 本身怎麼運作（bus daemon、unique／well-known name、訊息格式、bus activation、policy 與 polkit）另見 [Linux/D-Bus](../Linux/dbus.md)，該篇末段也對照了 OpenBMC 的用法與 ObjectMapper。
+
 ## 四個核心概念
 
 D-Bus 的定址方式很像檔案系統加上物件導向，由外而內是四層：
@@ -46615,6 +46618,390 @@ H --> I["/sbin/init → user space"]
 
 ---
 
+## D-Bus：Linux 桌面與系統服務的訊息匯流排
+
+
+D-Bus 是 Linux 上最通用的行程間通訊（IPC）機制。改主機名稱、查登入 session、
+NetworkManager 換 Wi-Fi、桌面跳通知、systemd 啟停服務，背後幾乎都是 D-Bus 訊息。
+
+這篇從 Linux 通用的角度講 D-Bus 怎麼運作：bus daemon、名字、訊息格式、
+按需啟動、權限，最後講 OpenBMC 怎麼把它當成整個系統的骨幹。`busctl` 各子指令的逐一示範與 OpenBMC 的用法另見
+[BMC/D-Bus](../BMC/dbus.md)，這裡不重複。
+
+## 為什麼不直接用 socket
+
+兩支程式要溝通，最直接的是開一條 Unix socket。但系統服務一多，每一對都自己開 socket
+會一直遇到同樣的問題：
+
+| 問題 | 自己開 socket | D-Bus 的做法 |
+|---|---|---|
+| **找對方** | 要約定 socket 路徑 | 用名字定址（`org.freedesktop.login1`），由 bus 轉送 |
+| **訊息格式** | 每對程式自訂協定 | 統一的型別系統與序列化格式 |
+| **一對多通知** | 自己維護訂閱者清單 | 發一個 signal，bus 轉給所有訂閱者 |
+| **權限** | 自己檢查對方 uid | bus 依 policy 過濾，並提供對方的 uid／pid 憑證 |
+| **服務沒在跑** | 呼叫失敗 | bus 可以先把服務拉起來再轉送（activation） |
+
+D-Bus 等於把這些共通需求抽成一層基礎建設。代價是多一跳轉送，所以它適合**控制訊息**，
+不適合大量資料（後面會講）。
+
+## 架構：一個 daemon、很多連線
+
+D-Bus 是星狀拓撲：每支程式只連到中間的 **bus daemon**，所有訊息都經過它轉送。
+程式之間不直接連線。
+
+```mermaid
+flowchart LR
+  A[GNOME Settings] --> B((bus daemon))
+  C[hostnamectl] --> B
+  B --> D[systemd-hostnamed]
+  B --> E[systemd-logind]
+  B --> F[NetworkManager]
+```
+
+一台機器上通常有兩種 bus：
+
+- **system bus**：全機一條，給系統服務用。socket 在 `/run/dbus/system_bus_socket`。
+- **session bus**：每個登入使用者一條，給桌面程式用。位址放在環境變數
+  `DBUS_SESSION_BUS_ADDRESS`，systemd 環境下通常是 `unix:path=/run/user/<uid>/bus`。
+
+在一台 Ubuntu 24.04 桌機上看實際跑的 daemon：
+
+```console
+$ ps -o pid,cmd -C dbus-daemon
+    PID CMD
+   1139 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+   1697 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+  14574 /usr/bin/dbus-daemon --config-file=/usr/share/defaults/at-spi2/accessibility.conf ...
+```
+
+前兩個就是 system bus 與 session bus。`--address=systemd:` 表示 socket 是 systemd
+先開好再交給它的（`dbus.socket` → `dbus.service`）。第三個是無障礙功能（AT-SPI）專用的
+私有 bus，說明 bus 不只兩條，任何程式都可以自己起一條。
+
+### dbus-daemon 與 dbus-broker
+
+bus daemon 有兩種實作，協定相同，程式不用改：
+
+- **dbus-daemon**：freedesktop.org 的參考實作，Ubuntu 目前仍預設用它。
+- **dbus-broker**：重寫的實作，效能與資源記帳較好，Fedora、Arch 等發行版已預設改用。
+
+OpenBMC 用的也是 dbus-broker。
+
+## 名字：unique name 與 well-known name
+
+每條連線一接上 bus，bus 就發給它一個 **unique name**，像 `:1.10`。這個名字不會重複使用，
+連線斷了就消失。
+
+程式另外可以向 bus 申請 **well-known name**，像 `org.freedesktop.login1`，讓別人用固定的名字找到它。
+well-known name 只是指向某個 unique name 的別名，同一時間只有一個擁有者。
+
+```console
+$ busctl call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetNameOwner s org.freedesktop.login1
+s ":1.10"
+```
+
+這裡呼叫的是 bus daemon 自己。bus 本身也是一個 D-Bus 服務，名字就是 `org.freedesktop.DBus`，
+申請名字（`RequestName`）、訂閱訊息（`AddMatch`）、查連線憑證都是呼叫它的 method。
+
+這種分層的好處是服務可以**無縫替換**：舊行程退出、新行程拿到同一個 well-known name，
+呼叫端完全不用知道。名字換手時 bus 會廣播 `NameOwnerChanged` signal，關心的程式可以監聽它，
+知道對方重啟了。
+
+`busctl list` 的 `CONNECTION` 欄就是這個對應：
+
+```console
+$ busctl list | grep -E '^org.freedesktop.(login1|systemd1|hostname1) '
+org.freedesktop.hostname1     - -              -    (activatable) -                      -  -
+org.freedesktop.login1     1173 systemd-logind root :1.10         systemd-logind.service -  -
+org.freedesktop.systemd1      1 systemd        root :1.774        init.scope             -  -
+```
+
+`hostname1` 沒有 PID，標成 `(activatable)`：名字已經登記，但服務目前沒在跑。下一節講它。
+
+## 訊息長什麼樣
+
+D-Bus 只有四種訊息：
+
+| 類型 | 方向 | 用途 |
+|---|---|---|
+| `METHOD_CALL` | 呼叫端 → 服務 | 呼叫一個 method |
+| `METHOD_RETURN` | 服務 → 呼叫端 | 回傳結果 |
+| `ERROR` | 服務 → 呼叫端 | 回傳錯誤，帶一個錯誤名稱（如 `org.freedesktop.DBus.Error.AccessDenied`） |
+| `SIGNAL` | 服務 → 所有訂閱者 | 廣播事件，沒有回應 |
+
+property 不是獨立的訊息類型。讀寫 property 其實是呼叫標準介面
+`org.freedesktop.DBus.Properties` 的 `Get`／`Set`／`GetAll`，變動通知則是它的
+`PropertiesChanged` signal。
+
+每則訊息由 **header** 與 **body** 組成：
+
+- **header** 放路由資訊：目的地名字、object path、interface、member、
+  body 的型別簽章（signature）、序號（serial）。回應訊息另帶 `REPLY_SERIAL`，
+  對應到它回的是哪一個呼叫，所以一條連線上可以同時有很多個呼叫在飛。
+- **body** 依 signature 序列化。型別系統有基本型別（`s` 字串、`u` uint32、`b` 布林、`d` double、
+  `o` object path）與容器型別（`a` 陣列、`(...)` struct、`{...}` dict entry、`v` variant）。
+
+`busctl --verbose` 會把 body 按型別展開：
+
+```console
+$ busctl --verbose call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetNameOwner s org.freedesktop.login1
+MESSAGE "s" {
+        STRING ":1.10";
+};
+```
+
+較複雜的例子，查 logind 這條連線的憑證，回傳型別 `a{sv}` 是「字串對 variant 的字典」，
+D-Bus 裡最常見的可擴充結構：
+
+```console
+$ busctl call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus GetConnectionCredentials s org.freedesktop.login1
+a{sv} 4 "ProcessID" u 1173 "UnixUserID" u 0 "UnixGroupIDs" au 1 0 "LinuxSecurityLabel" ay 11 ...
+```
+
+這些憑證是 bus 從 kernel（`SO_PEERCRED`）拿的，不是對方自己報的，所以服務可以拿來做權限判斷。
+
+### object path 的跳脫
+
+object path 只允許 `[A-Za-z0-9_]` 與 `/`，其他字元要跳脫成 `_` 加兩位十六進位。
+所以 systemd 裡 `dbus.service` 這個 unit 的 path 長這樣：
+
+```console
+$ busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+    org.freedesktop.systemd1.Manager GetUnit s dbus.service
+o "/org/freedesktop/systemd1/unit/dbus_2eservice"
+```
+
+`.` 變成 `_2e`。手打 path 失敗時先檢查這個。
+
+### 不知道有什麼 method：Introspect
+
+幾乎每個 object 都實作 `org.freedesktop.DBus.Introspectable`，呼叫 `Introspect` 會回傳一段 XML，
+列出所有 interface、method、參數型別。`busctl introspect` 就是把這段 XML 排成表格：
+
+```console
+$ busctl call org.freedesktop.hostname1 /org/freedesktop/hostname1 \
+    org.freedesktop.DBus.Introspectable Introspect
+s "<!DOCTYPE node PUBLIC ...>\n<node>\n <interface name=\"org.freedesktop.DBus.Peer\">\n  <method name=\"Ping\"/>..."
+```
+
+## 按需啟動：bus activation
+
+前面 `hostname1` 標著 `(activatable)`，沒在跑。直接讀它的 property：
+
+```console
+$ busctl get-property org.freedesktop.hostname1 /org/freedesktop/hostname1 \
+    org.freedesktop.hostname1 Chassis
+s "desktop"
+
+$ systemctl status systemd-hostnamed | sed -n 3p
+     Active: active (running) since Sun 2026-12-20 10:26:29 CST; 14ms ago
+```
+
+呼叫成功了，而且服務是 14 ms 前才起來的。流程是：
+
+1. bus 收到送往 `org.freedesktop.hostname1` 的訊息，發現沒有人擁有這個名字。
+2. 查 `/usr/share/dbus-1/system-services/` 下的 service 檔，找到對應的服務。
+3. 請 systemd 啟動 service 檔指定的 unit，訊息先暫存。
+4. 服務起來、拿到名字後，bus 把暫存的訊息轉過去。
+
+service 檔長這樣：
+
+```ini
+[D-BUS Service]
+Name=org.freedesktop.hostname1
+Exec=/bin/false
+User=root
+SystemdService=dbus-org.freedesktop.hostname1.service
+```
+
+`SystemdService=` 把啟動工作交給 systemd，所以服務照樣有 cgroup、journal、依賴關係。
+`Exec=/bin/false` 是保險：bus 不是在 systemd 模式下跑時，寧可失敗也不要自己 fork 一個沒人管的行程。
+
+反方向也成立：hostnamed 閒置約 30 秒會自己退出，等下一次有人呼叫再被拉起來。
+四十秒後再看：
+
+```console
+$ systemctl is-active systemd-hostnamed
+inactive
+```
+
+這是 systemd 一堆小工具（hostnamed、timedated、localed）平常不佔資源的原因。
+
+## 權限：兩層檢查
+
+D-Bus 的權限分兩層，常被混在一起：
+
+**第一層是 bus policy**：bus daemon 依 `/usr/share/dbus-1/system.d/*.conf` 的 XML 決定
+誰可以**擁有**某個名字、誰可以**送訊息**給它。hostnamed 的設定：
+
+```xml
+<policy user="root">
+        <allow own="org.freedesktop.hostname1"/>
+        <allow send_destination="org.freedesktop.hostname1"/>
+        <allow receive_sender="org.freedesktop.hostname1"/>
+</policy>
+
+<policy context="default">
+        <allow send_destination="org.freedesktop.hostname1"/>
+        <allow receive_sender="org.freedesktop.hostname1"/>
+</policy>
+```
+
+意思是只有 root 能註冊這個名字（防止一般使用者冒充 hostnamed），但任何人都能送訊息給它。
+
+**第二層是服務自己的判斷**，通常交給 **polkit**。任何人都能送 `SetStaticHostname` 給 hostnamed，
+但 hostnamed 收到後會拿呼叫者的憑證問 polkit「這個 uid 可以改主機名稱嗎」。
+polkit 可能直接放行、拒絕，或要求輸入密碼。桌面上改設定時跳出的密碼視窗就是這一層。
+
+所以 bus policy 管「能不能送到」，polkit 管「送到之後准不准做」。
+
+另一個例子是監聽：一般使用者對 system bus 跑 `busctl monitor` 會失敗：
+
+```console
+$ busctl monitor org.freedesktop.hostname1
+Call to org.freedesktop.DBus.Monitoring.BecomeMonitor failed: Access denied
+```
+
+偷看全機的訊息需要 root。session bus 是自己的，`busctl --user monitor` 就不用。
+
+## signal 與訂閱
+
+signal 不指定接收者，bus 怎麼知道要送給誰？訂閱者要先呼叫 bus 的 `AddMatch`，
+送一條 **match rule**：
+
+```text
+type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'
+```
+
+bus 只把符合規則的 signal 轉給它。這條規則的用途是系統要睡眠前收到通知，
+讓程式先存檔或鎖螢幕。
+
+早期 match rule 可以加 `eavesdrop='true'` 偷看別人的訊息，現在已棄用，
+改用上面那個需要權限的 `BecomeMonitor`。
+
+## 用程式操作
+
+| 函式庫 | 語言 | 說明 |
+|---|---|---|
+| **libdbus** | C | 參考實作的底層函式庫，API 繁瑣，官方文件自己都建議改用上層封裝 |
+| **sd-bus** | C | systemd 的實作，`busctl` 就是用它寫的，API 精簡 |
+| **GDBus** | C（GLib） | GNOME 生態系，附 `gdbus` 命令列工具 |
+| **sdbusplus** | C++ | OpenBMC 對 sd-bus 的封裝，見 [BMC/D-Bus](../BMC/dbus.md) |
+| **dbus-next**、**jeepney** | Python | 純 Python 實作，不依賴 libdbus |
+| **zbus** | Rust | 純 Rust 實作 |
+
+命令列除了 `busctl`，還有 `dbus-send`（libdbus 附的，到處都有）與 `gdbus`。
+寫 shell script 時 `busctl` 的輸出格式最好解析，加 `--json=short` 可以直接輸出 JSON。
+
+## 不適合做什麼
+
+- **大量資料**：每則訊息要經過 bus daemon 複製兩次，規格上單則上限 128 MiB，
+  實務上幾 MB 就很慢。要傳大東西時，D-Bus 有 `h` 型別可以傳 **file descriptor**：
+  用 D-Bus 協商，拿到 fd 之後直接讀寫，資料不經過 bus。
+- **高頻率訊息**：每秒上千則的感測資料走 D-Bus 會讓 bus daemon 吃滿 CPU。
+- **開機極早期**：bus daemon 本身是 systemd 拉起來的服務，在它之前的元件用不到 D-Bus。
+
+曾經有人想把 D-Bus 搬進 kernel 解決效能問題（kdbus，之後的 bus1），都沒有被 Linux 主線接受。
+systemd 近年部分新介面改用 **Varlink**：點對點的 JSON over Unix socket，不需要中央 daemon，
+開機早期也能用。
+
+## OpenBMC：把 D-Bus 當成整個系統的骨幹
+
+一般 Linux 桌機上，D-Bus 是很多 IPC 管道中的一條。OpenBMC 則把它放在正中間：
+感測器讀值、電源狀態、韌體版本、事件記錄，每個 daemon 都把自己的狀態掛成 D-Bus object，
+彼此只透過 D-Bus 溝通。對外的 Redfish 與 IPMI 也只是把 D-Bus 上的資料翻譯出去。
+
+```mermaid
+flowchart LR
+  R[Redfish client] --> W[bmcweb]
+  I[ipmitool] --> P[ipmid]
+  W --> B((dbus-broker))
+  P --> B
+  B --- S[dbus-sensors]
+  B --- E[entity-manager]
+  B --- L[phosphor-logging]
+  B --- F[pid-control]
+  B --- M[ObjectMapper]
+```
+
+前面講的每個概念，在 OpenBMC 都有對應的用法：
+
+| 本文概念 | 在 OpenBMC 的樣子 |
+|---|---|
+| bus daemon | 用 **dbus-broker**，只用 system bus |
+| well-known name | 每個 daemon 一個 `xyz.openbmc_project.*` 名字，例如 `xyz.openbmc_project.EntityManager` |
+| 型別系統與 Introspect | 介面規格集中寫在 **phosphor-dbus-interfaces** 的 YAML，build 時用 **sdbusplus** 產生 C++ 程式碼。介面定義就是各 daemon 之間的合約 |
+| signal | 元件之間靠 signal 解耦，見下面的例子 |
+| bus activation | 幾乎不用。服務開機時就由 systemd 全部拉起，改用 `Type=dbus` 配 `BusName=`：拿到名字才算啟動完成，其他服務的 `After=` 才排得準（見 [BMC/systemd](../BMC/systemd.md)） |
+| polkit | 不用。使用者認證與權限檢查在對外入口（bmcweb 檢查 Redfish 角色、ipmid 檢查 IPMI 權限等級），通過之後才代替使用者呼叫 D-Bus |
+
+### 多出來的一塊：ObjectMapper
+
+D-Bus 的定址要先知道 **service 名字**才能送訊息。可是 OpenBMC 有很多個服務都實作
+`xyz.openbmc_project.Sensor.Value`：溫度、電壓、風扇轉速可能分屬不同的 dbus-sensors daemon。
+bmcweb 要列出「所有感測器」時，不可能把每個 service 名字寫死。
+
+解法是一個專門的索引服務 **`xyz.openbmc_project.ObjectMapper`**。它監聽 bus 上的
+`NameOwnerChanged` 與 `InterfacesAdded`／`InterfacesRemoved`，對每個新出現的服務做 Introspect，
+建出「object path → 哪個 service 提供、實作哪些 interface」的對照表。
+其他程式改成先問 mapper，再去找真正的服務：
+
+```bash
+# /xyz/openbmc_project/sensors 底下，所有實作 Sensor.Value 的 object 與它們的 service
+busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetSubTree sias \
+  /xyz/openbmc_project/sensors 0 1 xyz.openbmc_project.Sensor.Value
+```
+
+參數 `sias` 是起點 path、深度（0 表示不限）、要篩的 interface 清單。回傳型別 `a{sa{sas}}`
+讀作「path → (service → interface 清單)」。這是 D-Bus 規格裡沒有、OpenBMC 自己補上的一層，
+bmcweb 處理幾乎每個 Redfish 請求都會先問它。
+
+拿到 service 之後，常用標準介面 `org.freedesktop.DBus.ObjectManager` 的 `GetManagedObjects`
+一次撈回某個服務底下所有 object 的所有 property，省掉一個一個 `Get` 的來回。
+
+### signal 串起來的資料流
+
+以感測器為例，各 daemon 之間沒有直接呼叫，全靠 signal：
+
+1. **entity-manager** 依板子上偵測到的硬體，放出 `xyz.openbmc_project.Configuration.*` object，
+   bus 廣播 `InterfacesAdded`。
+2. **dbus-sensors** 訂閱這個 signal，看到設定就建立對應的感測器 object，定期更新 `Value`。
+3. `Value` 變動時發出 `PropertiesChanged`，**phosphor-pid-control** 訂閱它來調風扇轉速，
+   **phosphor-sel-logger** 訂閱越限事件寫成 SEL。
+
+加一顆新感測器時，只要 entity-manager 的設定有它，下游自動跟上，不用改任何一個 daemon。
+細節見 [Entity Manager](../BMC/entity_manager.md) 與 [Sensor Porting](../BMC/sensor_porting.md)。
+
+### 前面講的限制在 OpenBMC 也成立
+
+「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
+由軟體更新服務去處理那個檔案，D-Bus 上只交換版本與進度等狀態。
+
+## 常見坑
+
+| 症狀 | 原因 |
+|---|---|
+| `Unknown object '/org/.../foo.service'` | object path 的 `.` 要跳脫成 `_2e` |
+| `The name is not activatable` | 名字打錯，或服務沒裝 service 檔；名字大小寫敏感 |
+| SSH 進去跑 `busctl --user` 失敗 | 沒有 `DBUS_SESSION_BUS_ADDRESS`，或使用者的 `user@.service` 沒在跑 |
+| `Access denied` 但對方明明在跑 | bus policy 沒開放送給這個名字，或需要 root |
+| `Interactive authentication required` | polkit 要求認證，但呼叫端沒有可以跳密碼視窗的 agent |
+| 自己寫的服務拿不到名字 | system bus 要在 `system.d/` 放 policy 允許 `own`，否則 bus 直接拒絕 |
+
+## 參考
+
+- D-Bus Specification：https://dbus.freedesktop.org/doc/dbus-specification.html
+- `man busctl`、`man dbus-daemon`、`man sd-bus`
+- systemd 對 D-Bus 的說明（The new sd-bus API of systemd）：https://0pointer.net/blog/the-new-sd-bus-api-of-systemd.html
+- dbus-broker：https://github.com/bus1/dbus-broker
+- Varlink：https://varlink.org/
+
+---
+
 ## Device Driver(Linux)
 
 
@@ -48100,24 +48487,45 @@ xdg-open bootup.svg              # 或直接拖進瀏覽器
   - **深棕（Deactivating）**：正在停止。
   - **藍色（Generators / Loading unit files）**、**綠色（Setting up security module）**：systemd 自己的初始化。
 
-概念上長這樣（示意，非真實輸出）：
+下面是一台全新 Ubuntu 24.04 minimal cloud image（QEMU/KVM，第二次開機）實際產生的圖（[開新分頁看原尺寸](../assets/systemd/bootup.svg)）：
 
-```mermaid
-gantt
-    title systemd-analyze plot 示意
-    dateFormat  X
-    axisFormat  %Ss
-    section 階段
-    kernel                         :done, k, 0, 2
-    userspace                      :done, u, 2, 10
-    section unit
-    systemd-journald.service       :active, 2, 3
-    NetworkManager.service         :active, 3, 4
-    NetworkManager-wait-online     :crit, 4, 9
-    apt-daily.service              :crit, 4, 7
-    docker.service                 :crit, 9, 10
-    multi-user.target              :milestone, 10, 10
+![systemd-analyze plot：Ubuntu 24.04 cloud image 開機時間軸](../assets/systemd/bootup.svg)
+
+同一次開機的文字輸出：
+
+```text
+$ systemd-analyze
+Startup finished in 558ms (kernel) + 13.812s (userspace) = 14.371s
+graphical.target reached after 13.643s in userspace.
+
+$ systemd-analyze blame | head -3
+10.682s cloud-init.service
+ 1.128s systemd-networkd-wait-online.service
+  862ms cloud-init-local.service
+
+$ systemd-analyze critical-chain
+graphical.target @13.643s
+└─multi-user.target @13.643s
+  └─snapd.seeded.service @13.429s +211ms
+    └─basic.target @13.419s
+      └─sockets.target @13.419s
+        └─snapd.socket @13.414s +4ms
+          └─sysinit.target @13.400s
+            └─cloud-init.service @2.716s +10.682s
+              └─systemd-networkd-wait-online.service @1.583s +1.128s
+                └─systemd-networkd.service @1.543s +23ms
+                  └─network-pre.target @1.530s
+                    └─cloud-init-local.service @666ms +862ms
+                      └─systemd-remount-fs.service @594ms +61ms
+                        └─...
 ```
+
+對照著看：
+
+- 圖上 `cloud-init.service` 那一列有一條約 10 秒的**紅色長條**，而它下方幾乎所有 unit 都要到 13 秒附近才開始，中間是一大片空白。
+- critical-chain 說明了原因：`cloud-init.service` 被排在 `sysinit.target` 之前，**整個 `basic.target` 以後的開機都在等它**。這裡 blame 第一名剛好也在關鍵路徑上。
+- 圖頂端沒有 firmware／loader 段，因為這台用 GRUB，沒有回報 Boot Loader Interface 的時間。
+- 如果這台機器不需要 cloud-init（例如已經設定好的 VM），停用它就能省下大約 10 秒。
 
 看圖時通常找兩件事：
 

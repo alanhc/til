@@ -257,6 +257,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [在 STM32 Blue Pill 上跑 Zephyr（只接 ST-Link）](https://alanhc.github.io/til/docs/Embedded/zephyr-stm32-bluepill): 手上有一塊 STM32F103C8T6 的 Blue Pill，只用一支 ST-Link V2 接 SWD 四條線（3.3V、SWDIO、SWCLK、GND），**沒有接 NRST，也沒有接 UART**。這篇記錄從確認晶片、備份原廠韌體、架 Zephyr 4.4 環境，到把 blinky 燒...
 - [Linux Kernel Image 名詞對照](https://alanhc.github.io/til/docs/Linux): - vmlinux
 - [Linux 開機流程](https://alanhc.github.io/til/docs/Linux/booting): 從按下電源到看到登入畫面，大致經過以下階段：
+- [D-Bus：Linux 桌面與系統服務的訊息匯流排](https://alanhc.github.io/til/docs/Linux/dbus): D-Bus 是 Linux 上最通用的行程間通訊（IPC）機制。改主機名稱、查登入 session、
 - [Device Driver](https://alanhc.github.io/til/docs/Linux/device_driver): Device Driver
 - [Device Tree](https://alanhc.github.io/til/docs/Linux/device_tree): Device Tree (DT) 是一種描述硬體的資料結構，用來告訴 kernel 那些「無法自我探測 (non-discoverable)」的硬體。常見於 ARM、RISC-V 等 embedded 平台；x86 多半靠 ACPI/PCI 自動列舉，較少用 DT。
 - [Hibernation:一份可以寫回 kernel 記憶體的快照](https://alanhc.github.io/til/docs/Linux/hibernation): 大部分人對 hibernation 的理解停在一句話:「把記憶體存到硬碟,然後關機。」
