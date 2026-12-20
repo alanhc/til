@@ -103,7 +103,14 @@ static struct i2c_driver pmic1234_driver = {
 module_i2c_driver(pmic1234_driver);
 ```
 ### Read datasheet
-![image](https://hackmd.io/_uploads/Sy5qXhhree.png)
+以 `READ_POUT`（PMBus 標準命令 `96h`）為例，datasheet 會寫明回傳格式。常見的是 Linear11：
+
+| Bits | Access | 欄位 | 說明 |
+|---|---|---|---|
+| 15:11 | R | Exponent (N) | 5-bit 二補數 |
+| 10:0 | R | Mantissa (Y) | 11-bit 二補數 |
+
+換算：`Pout (W) = Y × 2^N`。Linux 的 `pmbus_core` 會在 `pmbus_reg2data_linear()` 幫忙做這個換算，driver 只要把該 class 的格式設成 `linear` 即可。
 ### `.probe`
 - Flow
     1. finish `pmbus_driver_info` struct
