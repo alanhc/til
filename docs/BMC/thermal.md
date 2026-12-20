@@ -76,7 +76,7 @@ OpenBMC 有兩套主要的風扇控制實作，平台擇一使用：
 
 | | phosphor-pid-control | phosphor-fan-control |
 |---|---|---|
-| repo | phosphor-pid-control | phosphor-fan-presence 的 `control/` |
+| repo | phosphor-pid-control | phosphor-fan-presence 的 `control/`（詳見 [phosphor-fan-presence](./phosphor-fan-presence.md)） |
 | 演算法 | PID 與 stepwise，兩層串接（thermal → fan） | 事件驅動：群組（一組 D-Bus 物件）＋ 觸發條件 ＋ 動作 |
 | 設定來源 | JSON，或 Entity Manager 的 `Pid`／`Stepwise` 設定 | JSON 設定檔（舊版用 build 時的 YAML，已棄用） |
 | 典型動作 | 每個控制器算 setpoint，zone 取最大值 | 依讀值查表設下限（`mapped_floor`）、依數量設目標（`count_state_target`）、逐步加減轉速（`net_target_increase`／`decrease`） |
@@ -200,4 +200,4 @@ active 40000
 - Linux thermal sysfs API：https://docs.kernel.org/driver-api/thermal/sysfs-api.html
 - Linux power allocator governor：https://docs.kernel.org/driver-api/thermal/power_allocator.html
 
-相關筆記：[pid_control](./pid_control.md)、[pid_control_zone](./pid_control_zone.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)、[ipmi](./ipmi.md)。
+相關筆記：[pid_control](./pid_control.md)、[pid_control_zone](./pid_control_zone.md)、[phosphor-fan-presence](./phosphor-fan-presence.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)、[ipmi](./ipmi.md)。
