@@ -2038,9 +2038,16 @@ Android 平台架構
 | **`accumulateSetPoint`** | zone 選項：控制器名稱去掉第一個 `_` 前綴後同名者，setpoint **相加**而非取大（例如 stepwise 基準＋PID 微調） | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **redundant write** | 手動切回自動時強制重寫 PWM 一次，因為寫入端「值相同就不寫」，手動期間被改掉的 PWM 否則不會恢復 | [pid_control_zone](../BMC/pid_control_zone.md) |
 | **swampd 感測器 timeout 預設值** | **fan 0（不檢查）、其他類型 2 秒**（`Sensor::getDefaultTimeout()`）；upstream `configure.md` 寫反。extsensors 由 host 推值時，推送間隔要短於 timeout | [pid_control](../BMC/pid_control.md)、[pid_control_zone](../BMC/pid_control_zone.md) |
+| **dbus-sensors 門檻遲滯預設值** | 沒寫 `Hysteresis` 時是 `(MaxValue − MinValue) × 1%`；TMP421（−128～127）就是 2.55 °C，越過 40 °C 觸發、要降到 37.45 °C 以下才解除 | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`/etc/entity-manager/configurations`** | entity-manager 除了 `/usr/share/...` 也讀這裡；`/etc` 是可寫 overlay，可在不重 build image 的情況下加測試設定（跨重開機會留著，用完要刪） | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`PowerState` 與 `State.Host0`** | dbus-sensors 判斷主機電源寫死查 `xyz.openbmc_project.State.Host0`；多主機平台（如 bletchley 只有 Host1–6）查不到就當沒開機，設 `PowerState: On` 的感測器永遠 `Available=false` | [dbus-sensors](../BMC/dbus-sensors.md) |
 | **`/etc/thermal.d/`** | swampd 的開關檔：`logging`（zone CSV log）、`tuning`（固定 setpoint 讀 `setpoint` 檔）、`corelogging`（`pidcore.*` 內部計算）、`debugging` | [pid_control](../BMC/pid_control.md) |
 | **設定來源的演進** | swampd 依序找 `./config.json`、`/var/lib/swampd/config.json`、`/usr/share/swampd/config.json`（或 `--conf`）；**都找不到才改讀 Entity Manager** 產生的 D-Bus 設定（`Configuration.Pid`、`.Pid.Zone`、`.Stepwise`） | [pid_control](../BMC/pid_control.md)、[thermal](../BMC/thermal.md) |
-| **phosphor-fan-presence** | 一個 repo 多支散熱 daemon：fan control（事件驅動，與 phosphor-pid-control 二擇一）、fan presence（tach／GPIO 判在位）、fan monitor（目標與實際轉速差太多標為故障）、sensor monitor（Shutdown 等級告警逾時關機） | [thermal](../BMC/thermal.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **phosphor-fan-presence** | 一個 repo 多支散熱 daemon：fan control（事件驅動，與 phosphor-pid-control 二擇一）、fan presence（tach／GPIO 判在位）、fan monitor（目標與實際轉速差太多標為故障）、sensor monitor（Shutdown 等級告警逾時關機） | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md)、[thermal](../BMC/thermal.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **hold（fan control）** | 動作對下限或目標下的鎖，其他動作不能設到它以下，直到原動作解除；多個 hold 取最高。風扇降不下來先用 `fanctl query_dump -s zones` 看 hold | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md) |
+| **deviation（fan monitor）** | 轉速允許偏離目標的百分比；範圍＝target×(100±deviation)/100×factor＋offset，超出範圍持續一段時間（`timebased`）或累積次數（`count`）才判故障 | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md) |
+| **`epow` 關機** | fan monitor 的兩段式關機：條件成立後等 `service_mode_delay`（可取消，給維修換風扇），再等 `meltdown_delay` 強制斷電（不可取消） | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md) |
+| **`fanctl`** | phosphor-fan-presence 的命令列工具：`status`／`get`／`set`（會停掉 fan control）／`resume`／`reload`／`dump`／`query_dump` | [phosphor-fan-presence](../BMC/phosphor-fan-presence.md) |
 | **`pwm-fan`** | kernel 的風扇控制驅動 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **Linux thermal framework** | kernel 自己的散熱框架：`/sys/class/thermal/thermal_zoneN/`、trip point、cooling device。OpenBMC 的系統風扇一般不走它，而由使用者空間 daemon 寫 hwmon `pwmN` | [thermal](../BMC/thermal.md) |
 | **trip point 類型** | `active`（開風扇）、`passive`（降頻降速）、`hot`（通知 driver）、`critical`（kernel 關機） | [thermal](../BMC/thermal.md) |
@@ -2290,7 +2297,7 @@ Android 平台架構
 | [OpenBMC 總覽](../BMC/openbmc.md) | 全貌：Yocto 建置（recipe `.bb`／`.bbappend`／`meta-layer`、build 產物與工作目錄路徑、唯讀 rofs + rwfs overlay），核心元件（phosphor-dbus-interfaces、entity-manager、phosphor-logging 與事件子系統），對外介面（Redfish、bmcweb 的 D-Bus→JSON 翻譯角色、SSE 長連線收事件） |
 | [D-Bus](../BMC/dbus.md) | OpenBMC 的通訊骨幹：service／object path／interface／member 四層定址，property·method·signal 三種成員；`busctl list`／`tree`／`introspect`／`get-property`／`call`／`monitor` 逐一示範，含 type signature 對照表；末段講如何用 YAML + sdbusplus 建立自己的 service |
 | [Entity Manager](../BMC/entity_manager.md) | 偵測者 → entity-manager → 反應者三角色分工；JSON 設定（`Probe`／`Exposes`／`Bind*`／`$bus`/`$index` 模板）、Probe 語法（AND/OR 無優先順序、`FOUND()`）、掃描與 debounce、D-Bus 路徑與 `Configuration.<Type>` 介面、自行建立 EEPROM／I2C mux、設定檔要 upstream 不放 meta layer、感測器沒出現的除錯順序 |
-| [dbus-sensors](../BMC/dbus-sensors.md) | entity-manager 的反應者：一類感測器一支 daemon（hwmontemp、psu、adc、fan、intelcpu、nvme、external…）；找設定 → 必要時 `new_device` → 從 hwmon 反查 bus/address → 輪詢；`/xyz/openbmc_project/sensors/<種類>/<Name>` 與 Sensor.Value／Threshold／Availability／OperationalStatus 介面；門檻 Severity 與 hysteresis、`PowerState`、連續 5 次失敗才判故障；風扇 PWM 交給 pid-control；除錯順序 |
+| [dbus-sensors](../BMC/dbus-sensors.md) | entity-manager 的反應者：一類感測器一支 daemon（hwmontemp、psu、adc、fan、intelcpu、nvme、external…）；找設定 → 必要時 `new_device` → 從 hwmon 反查 bus/address → 輪詢；`/xyz/openbmc_project/sensors/<種類>/<Name>` 與 Sensor.Value／Threshold／Availability／OperationalStatus 介面；門檻 Severity 與 hysteresis、`PowerState`、連續 5 次失敗才判故障；風扇 PWM 交給 pid-control；除錯順序。**附 QEMU bletchley 實測**：kernel 有 10 顆 TMP421 但 D-Bus 上一顆都沒有（baseboard 靠 FRU 認不出來）；放 `/etc/entity-manager/configurations` 自訂設定讓感測器出現、`Name1` 對應第二通道；用 QEMU monitor `qom-set` 改溫度量出約 0.4 秒延遲；**預設遲滯 = 量程 × 1%（TMP421 是 2.55 °C）**實測；門檻 log 是 process 共用 static 計數器**只印 9 次**；`PowerState` 寫死查 `State.Host0`，多主機的 bletchley 永遠讀不到；unbind 後約 2.3 秒才判故障、之前讀值停在最後一個好的值，rebind 不會自動恢復 |
 | [Yocto Project](../BMC/yocto.md) | OpenBMC 的 firmware image 建置框架：bitbake／recipe(`.bb`)／`.bbappend`／layer(`meta-*`)，`. setup <machine>` 後 `bitbake obmc-phosphor-image`，產物落在 `tmp/deploy/images/` |
 | [在自己的筆電上開機 NVIDIA GB200 NVL 的 BMC firmware](../BMC/gb200nvl-qemu.md) | **把上面那套 Yocto 流程實際跑一遍的完整紀錄**，對象是 OpenBMC 樹內 `meta-nvidia` 的 `gb200nvl-obmc`——真實資料中心平台的 BMC 設定，且 QEMU 自 10.1 起內建由 NVIDIA 送上游的 `gb200nvl-bmc` machine，不需要實體機櫃。先讀 machine conf 能得到什麼（flash 分割 64 MB、`require pldm.inc` 讓 PLDM／MCTP 是平台原生而非自己加、`QB_MACHINE` 直接寫好怎麼開）。三個坑：發行版的 QEMU 太舊而 **`bitbake qemu-system-native` 可以免 sudo 生一份 11.0.2**（該 recipe 沒有任何 machine patch，反過來證明 machine 已在 upstream）；編出來的 QEMU 要設 `LD_LIBRARY_PATH`，否則載到系統舊版 `libslirp` 而報 `SLIRP_4.9 not found`；30 GB RAM 配 `-j 16` 會被 OOM killer 砍掉 `cc1plus`，要降平行度並開 `BB_PRESSURE_MAX_MEMORY`。最後用 PLDM 交握驗證——**`pldmd` 自己就是 responder，不需要 host**，在 `lo` 上指派 EID 後 `pldmtool base GetPLDMTypes`，並把 raw 位元組對回 DSP0240 header 自行驗算。末節誠實劃線：這證明的是軟體側能力，不是硬體 bring-up 經驗 |
 | [Git / Gerrit Workflow](../BMC/git.md) | OpenBMC 上游的 Gerrit code review 流程：一個 commit = 一個 change，用 `git review` 推送、`Change-Id` 追蹤修訂、`Code-Review +2` 才可合併、每個 commit 要 `Signed-off-by` |
@@ -2344,6 +2351,7 @@ Android 平台架構
 | [Thermal Management](../BMC/thermal.md) | 散熱總覽：**三層防線**（晶片自保降頻／斷電 → BMC 風扇控制 → 門檻告警與關機）；zone、絕對溫度 vs margin、查表／PID／下限三種控制方式、遲滯、failsafe；OpenBMC 的感測→控制→監控→對外（**phosphor-pid-control vs phosphor-fan-control** 比較、fan presence／monitor／sensor monitor、`Control.ThermalMode`）；Redfish **ThermalSubsystem**（舊 `Thermal` 在 bmcweb 預設關閉）與 `Oem/OpenBmc/Fan`；**Linux kernel thermal framework**（trip 類型、cooling device、governor，附 x86 實機輸出）與 BMC 風扇控制為何不用它；症狀對照除錯表 |
 | [PID Control](../BMC/pid_control.md) | phosphor-pid-control（`swampd`）完整導覽：在 OpenBMC 的位置（被動監聽 D-Bus 感測器 → 寫 sysfs `pwmN` 或 `Control.FanPwm`）、zone 與**串接式控制**（thermal 控制器各出 setpoint → zone 取最大、被 ceiling 壓住、不低於 `minThermalOutput` → fan 控制器）、100 ms／1000 ms 兩個週期、`fan`／`temp`／`margin`／`stepwise` 的輸入合併規則；照原始碼列出 PID 公式（P／I／D／FF、clamp、slew），**`temp` PID 係數要用負數、`slewNeg` 要填負值**，以及 P=I=0、FF gain=1 讓 fan 層直接輸出 PWM% 的常見寫法；設定搜尋順序（`./` → `/var/lib/swampd` → `/usr/share/swampd`，都沒有才讀 Entity Manager）、JSON 與 EM key 對照、`Profiles`／`MissingIsAcceptable`／`InputUnavailableAsFailed`；failsafe 六種觸發條件與輸出規則；`Control.Mode` 切手動；`-l`／`-t`／`-g` 與 `/etc/thermal.d/` 開關檔、調參流程與常見問題 |
 | [DbusPidZone：phosphor-pid-control 的 zone 原始碼導讀](../BMC/pid_control_zone.md) | 往下讀一層：`DbusPidZone` 同時繼承 `ZoneInterface`（控制器只看得到的介面）與 D-Bus `ModeObject`，**zone 物件本身就是 `fanctrl/zoneN`**；主要成員表、**failsafe 沒有 bool，就是 `_failSafeSensors` 非空**；builder 怎麼組 zone、`power`／`powersum` 型別；每個 thermal 控制器的 D-Bus 物件（`Object.Enable` 可在執行中排除、`Debug.Pid.ThermalPower` 看 Input／Leader／Output）；一輪的 sequence 圖與 `processSensorInputs`／`markSensorMissing`／`addSetPoint`（含 `accumulateSetPoint` 相加模式）／`determineMaxSetPointRequest`（**`minThermalOutput` 優先於 ceiling**）；fan 輸入取最小並忽略 ≤0；**開機所有感測器先標失效**、手動切回自動的 redundant write；實際 zone log 表頭與 `tuning.md` 舊格式的差異。**附 QEMU bletchley 實測**：預設 image 沒有 zone、用 extsensors＋假 sysfs 風扇自組 zone，`busctl` 看 zone／控制器物件、改溫度看 Leader 換人、`Enabled=false`、手動模式與 redundant write、開機 failsafe 與 timeout failsafe 的 journal、zone log 實際內容；並實證 **temp 預設 timeout 是 2 秒（`configure.md` 寫反）** |
+| [phosphor-fan-presence](../BMC/phosphor-fan-presence.md) | 名為 presence、實為**一整組風扇 daemon**：presence（tach／GPIO 判在位，`anyof`／`fallback`）、control（**事件驅動規則引擎**：群組＋觸發＋動作、hold 與 parameter、下限保底再依溫度加減、profile 與 ThermalMode）、monitor（目標 vs 實際轉速的 deviation 公式、`timebased`／`count`、信任群組、`hard`／`soft`／`epow` 關機規則）、sensor monitor（Shutdown 告警逾時關機）；共用設定搜尋規則（`/etc` 覆寫 → `/usr/share` → `Compatible` 子目錄，找不到會擋開機）；`fanctl` 除錯與常見問題 |
 
 ---
 
@@ -26404,6 +26412,282 @@ journalctl -u xyz.openbmc_project.hwmontempsensor
 6. **讀值是 NaN 或不更新？** 先看 `Available`：false 多半是 `PowerState` 條件不成立。再看 `Functional`：false 代表連續讀取失敗。
 7. **讀值數量級不對？** ADC 感測器檢查 `ScaleFactor`（分壓電阻的倍率），PSU 類檢查各通道的 `<Label>_ScaleFactor`／`<Label>_Offset`，以及 PMBus 裝置的格式換算（見 [pmbus](./pmbus.md)）。
 
+## 在 QEMU bletchley 上實測
+
+環境是 QEMU 的 `bletchley-bmc` machine，加上 OpenBMC CI 2026-12-20 的 bletchley build（`VERSION_ID=3.2.0-dev-381-g943e943e0d`），開法見 [D-Bus 那篇](../Linux/dbus.md#用-busctl-monitor-實際看一次)。這次多開一個 QEMU monitor socket，用來改模擬晶片的溫度：
+
+```bash
+qemu-system-arm -m 512 -M bletchley-bmc -nographic \
+  -drive file=obmc-phosphor-image-bletchley.static.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2233-:22,hostname=qemu \
+  -monitor unix:/tmp/mon.sock,server,nowait
+```
+
+### daemon 都在跑，但一顆感測器都沒有
+
+```console
+root@bletchley:~# systemctl list-units --no-legend "xyz.openbmc_project.*sensor*"
+  xyz.openbmc_project.adcsensor.service       loaded active running Adc Sensor
+  xyz.openbmc_project.fansensor.service       loaded active running Fan Sensor
+  xyz.openbmc_project.hwmontempsensor.service loaded active running Hwmon Temp Sensor
+  xyz.openbmc_project.psusensor.service       loaded active running PSU Sensor
+root@bletchley:~# busctl tree --list xyz.openbmc_project.HwmonTempSensor
+/
+/xyz
+/xyz/openbmc_project
+/xyz/openbmc_project/sensors
+```
+
+ADCSensor、FanSensor、PSUSensor 也一樣，`sensors` 底下是空的。但 kernel 這邊明明有 10 顆 TMP421，而且都讀得到：
+
+```console
+root@bletchley:~# for h in /sys/class/hwmon/hwmon*; do [ "$(cat $h/name)" = tmp421 ] && \
+    echo "$h $(basename $(readlink -f $h/device)) $(cat $h/temp1_input)"; done
+/sys/class/hwmon/hwmon0 0-004f 0
+/sys/class/hwmon/hwmon1 1-004f 0
+...
+/sys/class/hwmon/hwmon8 12-004c 0
+/sys/class/hwmon/hwmon9 12-004d 0
+```
+
+**這就是「dbus-sensors 由設定驅動」最直接的樣子：kernel 有裝置不夠，entity-manager 沒發佈設定，dbus-sensors 就不會建感測器。**
+
+原因在 entity-manager。這 10 顆 TMP421 寫在 upstream 的 `bletchley_baseboard.json` 裡（還有 16 個 ADC、6 個 INA230、4 個風扇接頭等），它的 `Probe` 要求 FRU 裡的 `BOARD_PRODUCT_NAME` 是 `Bletchley -Class 1` 或 `Bletchley Chassis Controller.*`。QEMU 的模型沒有這份 FRU 內容，baseboard 不會被認出來，整份設定都不會出現：
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.EntityManager | grep board/
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+```
+
+唯一被認出來的前面板，設定裡那顆 SI7020 在 QEMU 模型上又不存在，所以 HwmonTempSensor 讀完設定也建不出感測器（訊息流程見 D-Bus 那篇）。
+
+### 自己放一份設定
+
+entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，也會讀 **`/etc/entity-manager/configurations`**，而 `/etc` 在 OpenBMC 上是可寫的 overlay。把 baseboard 設定裡 bus 12 那兩顆 TMP421 抄出來，`Probe` 改成 `TRUE`，門檻調低方便觸發：
+
+```json
+{
+  "Name": "Demo TMP421 Board",
+  "Probe": "TRUE",
+  "Type": "Board",
+  "Exposes": [
+    {
+      "Name": "MB_U73_THERM_LOCAL",
+      "Name1": "MB_U73_THERM_REMOTE",
+      "Type": "TMP421",
+      "Bus": 12,
+      "Address": "0x4C",
+      "Thresholds": [
+        { "Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 45.0 },
+        { "Direction": "greater than", "Name": "upper non critical", "Severity": 0, "Value": 40.0 }
+      ]
+    },
+    {
+      "Name": "MB_U72_THERM_LOCAL",
+      "Type": "TMP421",
+      "Bus": 12,
+      "Address": "0x4D",
+      "PowerState": "On",
+      "Thresholds": [
+        { "Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 45.0 }
+      ]
+    }
+  ]
+}
+```
+
+存成 `/etc/entity-manager/configurations/demo_tmp421.json`，重啟 entity-manager（hwmontempsensor 會因為 systemd 依賴跟著重啟）：
+
+```console
+root@bletchley:~# systemctl restart xyz.openbmc_project.EntityManager
+root@bletchley:~# busctl tree --list xyz.openbmc_project.HwmonTempSensor
+...
+/xyz/openbmc_project/sensors/temperature
+/xyz/openbmc_project/sensors/temperature/MB_U72_THERM_LOCAL
+/xyz/openbmc_project/sensors/temperature/MB_U73_THERM_LOCAL
+/xyz/openbmc_project/sensors/temperature/MB_U73_THERM_REMOTE
+```
+
+一份 `Exposes` 項目變成兩顆感測器：`Name` 對應 `temp1_input`（晶片本身的溫度），`Name1` 對應 `temp2_input`（遠端二極體）。兩顆 TMP421 在 kernel 裡本來就有（device tree 建好的），所以這裡沒有走 `new_device`，daemon 是靠 `12-004c` 這個裝置名稱比對到 hwmon8。
+
+### 感測器物件
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.HwmonTempSensor \
+    /xyz/openbmc_project/sensors/temperature/MB_U73_THERM_LOCAL
+NAME                                                  TYPE      SIGNATURE RESULT/VALUE                    FLAGS
+...
+xyz.openbmc_project.Association.Definitions           interface -         -                               -
+.Associations                                         property  a(sss)    1 "chassis" "all_sensors" "/xyz/openbmc_project/inventory/system/board/Demo_TMP421_Board" emits-change
+xyz.openbmc_project.Sensor.Threshold.Critical         interface -         -                               -
+.CriticalAlarmHigh                                    property  b         false                           emits-change
+.CriticalAlarmLow                                     property  b         false                           emits-change
+.CriticalHigh                                         property  d         45                              emits-change writable
+.CriticalLow                                          property  d         nan                             emits-change writable
+xyz.openbmc_project.Sensor.Threshold.Warning          interface -         -                               -
+.WarningAlarmHigh                                     property  b         false                           emits-change
+.WarningAlarmLow                                      property  b         false                           emits-change
+.WarningHigh                                          property  d         40                              emits-change writable
+.WarningLow                                           property  d         nan                             emits-change writable
+xyz.openbmc_project.Sensor.Value                      interface -         -                               -
+.MaxValue                                             property  d         127                             emits-change
+.MinValue                                             property  d         -128                            emits-change
+.Unit                                                 property  s         "xyz.openbmc_project.Sensor.Value.Unit.DegreesC" emits-change
+.Value                                                property  d         0                               emits-change writable
+xyz.openbmc_project.State.Decorator.Availability      interface -         -                               -
+.Available                                            property  b         true                            emits-change writable
+xyz.openbmc_project.State.Decorator.OperationalStatus interface -         -                               -
+.Functional                                           property  b         true                            emits-change
+```
+
+- 設定只寫了兩個上限，所以 `CriticalLow`／`WarningLow` 是 `nan`，但介面還是在。
+- `MinValue`／`MaxValue` 是 −128／127，TMP421 能表示的範圍。這兩個值決定了下面門檻遲滯的大小。
+- `Associations` 指回 entity-manager 的 `Demo_TMP421_Board`，Redfish 就是靠這個知道感測器屬於哪個 chassis。
+
+### 改溫度：讀值多快跟上
+
+QEMU 的 tmp421 模型有 `temperature0`～`temperature3` 四個屬性（毫度 C），可以從 monitor 直接改。bus 12、位址 0x4c 那顆在這個 build 的 QOM 樹裡是 `device[43]`（用 `info qom-tree` 和 `qom-get ... address` 對出來）：
+
+```bash
+echo "qom-set /machine/unattached/device[43] temperature0 36000" | socat - UNIX-CONNECT:/tmp/mon.sock
+```
+
+在 BMC 裡用 `/proc/uptime` 當時間戳，連續讀 sysfs 和 D-Bus：
+
+```text
+uptime   temp1_input  D-Bus Value
+287.06   32938        32.938
+290.48   35938        35.938
+294.09   32938        35.938    ← sysfs 已經變了，D-Bus 還沒
+294.54   32938        32.938    ← 0.45 秒後跟上
+297.18   37938        32.938
+297.57   37938        37.938    ← 0.39 秒後跟上
+```
+
+延遲都在 0.5 秒以內，對應 `hwmontempsensor` 預設 0.5 秒的輪詢週期（原始碼 `HwmonTempMain.cpp` 的 `pollRateDefault = 0.5`）。
+
+（設 36000 會讀回 35938：TMP421 的解析度是 1/16 °C，跟 dbus-sensors 無關。）
+
+### 門檻與遲滯
+
+逐步改溫度，讀 `WarningAlarmHigh`（門檻 40）與 `CriticalAlarmHigh`（門檻 45）：
+
+| 設定溫度 | 讀值 | WarningAlarmHigh | CriticalAlarmHigh |
+|---|---|---|---|
+| 38 °C | 37.938 | false | false |
+| 42 °C | 41.938 | **true** | false |
+| 47 °C | 46.938 | true | **true** |
+| 30 °C | 29.938 | false | false |
+| 41 °C | 40.938 | **true** | false |
+| 39 °C | 38.938 | true | false |
+| 38 °C | 37.938 | true | false |
+| 37 °C | 36.938 | **false** | false |
+
+越限當下 bus 上會發出哪些 signal（`PropertiesChanged` 與 dbus-sensors 自己的 `ThresholdAsserted`），見 [D-Bus 那篇的門檻事件實測](../Linux/dbus.md#dbus-sensors-怎麼產生門檻事件)。
+
+往上時一越過 40 就觸發，往下卻要降到 37 才解除。這就是遲滯：設定沒寫 `Hysteresis` 時，預設是 `(MaxValue − MinValue) × 1%` = (127 − (−128)) × 0.01 = **2.55 °C**，所以要低於 40 − 2.55 = 37.45 才解除。37.938 還在遲滯區裡，36.938 才出來。
+
+預設遲滯跟著量程走，量程越寬遲滯越大，不一定符合你要的精度。對遲滯敏感的感測器，最好在設定裡明確寫 `Hysteresis`。
+
+### journal 只會印 9 次
+
+觸發門檻時，journal 會出現這樣的訊息，每次輪詢（0.5 秒）一行：
+
+```console
+[  221.052875] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+[  221.558204] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+...
+[  225.100312] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, high threshold: 40.000000, assert value: 41.938000, raw data: nan
+```
+
+剛好 9 行，之後溫度升到 47 °C、critical 也觸發了，journal 卻再也沒有這行。原因在 `src/Thresholds.cpp`：
+
+```cpp
+static constexpr int assertLogCount = 10;
+static int cHiTrue = 0;
+...
+if (++cHiTrue < assertLogCount)
+{
+    lg2::info("Sensor name: {NAME}, high threshold: {THRESHOLD}, ...");
+}
+```
+
+`cHiTrue` 是**整個 process 共用的 static 計數器**，不是每顆感測器、每個門檻各一個。一支 daemon 從啟動到現在，所有感測器的 high 門檻加起來只會印前 9 次。**查門檻事件不要靠這行 log**，要看 D-Bus 上的 `*AlarmHigh` 屬性，或 sel-logger／phosphor-logging 留下的事件紀錄。
+
+### PowerState 在多主機平台的坑
+
+`MB_U72_THERM_LOCAL` 設了 `"PowerState": "On"`，結果它一直沒有讀值：
+
+```console
+root@bletchley:~# busctl introspect xyz.openbmc_project.HwmonTempSensor \
+    /xyz/openbmc_project/sensors/temperature/MB_U72_THERM_LOCAL | grep -E "\.(Value|Available|Functional) "
+.Value                                                property  d         nan     emits-change writable
+.Available                                            property  b         false   emits-change writable
+.Functional                                           property  b         true    emits-change
+```
+
+`Available = false`、`Functional = true`：不是壞了，而是「現在不該讀」。daemon 啟動時的 log 說明了原因：
+
+```console
+error getting power status: 'No route to host'
+```
+
+dbus-sensors 判斷主機電源時，**寫死去問 `xyz.openbmc_project.State.Host0` 的 `/xyz/openbmc_project/state/host0`**（`src/Utils.hpp`）。bletchley 是一台機殼裝 6 個 sled 的多主機平台，D-Bus 上只有 `State.Host1`～`State.Host6`，沒有 `Host0`：
+
+```console
+root@bletchley:~# busctl list | grep -E "State\.Host"
+xyz.openbmc_project.State.Host1 ...
+...
+xyz.openbmc_project.State.Host6 ...
+```
+
+查不到就當成主機沒開，所以設了 `PowerState: On` 的感測器在這個平台上永遠不會讀。upstream 的 bletchley baseboard 設定裡，所有感測器（ADC、TMP421、INA230 等）都沒有設 `PowerState`，跟這個限制是一致的。
+
+### 晶片失聯
+
+把 0x4c 從 driver 上拆掉，模擬晶片沒有回應：
+
+```console
+root@bletchley:~# echo 12-004c > /sys/bus/i2c/drivers/tmp421/unbind
+```
+
+```text
+uptime   Value    Functional
+382.56   35.938   true
+382.87   （unbind）
+383.43   35.938   true     ← 讀取已經失敗，但讀值停在最後一個好的值
+384.12   35.938   true
+384.97   35.938   true
+385.77   nan      false    ← 約 2.3 秒後判定故障
+```
+
+```console
+[  385.197985] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_LOCAL, reading error!
+[  385.221948] hwmontempsensor[3653]: Sensor name: MB_U73_THERM_REMOTE, reading error!
+```
+
+- 和上面「連續 5 次失敗才判定故障」一致：5 次 × 0.5 秒，加上計時器的誤差。
+- **判定故障之前，`Value` 會停在最後一個好的讀值**，看起來一切正常。消費者若只看 `Value` 不看 `Functional`，這兩秒多會誤以為溫度沒變。
+- 同一顆晶片的兩個通道（LOCAL、REMOTE）一起失效。
+
+再 bind 回去：
+
+```console
+root@bletchley:~# echo 12-004c > /sys/bus/i2c/drivers/tmp421/bind
+```
+
+hwmon 編號沒變（還是 hwmon8），但 13 秒後讀值仍是 `nan`，**直到 `systemctl restart xyz.openbmc_project.hwmontempsensor` 才恢復**。daemon 沒有自動重新找到重新出現的裝置；推測和它一直開著的舊 sysfs 檔案有關，但這裡沒有往下追。實務上，driver 重新綁定或晶片恢復後感測器沒回來，先試著重啟對應的 daemon。
+
+### 收尾
+
+```bash
+rm /etc/entity-manager/configurations/demo_tmp421.json
+systemctl restart xyz.openbmc_project.EntityManager
+```
+
+`/etc` 的改動會留在 overlay 裡，跨重開機也還在，不刪的話這份假設定會一直存在。
+
 ## 參考
 
 - dbus-sensors repo：https://github.com/openbmc/dbus-sensors
@@ -31619,6 +31903,301 @@ Merge
 
 ---
 
+## phosphor-fan-presence
+
+
+phosphor-fan-presence 名字裡只有 presence，實際上是 OpenBMC **一整組風扇相關 daemon 的 repo**：判斷風扇在不在、決定風扇轉多快、檢查風扇有沒有壞、溫度告警成立時關機。每支 daemon 各自獨立，可以在 build 時只挑需要的。
+
+它和 [phosphor-pid-control](./pid_control.md) 是 OpenBMC 兩條不同的散熱路線：pid-control 只負責控制，用 PID 算轉速；phosphor-fan-presence 從偵測、控制到故障處理都包了，控制用的是規則與事件。上游 repo 裡附設定檔的平台是 IBM 的 Power 系列（`p10bmc`、`witherspoon`、`huygens`）。兩條路線的比較與散熱整體概念見 [Thermal Management](./thermal.md)。
+
+## 五支 daemon
+
+| daemon | systemd unit | 做什麼 | 預設 build |
+|---|---|---|---|
+| fan presence | `phosphor-fan-presence-tach@<N>` | 判斷每顆風扇在不在位，更新 inventory 的 `Present` | 是 |
+| fan control | `phosphor-fan-control@<N>` | 依事件與規則算出風扇目標轉速並寫出 | 是 |
+| fan monitor | `phosphor-fan-monitor@<N>` | 比對目標與實際轉速，判斷風扇是否故障；缺風扇或壞風扇太多時關機 | 是 |
+| sensor monitor | `sensor-monitor` | 溫度等感測器的 Shutdown 等級告警成立一段時間後關機，其他等級告警記事件 | 是 |
+| cooling type | （需另外啟用） | 依 GPIO 或參數把系統標成氣冷或水冷 | 否 |
+
+unit 名稱後面的 `@<N>` 是 systemd template 的實例參數，通常是 `@0`，對應第 0 個 chassis。
+
+它們之間透過 D-Bus 串起來，不直接互相呼叫：
+
+```text
+ fan tach 感測器 (dbus-sensors / phosphor-hwmon)
+        │  /xyz/openbmc_project/sensors/fan_tach/fan0_0
+        ▼
+ fan presence ──寫──→ inventory: .../fan0  Present = true/false
+                              │
+        ┌─────────────────────┼──────────────────────┐
+        ▼                     ▼                      ▼
+   fan control           fan monitor            Redfish / IPMI
+   讀 Present、溫度       讀 Present、目標與      顯示風扇狀態
+   寫 Target ───────────→ 實際轉速
+                          寫 Functional，必要時關機
+```
+
+## 設定檔放哪裡
+
+四支主要 daemon 共用同一套搜尋規則，這也是這個 repo 的特色：
+
+1. **覆寫目錄** `/etc/phosphor-fan-presence/<app>/`：可寫，放測試用設定，韌體更新不會動它。
+2. **支援目錄** `/usr/share/phosphor-fan-presence/<app>/`：唯讀，隨 image 安裝。
+   - 先看目錄底下有沒有設定檔。
+   - 沒有的話，依 D-Bus 上 `xyz.openbmc_project.Inventory.Decorator.Compatible` 的 `Names`（例如 `com.ibm.Hardware.Chassis.Model.Rainier`）逐一找同名子目錄。
+
+`<app>` 是 `presence`、`control`、`monitor`。靠 `Compatible` 選子目錄，**一份 image 可以帶多種機型的設定**，開機後依實際機型載入。這跟 [Entity Manager](./entity_manager.md) 用 Probe 選設定的目的相同，做法比較單純。
+
+幾個共同行為：
+
+- 找不到設定檔而主機已上電時，daemon 記錄錯誤並結束，**主機會因此無法開機**。沒有散熱設定就不讓機器跑，是刻意的保守設計。
+- 覆寫目錄的設定在韌體更新後仍然有效。測試完要記得刪掉，否則新 image 的設定永遠不會被用到。
+- 改完設定可以送 SIGHUP 重新載入，例如 `systemctl kill -s HUP phosphor-fan-control@0.service`。
+- 想知道實際載入哪個檔案：`journalctl -u <unit> | grep Loading`。
+- 舊版用 build 時的 YAML 設定，已經棄用，現在預設是執行期讀 JSON。
+
+## Fan presence：風扇在不在
+
+設定檔是 `presence/config.json`，每顆風扇一筆：
+
+```json
+[
+  {
+    "name": "fan0",
+    "path": "/system/chassis/motherboard/fan0",
+    "methods": [
+      { "type": "tach", "sensors": ["fan0_0", "fan0_1"] },
+      { "type": "gpio", "key": 1,
+        "physpath": "/sys/bus/i2c/devices/1-0001",
+        "devpath": "/dev/input/by-path/platform-gpio-keys-polled-event" }
+    ],
+    "rpolicy": { "type": "anyof" }
+  }
+]
+```
+
+- **`path`**：inventory 物件的路徑（相對於 `/xyz/openbmc_project/inventory`），結果寫到這個物件的 `xyz.openbmc_project.Inventory.Item.Present`。
+- **`methods`**：偵測方法，可以有多個。
+  - **`tach`**：看轉速感測器。有轉速就代表風扇在。好處是不需要額外接線；缺點是風扇插著但不轉時也會被當成不在位。
+  - **`gpio`**：看專用的在位腳位。插槽上有一根腳在風扇插入時被拉低或拉高，kernel 用 `gpio-keys` 把它變成 input 事件，daemon 讀 `/dev/input/...` 的按鍵事件。
+- **`rpolicy`**：多個方法時怎麼合併。
+  - **`anyof`**：任一方法說在就算在，全部說不在才算不在。
+  - **`fallback`**：先用第一個方法，它說不在時才改看下一個。
+
+風扇上有 EEPROM 時可以加 `eeprom` 設定（`bus_address`、`driver_name`、`bind_delay_ms`）。偵測到風扇插入後，daemon 會重新綁定 EEPROM driver，讓 VPD 收集程式讀到新風扇的料號與序號。
+
+## Fan control：轉多快
+
+fan control 不跑 PID，而是一套**事件驅動的規則引擎**：「當某些 D-Bus 屬性變了，就執行某些動作」。
+
+### 設定檔
+
+| 檔案 | 必要 | 內容 |
+|---|---|---|
+| `fans.json` | 是 | 每顆風扇屬於哪個 zone、轉速感測器名稱、寫目標用的介面（`Control.FanSpeed` 是 RPM，`Control.FanPwm` 是 PWM） |
+| `zones.json` | 是 | 每個 zone 的開機目標、預設下限、加減速節奏 |
+| `groups.json` | 是 | 給 D-Bus 物件路徑取群組名稱，例如「所有風扇 inventory」「所有 PCIe 溫度」 |
+| `events.json` | 是 | 規則本體：群組 + 觸發條件 + 動作 |
+| `profiles.json` | 否 | profile 啟用時才載入某些事件 |
+| `manager.json` | 否 | daemon 本身的運作參數，不影響控制邏輯 |
+| `pcie_cards.json` | 否 | PCIe 卡型號與所需的風扇下限 |
+
+### Zone 參數
+
+```json
+{
+  "name": "0",
+  "poweron_target": 18000,
+  "default_floor": 18000,
+  "increase_delay": 5,
+  "decrease_interval": 30
+}
+```
+
+- **`poweron_target`**：主機一上電就先設這個轉速，等規則接手。沒設 `default_ceiling` 時它也是上限。
+- **`default_floor`**：預設下限。
+- **`increase_delay`**／**`decrease_interval`**：加速、減速的節奏（秒）。這段時間內收到的所有加速或減速要求會先累積，時間到才取其中最高的目標套用。**加速通常設得比減速快**：溫度上升要快反應，下降時慢慢降，避免轉速來回擺動。
+
+### 事件 = 群組 + 觸發 + 動作
+
+上游文件裡的例子：任一風扇不在位，就把轉速鎖在 15000 RPM。
+
+```json
+{
+  "name": "fan(s) missing",
+  "groups": [
+    { "name": "fan inventory",
+      "interface": "xyz.openbmc_project.Inventory.Item",
+      "property": { "name": "Present" } }
+  ],
+  "triggers": [
+    { "class": "init", "method": "get_properties" },
+    { "class": "signal", "signal": "properties_changed" }
+  ],
+  "actions": [
+    { "name": "count_state_before_target",
+      "count": 1, "state": false, "target": 15000 }
+  ]
+}
+```
+
+- **群組**：要看的 D-Bus 物件與屬性。這裡是 `fan inventory` 群組裡每顆風扇的 `Present`。
+- **觸發**：何時執行動作。
+
+  | 觸發 | 時機 |
+  |---|---|
+  | `init` | daemon 啟動時讀一次屬性 |
+  | `signal` | D-Bus signal，例如屬性變化、介面新增或移除、服務擁有者改變 |
+  | `timer` | 定時，一次性或重複 |
+  | `parameter` | 某個內部參數被改時 |
+  | `poweron`／`poweroff` | 主機上電或斷電時 |
+
+- **動作**：讀群組的值，決定轉速。這裡的 `count_state_before_target` 是「有 1 個以上成員的值是 `false`，就把目標鎖在 15000」。
+
+daemon 把群組裡所有屬性的最新值存在一份 **object cache**，觸發時更新 cache，動作從 cache 讀，不必每次都查 D-Bus。
+
+### 常用動作
+
+| 動作 | 做什麼 |
+|---|---|
+| `set_net_increase_target` | 群組裡有值超過門檻時，依超出多少乘上倍率，要求加速 |
+| `set_net_decrease_target` | 群組裡的值都低於門檻時，依低多少要求減速 |
+| `count_state_floor`／`count_state_before_target` | 群組裡有幾個成員處於某狀態時，鎖住下限或目標 |
+| `mapped_floor` | 查多維表決定下限：先依「關鍵群組」（例如環境溫度）選一張表，再依其他群組的值查出下限 |
+| `target_from_group_max` | 依群組最大值查表得出目標 |
+| `pcie_card_floors` | 依插了哪些 PCIe 卡決定下限 |
+| `default_floor_on_missing_owner`／`set_target_on_missing_owner` | 提供感測器的服務掛掉時，退回預設下限或指定目標 |
+| `override_fan_target` | 條件成立時直接覆寫特定風扇的目標 |
+| `call_actions_based_on_timer` | 用計時器定期呼叫其他動作 |
+
+### hold 與 parameter
+
+兩個貫穿所有動作的機制：
+
+- **hold**：動作可以對下限或目標下 hold，例如「至少 18000」。其他動作不能把值設到 hold 以下，直到下 hold 的動作自己解除。多個 hold 同時存在時取最高的。這讓「缺風扇時一律高轉速」這種安全規則不會被溫度規則蓋掉。
+- **parameter**：動作之間交換資料的鍵值對。例如一個動作依 PCIe 卡算出 `pcie_floor_index`，另一個 `mapped_floor` 讀它查表。
+
+整體思路是**用下限保底，再依溫度往上加**：配置相關的規則（插了什麼卡、環境溫度、海拔）決定下限；溫度超標時用 net increase 往上推，溫度回落時用 net decrease 慢慢降回下限。
+
+### Profile 與散熱模式
+
+`profiles.json` 定義 profile 與啟用條件（目前支援 `all_of`：列出的 D-Bus 屬性全部符合才啟用）。事件可以標註屬於哪些 profile：**沒標 profile 的事件永遠生效**，有標的只在 profile 啟用時載入。
+
+zone 在 D-Bus 上提供 `xyz.openbmc_project.Control.ThermalMode`，使用者可以切換散熱模式，例如提高下限以應付 BMC 偵測不到的配置。
+
+## Fan monitor：有沒有壞
+
+fan monitor 判斷風扇是否正常運作，結果寫到 inventory 物件的 `xyz.openbmc_project.State.Decorator.OperationalStatus` `Functional`。
+
+### 判斷方法
+
+核心是**實際轉速有沒有跟上目標**。每個轉子（rotor，一顆風扇可能有前後兩個）的允許範圍是：
+
+```text
+下限 = target × (100 − deviation) / 100 × factor + offset
+上限 = target × (100 + deviation) / 100 × factor + offset
+```
+
+`deviation` 是允許偏差百分比，可以另外用 `upper_deviation` 設不同的上偏差。`factor`、`offset` 用來修正同一顆風扇的兩個轉子轉速本來就不同的情況，例如後轉子比前轉子快 1.45 倍。
+
+落在範圍外不會立刻判故障，有兩種判定方法：
+
+| method | 做法 |
+|---|---|
+| `timebased`（預設） | 連續超出範圍 `allowed_out_of_range_time` 秒才判故障；回到範圍內連續 `functional_delay` 秒才恢復 |
+| `count` | 上下計數器：每次超出範圍 +1、在範圍內 −1，累積到 `threshold` 判故障，降回 0 才恢復。適合時好時壞的風扇 |
+
+一顆風扇有幾個轉子故障才算整顆故障，由 `num_sensors_nonfunc_for_fan_nonfunc` 決定。
+
+### 開機與信任群組
+
+剛上電、主機剛關機、風扇控制器還沒初始化時，轉速讀值可能全是 0，此時判斷會誤報。monitor 有幾種保護：
+
+- **`monitor_start_delay`**：上電後延遲幾秒才開始監控。
+- **sensor trust group**：把一群轉速感測器分成一組，用 `NonzeroSpeed` 規則判斷能不能信任。**組裡全部讀到 0** 時，比較可能是讀取路徑出問題而不是所有風扇同時壞掉，於是整組暫停監控。
+
+### 錯誤與關機
+
+- **`fan_missing_error_delay`**：風扇不在位超過幾秒才記錯誤；不設就不記。
+- **`nonfunc_rotor_error_delay`**：轉子判定故障後延遲幾秒才記錯誤。
+- **`num_nonfunc_rotors_before_error`**：故障轉子數少於這個數時只記資訊等級事件，達到才記錯誤。
+
+`fault_handling.power_off_config` 定義關機規則：
+
+```json
+"fault_handling": {
+  "power_off_config": [
+    { "type": "hard", "cause": "missing_fan_frus", "count": 1,
+      "delay": 25, "state": "at_pgood" },
+    { "type": "soft", "cause": "nonfunc_fan_rotors", "count": 2,
+      "delay": 30, "state": "runtime" },
+    { "type": "epow", "cause": "nonfunc_fan_rotors", "count": 3,
+      "service_mode_delay": 300, "meltdown_delay": 300 }
+  ]
+}
+```
+
+| 欄位 | 選項 |
+|---|---|
+| `type` | `hard`：立即斷電；`soft`：請主機 OS 正常關機；`epow`：先發出即將斷電的警告，再倒數斷電 |
+| `cause` | `missing_fan_frus`：缺幾顆風扇；`nonfunc_fan_rotors`：壞幾個轉子；`fan_frus_with_nonfunc_rotors`：有壞轉子的風扇有幾顆 |
+| `state` | `at_pgood`：上電時就檢查，條件成立會擋住開機；`runtime`（預設）：主機運行後才檢查 |
+
+`epow` 是兩段式：條件成立後等 `service_mode_delay` 秒，期間若修好（例如換上風扇）就取消；時間到仍未修好，就設定 thermal alert 屬性，再等 `meltdown_delay` 秒強制斷電，這段**不可取消**。第一段時間就是給維修人員熱插拔換風扇用的。
+
+## Sensor monitor：溫度告警關機
+
+sensor monitor 的設定是 build 時決定的，沒有 JSON：
+
+- **ShutdownAlarmMonitor**：監看所有感測器的 `Sensor.Threshold.HardShutdown`、`SoftShutdown` 告警。告警成立後啟動計時器，時間到告警仍未解除就關機，並記錄事件。延遲由 build 選項 `sensor-monitor-hard-shutdown-delay`、`sensor-monitor-soft-shutdown-delay` 設定（毫秒）。
+- **ThresholdAlarmLogger**：Warning、Critical、PerformanceLoss 告警成立時記錄事件，解除時再記一筆資訊等級的事件。
+
+這一層補上 fan monitor 管不到的情況：風扇都正常，但某個元件還是過熱。
+
+## 除錯工具：fanctl
+
+`fanctl` 是 phosphor-fan-presence 附的命令列工具：
+
+```bash
+fanctl status            # 系統電源狀態、fan control service 狀態、各風扇概況
+fanctl get               # 每個轉子的目標與實際轉速
+fanctl set 10500         # 手動設定所有風扇目標（會停掉 phosphor-fan-control）
+fanctl set 8500 fan0_0   # 只設定指定的風扇
+fanctl resume            # 恢復自動控制（重新啟動 phosphor-fan-control）
+fanctl reload            # 重新載入 JSON 設定
+fanctl dump              # 讓 fan control 把內部狀態寫到 /tmp/fan_control_dump.json
+fanctl query_dump -s zones            # 各 zone 的目標、下限、目前的 hold
+fanctl query_dump -s flight_recorder  # 最近的重要事件，例如每次 zone 目標改變
+fanctl query_dump -s objects -n sensors/temperature -p Value  # object cache 裡的溫度
+```
+
+**`fanctl set` 會停掉整個 fan control service**，風扇停在手動設定的轉速。做完記得 `fanctl resume`。上游文件提醒：系統若還沒設定好自動控制，resume 前要先設一個安全的轉速。
+
+`query_dump -s zones` 最有用：直接看到每個 zone 目前的目標、下限，以及是**哪些 hold** 把轉速撐在那裡。風扇降不下來時，通常就是某個 hold 沒解除。
+
+## 常見問題
+
+- **風扇一直高轉速**：`fanctl query_dump -s zones` 看有哪些 hold。常見是某顆風扇被判定不在位（觸發缺風扇規則），或提供感測器的服務掛了（`*_on_missing_owner` 動作退回預設下限）。
+- **新風扇插上去還是顯示不在位**：用 tach 偵測時，風扇要真的轉起來才算在；用 GPIO 偵測時檢查 `gpio-keys` 的 device tree 與 `key` 編號。
+- **開機被擋住**：查 fan presence、fan control、fan monitor 的 journal。可能是找不到設定檔（`Compatible` 名稱對不上子目錄），或 `at_pgood` 的關機規則因缺風扇而成立。
+- **改了設定沒生效**：先確認 `/etc/phosphor-fan-presence/` 底下沒有舊的覆寫檔，再看 journal 的 `Loading` 確認實際載入的路徑。
+- **風扇被誤判故障**：調 `deviation`、`allowed_out_of_range_time`；兩個轉子轉速本來就不同時設 `factor`／`offset`；開機初期誤報就加 `monitor_start_delay` 或信任群組。
+
+## 參考
+
+- phosphor-fan-presence repo：https://github.com/openbmc/phosphor-fan-presence
+- Fan presence 設定：https://github.com/openbmc/phosphor-fan-presence/blob/master/docs/presence/README.md
+- Fan control 設定：https://github.com/openbmc/phosphor-fan-presence/blob/master/docs/control/README.md
+- Fan control 事件與動作：https://github.com/openbmc/phosphor-fan-presence/blob/master/docs/control/events.md
+- Fan monitor 設定：https://github.com/openbmc/phosphor-fan-presence/blob/master/docs/monitor/README.md
+- fanctl：https://github.com/openbmc/phosphor-fan-presence/blob/master/docs/control/fanctl/README.md
+- Control.ThermalMode 設計文件：https://github.com/openbmc/docs/blob/master/designs/thermal-control-modes.md
+
+相關筆記：[thermal](./thermal.md)、[pid_control](./pid_control.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)。
+
+---
+
 ## PID Control（phosphor-pid-control）
 
 
@@ -31907,7 +32486,7 @@ swampd 不確定狀況時，會讓 zone 進入 **failsafe**，把風扇拉到 `f
 
 ## 手動模式與 D-Bus 介面
 
-swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件（沒有任何 zone 時 `fanctrl` 底下是空的，journal 會印 `No fan zones, application pausing until new configuration`；QEMU bletchley 的預設 image 就是這樣，完整的 `busctl` 實測輸出見 [DbusPidZone 篇](./pid_control_zone.md#在-qemu-bletchley-上實測)）：
+swampd 的 bus name 是 `xyz.openbmc_project.State.FanCtrl`。每個 zone 一個物件（沒有任何 zone 時 `fanctrl` 底下是空的，journal 會印 `No fan zones, application pausing until new configuration`；QEMU bletchley 的預設 image 就是這樣，因為 PID 設定所依附的 baseboard 在 QEMU 裡認不出來，完整的 `busctl` 實測輸出見 [DbusPidZone 篇](./pid_control_zone.md#在-qemu-bletchley-上實測)）：
 
 ```bash
 busctl tree xyz.openbmc_project.State.FanCtrl
@@ -32337,7 +32916,7 @@ qemu-system-arm -m 512 -M bletchley-bmc -nographic \
 
 ### 預設是空的
 
-bletchley 的 Entity Manager 設定沒有任何 `Pid`／`Pid.Zone`／`Stepwise`，板子上也沒有 `config.json`，所以 swampd 起來之後什麼都不做：
+bletchley 的 PID 設定其實存在（upstream `bletchley_chassis.json` 裡有 1 個 `Pid`、1 個 `Pid.Zone`、4 個 `Stepwise`），但它的 probe 是 `FOUND('Bletchley Baseboard')`，而 baseboard 要靠 FRU 內容才認得出來，QEMU 沒有這份 FRU，整串設定都不會出現（細節見 [dbus-sensors 的實測](./dbus-sensors.md#daemon-都在跑但一顆感測器都沒有)）。板子上也沒有 `config.json`，所以 swampd 起來之後什麼都不做：
 
 ```console
 root@bletchley:~# journalctl -u phosphor-pid-control -o cat
@@ -34169,7 +34748,7 @@ OpenBMC 有兩套主要的風扇控制實作，平台擇一使用：
 
 | | phosphor-pid-control | phosphor-fan-control |
 |---|---|---|
-| repo | phosphor-pid-control | phosphor-fan-presence 的 `control/` |
+| repo | phosphor-pid-control | phosphor-fan-presence 的 `control/`（詳見 [phosphor-fan-presence](./phosphor-fan-presence.md)） |
 | 演算法 | PID 與 stepwise，兩層串接（thermal → fan） | 事件驅動：群組（一組 D-Bus 物件）＋ 觸發條件 ＋ 動作 |
 | 設定來源 | JSON，或 Entity Manager 的 `Pid`／`Stepwise` 設定 | JSON 設定檔（舊版用 build 時的 YAML，已棄用） |
 | 典型動作 | 每個控制器算 setpoint，zone 取最大值 | 依讀值查表設下限（`mapped_floor`）、依數量設目標（`count_state_target`）、逐步加減轉速（`net_target_increase`／`decrease`） |
@@ -34293,7 +34872,7 @@ active 40000
 - Linux thermal sysfs API：https://docs.kernel.org/driver-api/thermal/sysfs-api.html
 - Linux power allocator governor：https://docs.kernel.org/driver-api/thermal/power_allocator.html
 
-相關筆記：[pid_control](./pid_control.md)、[pid_control_zone](./pid_control_zone.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)、[ipmi](./ipmi.md)。
+相關筆記：[pid_control](./pid_control.md)、[pid_control_zone](./pid_control_zone.md)、[phosphor-fan-presence](./phosphor-fan-presence.md)、[dbus-sensors](./dbus-sensors.md)、[entity_manager](./entity_manager.md)、[hwmon](./hwmon.md)、[redfish](./redfish.md)、[ipmi](./ipmi.md)。
 
 ---
 
@@ -49104,7 +49683,7 @@ type='signal',interface='xyz.openbmc_project.Watchdog',member='Timeout'
 `CriticalAlarmHigh` 設成 true，monitor 只看到 virtual-sensor 發出的 `PropertiesChanged`，
 sel-logger 完全沒有動作。原因在上游：meta-facebook 在 2026-10-14 的 commit e072b78e17
 把 `log-threshold` 拿掉了，理由是門檻事件改由感測器服務自己產生。所以「sel-logger 負責記越限」
-是較早的分工，新平台不一定如此。
+是較早的分工，新平台不一定如此。下一節實際看 dbus-sensors 越限時發了什麼。
 
 **實驗：改 Host 狀態。** 一邊監聽，一邊把 host1 的 `CurrentHostState` 改成 Running，再改回 Off：
 
@@ -49182,6 +49761,97 @@ SEL 版本 `0x51`、**筆數 `0 0`**。phosphor-logging 裡明明有紀錄，IPM
 除錯時的教訓：事件「沒出現在 SEL」可能斷在三個地方——產生端沒發 signal、
 sel-logger 沒訂閱那種事件（build 選項）、或 ipmid 不從 phosphor-logging 讀 SEL。
 用 `busctl monitor` 可以直接看出斷在哪一段。
+
+### dbus-sensors 怎麼產生門檻事件
+
+上一節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
+
+**先讓 dbus-sensors 有一顆真的感測器。** QEMU 的 bletchley 模型在每條 I2C bus 上放了 TMP421 溫度晶片，
+但 entity-manager 的設定沒用到它們。entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，
+也會讀 `/etc/entity-manager/configurations`（`/etc` 是可寫的 overlay），所以放一份測試設定進去：
+
+```json
+{
+    "Exposes": [
+        {
+            "Address": "0x4f",
+            "Bus": 10,
+            "Name": "FP_TMP421_LOCAL",
+            "PowerState": "Always",
+            "Thresholds": [
+                {"Direction": "greater than", "Name": "upper critical", "Severity": 1, "Value": 40},
+                {"Direction": "greater than", "Name": "upper non critical", "Severity": 0, "Value": 35}
+            ],
+            "Type": "TMP421"
+        }
+    ],
+    "Name": "QEMU Test Board",
+    "Probe": "TRUE",
+    "Type": "Board"
+}
+```
+
+重啟 entity-manager 後，HwmonTempSensor 建出 `/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL`，
+帶 `Threshold.Critical`（40）與 `Threshold.Warning`（35）兩個 interface。跟前面的 virtual-sensor 不同，
+這裡的 `CriticalAlarmHigh` 等 alarm 屬性**不可寫**，只能讓讀值真的越限。
+
+**從 QEMU 外面改溫度。** QEMU 啟動時加 `-qmp unix:qmp.sock,server,nowait`，就能用 QMP 的 `qom-set`
+改晶片模型的屬性。TMP421 的 `temperature0` 單位是千分之一度：
+
+```json
+{"execute": "qom-set", "arguments": {"path": "/machine/unattached/device[41]", "property": "temperature0", "value": 42000}}
+```
+
+（`device[41]` 是哪一顆，是先對每顆 TMP421 設不同溫度、再對照 BMC 裡 `/sys/class/hwmon/*/temp1_input`
+找出來的。）依序設成 37 °C、42 °C、25 °C，HwmonTempSensor 每 0.5 秒讀一次，發出的訊息
+（`:1.601` 是 HwmonTempSensor，時間是 BMC 的時鐘）：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 32.926 | `PropertiesChanged` `Sensor.Value` → 36.938 | 讀到新值（TMP421 解析度 1/16 °C） |
+| 32.933 | `PropertiesChanged` `Threshold.Warning` → `WarningAlarmHigh` true | 越過 35 |
+| 32.933 | **`ThresholdAsserted`**（interface `Threshold.Warning`） | dbus-sensors 自己的 signal |
+| 38.973 | `PropertiesChanged` `Sensor.Value` → 41.938 | |
+| 38.977 | `PropertiesChanged` `CriticalAlarmHigh` true，接著 `ThresholdAsserted`（`Threshold.Critical`） | 越過 40 |
+| 53.949–53.950 | `Value` → 25 附近，`CriticalAlarmHigh`、`WarningAlarmHigh` 各自變回 false，各發一次 `ThresholdAsserted` | 解除也用同一個 signal，靠參數分辨 |
+
+`ThresholdAsserted` 的內容：
+
+```text
+‣ Type=signal  Sender=:1.601  Path=/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL  Interface=xyz.openbmc_project.Sensor.Threshold.Critical  Member=ThresholdAsserted
+  MESSAGE "sssbd" {
+          STRING "FP_TMP421_LOCAL";
+          STRING "xyz.openbmc_project.Sensor.Threshold.Critical";
+          STRING "CriticalAlarmHigh";
+          BOOLEAN true;
+          DOUBLE 41.938;
+  };
+```
+
+參數依序是感測器名稱、threshold interface、alarm 屬性名、assert 或 deassert、觸發時的讀值。
+對照 dbus-sensors 原始碼的 `assertThresholds()`：先 `set_property` 改 alarm 屬性（所以會有
+`PropertiesChanged`），改成功才另外送一個 `ThresholdAsserted`。同一個事件發兩種 signal，
+是因為 `PropertiesChanged` 只說「現在的狀態」，`ThresholdAsserted` 多帶了**觸發當下的讀值**，
+適合拿來寫事件紀錄。
+
+**誰在聽 `ThresholdAsserted`？** 上游 sel-logger 的門檻監聽訂的正是它
+（`type='signal', member='ThresholdAsserted'`），所以在有開 `log-threshold` 的平台上，
+資料流是「dbus-sensors 發 `ThresholdAsserted` → sel-logger 寫 SEL」。但這個 bletchley image 的
+sel-logger 沒有這段，在 BMC 的 `/usr/bin`、`/usr/sbin`、`/usr/libexec`、`/usr/lib` 與 ipmid 外掛裡搜尋，含有 `ThresholdAsserted` 字串的只有四支
+dbus-sensors daemon 自己。實驗前後 phosphor-logging 的紀錄數也都沒變。也就是說，**在這個 image 上，
+越限只改變了 D-Bus 上的 alarm 屬性與 signal，沒有任何服務把它變成一筆事件紀錄**。
+外部要知道越限，只能透過讀感測器的 alarm 狀態。
+
+**journal 裡的 log 會「用完」。** dbus-sensors 越限時會寫一行 INFO：
+
+```text
+hwmontempsensor[4290]: Sensor name: FP_TMP421_LOCAL, high threshold: 35.000000, assert value: 36.938000, raw data: nan
+```
+
+37 °C 時這行每 0.5 秒出現一次，出現 9 次後就停了；之後 42 °C 越過 critical 時一行都沒有。
+原因在原始碼：計數器 `cHiTrue` 是整個行程共用的 `static`，`assertLogCount` 是 10，
+`++cHiTrue < 10` 才印。所以**每個 daemon 從啟動到現在只會印前 9 次越限**，之後的越限在 journal 裡完全看不到。
+拿 journal 判斷「有沒有越限過」不可靠，要看 alarm 屬性或用 `busctl monitor` 抓 `ThresholdAsserted`。
 
 ### 前面講的限制在 OpenBMC 也成立
 
