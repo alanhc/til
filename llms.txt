@@ -153,7 +153,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Device Driver](https://alanhc.github.io/til/docs/BMC/device_driver): Linux driver 開發最常碰到的幾個名詞，先把它們的角色講清楚：
 - [porting pmbus driver](https://alanhc.github.io/til/docs/BMC/device_driver/porting_pmbus_driver): ![image](https://hackmd.io/_uploads/HkoDvihBgx.png)
 - [Device Tree](https://alanhc.github.io/til/docs/BMC/device_tree): x86 平台可以靠 ACPI 或 PCI 列舉自動發現硬體，但 **ARM 的嵌入式系統（BMC 就是）大多數週邊掛在 I2C、SPI、GPIO 上，是「不可列舉」的**——kernel 沒辦法自己問出「i2c-7 上 0x4c 位址接的是一顆 TMP75 溫度感測器」。
-- [Entity Manager](https://alanhc.github.io/til/docs/BMC/entity_manager): OpenBMC 用來「描述硬體並動態探測」的服務。用 JSON 檔描述一塊板子上有哪些元件（sensor、fan、FRU、電源等），開機時依偵測結果決定要啟用哪些設定。
+- [Entity Manager](https://alanhc.github.io/til/docs/BMC/entity_manager): entity-manager 是 OpenBMC 裡負責「**這台機器現在插了哪些硬體**」的服務。它本身不讀感測器、也不控制風扇，只做一件事：依 JSON 設定檔判斷哪些硬體存在，再把這些硬體的設定發佈到 D-Bus，讓其他 daemon 照著去工作。
 - [Event Log](https://alanhc.github.io/til/docs/BMC/event_log): OpenBMC 的事件/錯誤紀錄機制，把硬體與系統事件記成結構化 log，供本機除錯與遠端（Redfish）查詢。
 - [Redfish EventService](https://alanhc.github.io/til/docs/BMC/event_service): Redfish 的事件訂閱機制，讓管理端不必一直輪詢（polling），改由 BMC 在事件發生時主動送出通知（push style）。
 - [Flash 與韌體更新](https://alanhc.github.io/til/docs/BMC/flash): BMC 的韌體存在板上的 **SPI NOR flash**（常見 32MB / 64MB）。這顆 flash 同時放 u-boot、kernel、device tree 與 rootfs，所以「更新 BMC」實質上就是把新的 image 寫進這顆 flash 的某些區段。
