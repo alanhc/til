@@ -52,7 +52,10 @@ sidebar_position: 5
 | **`Exposes`** | Entity Manager JSON 中描述「該板提供哪些 sensor/裝置」的欄位 | [entity_manager](../BMC/entity_manager.md) |
 | **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `BOARD_PRODUCT_NAME`）以 regex 比對，命中才套用該設定。**`AND`／`OR` 沒有優先順序，嚴格從左到右**，混用時要加括號 | [entity_manager](../BMC/entity_manager.md) |
 | **`xyz.openbmc_project.Configuration.*`** | 探測成功後 Entity Manager 放上 D-Bus 的設定物件，供 dbus-sensors、phosphor-pid-control 等訂閱 | [entity_manager](../BMC/entity_manager.md) |
-| **dbus-sensors** | 訂閱 Entity Manager 設定、動態建立 sensor 的服務群 | [entity_manager](../BMC/entity_manager.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **dbus-sensors** | 訂閱 Entity Manager 設定、動態建立 sensor 的服務群；一類感測器一支 daemon，物件放在 `/xyz/openbmc_project/sensors/<種類>/<Name>` | [dbus-sensors](../BMC/dbus-sensors.md)、[entity_manager](../BMC/entity_manager.md)、[sensor_porting](../BMC/sensor_porting.md) |
+| **`PowerState`（dbus-sensors）** | 感測器何時讀：`Always`（預設）、`On`、`BiosPost`、`ChassisOn`；條件不成立時標 `Available = false`，不算故障 | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **`Available` vs `Functional`** | Sensor 物件上兩個狀態：`Available` 是「現在該不該有讀值」，`Functional` 是「感測器有沒有壞」；連續 5 次讀取失敗才把 `Functional` 設成 false | [dbus-sensors](../BMC/dbus-sensors.md) |
+| **Threshold `Severity`** | Entity Manager 門檻設定的等級：0 = Warning、1 = Critical、2–4 = PerformanceLoss／SoftShutdown／HardShutdown；hysteresis 未設時為量程 1% | [dbus-sensors](../BMC/dbus-sensors.md) |
 | **Entity Manager 的價值** | 同一份 image 支援多種板型；新增硬體多半只要加 JSON，不必改 C++ | [entity_manager](../BMC/entity_manager.md) |
 | **Entity（Entity Manager）** | 實體上獨立、可偵測、可插拔的元件（主機板、PSU、PCIe 卡）；刻意不用 FRU／Component 等已有窄定義的詞 | [entity_manager](../BMC/entity_manager.md) |
 | **偵測者／反應者（detector／reactor）** | Entity Manager 架構的兩端：偵測者（fru-device、peci-pcie、smbios-mdr、gpio-presence）把看到的硬體放上 D-Bus；反應者（dbus-sensors、phosphor-pid-control）讀設定去做事。entity-manager 本身只做中間的比對與發佈 | [entity_manager](../BMC/entity_manager.md) |

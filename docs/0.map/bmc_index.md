@@ -18,6 +18,7 @@ sidebar_position: 4
 | [OpenBMC 總覽](../BMC/openbmc.md) | 全貌：Yocto 建置（recipe `.bb`／`.bbappend`／`meta-layer`、build 產物與工作目錄路徑、唯讀 rofs + rwfs overlay），核心元件（phosphor-dbus-interfaces、entity-manager、phosphor-logging 與事件子系統），對外介面（Redfish、bmcweb 的 D-Bus→JSON 翻譯角色、SSE 長連線收事件） |
 | [D-Bus](../BMC/dbus.md) | OpenBMC 的通訊骨幹：service／object path／interface／member 四層定址，property·method·signal 三種成員；`busctl list`／`tree`／`introspect`／`get-property`／`call`／`monitor` 逐一示範，含 type signature 對照表；末段講如何用 YAML + sdbusplus 建立自己的 service |
 | [Entity Manager](../BMC/entity_manager.md) | 偵測者 → entity-manager → 反應者三角色分工；JSON 設定（`Probe`／`Exposes`／`Bind*`／`$bus`/`$index` 模板）、Probe 語法（AND/OR 無優先順序、`FOUND()`）、掃描與 debounce、D-Bus 路徑與 `Configuration.<Type>` 介面、自行建立 EEPROM／I2C mux、設定檔要 upstream 不放 meta layer、感測器沒出現的除錯順序 |
+| [dbus-sensors](../BMC/dbus-sensors.md) | entity-manager 的反應者：一類感測器一支 daemon（hwmontemp、psu、adc、fan、intelcpu、nvme、external…）；找設定 → 必要時 `new_device` → 從 hwmon 反查 bus/address → 輪詢；`/xyz/openbmc_project/sensors/<種類>/<Name>` 與 Sensor.Value／Threshold／Availability／OperationalStatus 介面；門檻 Severity 與 hysteresis、`PowerState`、連續 5 次失敗才判故障；風扇 PWM 交給 pid-control；除錯順序 |
 | [Yocto Project](../BMC/yocto.md) | OpenBMC 的 firmware image 建置框架：bitbake／recipe(`.bb`)／`.bbappend`／layer(`meta-*`)，`. setup <machine>` 後 `bitbake obmc-phosphor-image`，產物落在 `tmp/deploy/images/` |
 | [在自己的筆電上開機 NVIDIA GB200 NVL 的 BMC firmware](../BMC/gb200nvl-qemu.md) | **把上面那套 Yocto 流程實際跑一遍的完整紀錄**，對象是 OpenBMC 樹內 `meta-nvidia` 的 `gb200nvl-obmc`——真實資料中心平台的 BMC 設定，且 QEMU 自 10.1 起內建由 NVIDIA 送上游的 `gb200nvl-bmc` machine，不需要實體機櫃。先讀 machine conf 能得到什麼（flash 分割 64 MB、`require pldm.inc` 讓 PLDM／MCTP 是平台原生而非自己加、`QB_MACHINE` 直接寫好怎麼開）。三個坑：發行版的 QEMU 太舊而 **`bitbake qemu-system-native` 可以免 sudo 生一份 11.0.2**（該 recipe 沒有任何 machine patch，反過來證明 machine 已在 upstream）；編出來的 QEMU 要設 `LD_LIBRARY_PATH`，否則載到系統舊版 `libslirp` 而報 `SLIRP_4.9 not found`；30 GB RAM 配 `-j 16` 會被 OOM killer 砍掉 `cc1plus`，要降平行度並開 `BB_PRESSURE_MAX_MEMORY`。最後用 PLDM 交握驗證——**`pldmd` 自己就是 responder，不需要 host**，在 `lo` 上指派 EID 後 `pldmtool base GetPLDMTypes`，並把 raw 位元組對回 DSP0240 header 自行驗算。末節誠實劃線：這證明的是軟體側能力，不是硬體 bring-up 經驗 |
 | [Git / Gerrit Workflow](../BMC/git.md) | OpenBMC 上游的 Gerrit code review 流程：一個 commit = 一個 change，用 `git review` 推送、`Change-Id` 追蹤修訂、`Code-Review +2` 才可合併、每個 commit 要 `Signed-off-by` |
@@ -154,6 +155,7 @@ Schematic 判讀（i2c topology / address table）
    → hwmon                      ← 讀值怎麼出現在 /sys/class/hwmon
    → Sensor Porting             ← hwmon → dbus-sensors → entity manager → fru
    → Entity Manager             ← 用 JSON 描述硬體、動態探測
+   → dbus-sensors               ← 讀感測器放上 D-Bus 的反應者
    → PID Control / Thermal      ← 讓風扇跟著這顆 sensor 轉
 ```
 

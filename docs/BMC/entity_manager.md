@@ -238,4 +238,4 @@ busctl call xyz.openbmc_project.EntityManager \
 - D-Bus API：https://github.com/openbmc/entity-manager/blob/master/docs/entity_manager_dbus_api.md
 - 入門範例 My First Sensors：https://github.com/openbmc/entity-manager/blob/master/docs/my_first_sensors.md
 
-相關筆記：[sensor_porting](./sensor_porting.md)、[fru](./fru.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[hotplug](./hotplug.md)、[dbus](./dbus.md)。
+相關筆記：[dbus-sensors](./dbus-sensors.md)、[sensor_porting](./sensor_porting.md)、[fru](./fru.md)、[hwmon](./hwmon.md)、[pid_control](./pid_control.md)、[hotplug](./hotplug.md)、[dbus](./dbus.md)。

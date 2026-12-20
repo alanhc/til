@@ -124,6 +124,8 @@ FRU 資料格式細節見 [ipmi](./ipmi.md) 的 FRU 章節。
 
 ## dbus-sensors
 
+各 daemon 的運作細節、門檻、`PowerState` 與故障判定見 [dbus-sensors](./dbus-sensors.md)。
+
 **dbus-sensors** 是一組獨立的 daemon，每一支負責一類感測器，把讀值從 kernel（或直接從 I2C）搬到 D-Bus 上。
 
 常見的幾支：
@@ -138,7 +140,7 @@ FRU 資料格式細節見 [ipmi](./ipmi.md) 的 FRU 章節。
 
 運作方式：
 
-1. 監聽 entity-manager 在 D-Bus 上發出的 `InterfacesAdded` signal。
+1. 啟動時查詢、之後持續監聽 inventory 底下自己負責的 `xyz.openbmc_project.Configuration.<Type>` 設定變化。
 2. 看到自己負責的 `Type`（例如 `TMP75`）時，依設定裡的 bus/address 找到對應的 hwmon 路徑。
 3. 定時輪詢該 sysfs 檔案，把讀值寫成 D-Bus 上的 `xyz.openbmc_project.Sensor.Value` property。
 4. 讀值跨過門檻時，更新 `xyz.openbmc_project.Sensor.Threshold.*` 並發出事件。
