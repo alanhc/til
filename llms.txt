@@ -195,7 +195,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [systemd](https://alanhc.github.io/til/docs/BMC/systemd): **systemd** 是現代 Linux 的 init 系統與服務管理員，PID 1 就是它。OpenBMC 直接採用 systemd 管理所有背景服務：Redfish server、IPMI daemon、感測器監控、電源狀態機……全部都是 systemd unit。
 - [Telemetry、OpenTelemetry、BMC 與 Grafana/Loki 的關係](https://alanhc.github.io/til/docs/BMC/telemetry-otel-bmc-grafana): > 一句話總結：**Telemetry 是資料本身；OpenTelemetry 是收集與傳輸的標準和工具；BMC 是硬體層的資料來源之一；Loki / Prometheus / Tempo 負責存，Grafana 負責看。**
 - [韌體測試流程](https://alanhc.github.io/til/docs/BMC/testing): BMC 韌體驗證通常圍繞三件事展開：**test plan（測試計畫）→ functional testing（功能測試）→ report（測試報告）**。
-- [Thermal Management](https://alanhc.github.io/til/docs/BMC/thermal): BMC 的散熱管理：讀溫度感測器，依策略調整風扇轉速，在「不過熱」與「不吵/省電」之間取平衡。
+- [Thermal Management](https://alanhc.github.io/til/docs/BMC/thermal): 散熱管理要在三件事之間取平衡：**元件不過熱**、**風扇不要太吵**、**風扇本身不要太耗電**。風扇功耗大約跟轉速的三次方成正比，一直全速雖然最安全，代價是噪音和電費。
 - [Yocto Project](https://alanhc.github.io/til/docs/BMC/yocto): OpenBMC 用 **Yocto Project** 這套嵌入式 Linux build 框架來產生 BMC firmware image。它不是一個發行版，而是「幫你組出自己發行版」的工具鏈。
 - [回溯（Backtracking）](https://alanhc.github.io/til/docs/DSA/Backtracking): **回溯（Backtracking）** 是一種系統化窮舉所有可能的方法：一步步做選擇往下探，走到底或走不通就**退回上一步、還原狀態，換另一個選擇再試**。它本質上是帶「撤銷」動作的 DFS，是解決「列出所有排列 / 組合 / 子集 / 路徑」這類題目的萬用框架。面試裡只要你認得出題目在要「...
 - [二分搜尋（Binary Search）](https://alanhc.github.io/til/docs/DSA/Binary-Search): **二分搜尋（Binary Search）** 是「每次把搜尋範圍砍一半」的技巧，在有序資料上把 O(n) 的線性搜尋降到 **O(log n)**。概念人人會講，但真正在面試白板上寫對的人不多——因為它的難不在主概念，而在**邊界處理**。off-by-one、無窮迴圈、`lo`/`hi` ...
