@@ -811,6 +811,95 @@ hwmontempsensor[4290]: Sensor name: FP_TMP421_LOCAL, high threshold: 35.000000, 
 `++cHiTrue < 10` 才印。所以**每個 daemon 從啟動到現在只會印前 9 次越限**，之後的越限在 journal 裡完全看不到。
 拿 journal 判斷「有沒有越限過」不可靠，要看 alarm 屬性或用 `busctl monitor` 抓 `ThresholdAsserted`。
 
+### bmcweb 怎麼把感測器變成 Redfish
+
+最後看資料流的出口：Redfish 用戶端讀感測器時，bmcweb 在 D-Bus 上做了什麼。
+沿用上一節的 TMP421 測試感測器（QEMU 溫度設 30 °C），在 BMC 上直接 `curl` 本機的 bmcweb，
+同時監聽 bmcweb 那條連線（`:1.36`）收發的訊息：
+
+```bash
+busctl monitor --match "sender=:1.36" --match "destination=:1.36" > /tmp/bw.txt &
+curl -sk -u root:0penBmc \
+  https://localhost/redfish/v1/Chassis/QEMU_Test_Board/Sensors/temperature_FP_TMP421_LOCAL
+```
+
+```json
+{
+  "@odata.id": "/redfish/v1/Chassis/QEMU_Test_Board/Sensors/temperature_FP_TMP421_LOCAL",
+  "@odata.type": "#Sensor.v1_11_1.Sensor",
+  "Id": "temperature_FP_TMP421_LOCAL",
+  "Name": "FP TMP421 LOCAL",
+  "Reading": 29.938000000000002,
+  "ReadingRangeMax": 127.0,
+  "ReadingRangeMin": -128.0,
+  "ReadingType": "Temperature",
+  "ReadingUnits": "Cel",
+  "Status": {"Health": "OK", "State": "Enabled"},
+  "Thresholds": {
+    "LowerCaution": {"Reading": null},
+    "LowerCritical": {"Reading": null},
+    "UpperCaution": {"Reading": 35.0},
+    "UpperCritical": {"Reading": 40.0}
+  }
+}
+```
+
+**單一感測器：三個呼叫。**
+
+| 時間 | 呼叫 | 用途 |
+|---|---|---|
+| 28.374 | → `User.Manager`，`GetUserInfo("root")` | 檢查帳號狀態與權限（回 `priv-admin`、群組含 `redfish`） |
+| 28.449 | → mapper，`GetObject(path, ["xyz.openbmc_project.Sensor.Value"])` | 問這個 path 由哪個服務提供，回 `xyz.openbmc_project.HwmonTempSensor` |
+| 28.460 | → HwmonTempSensor，`GetAll("")` | interface 名稱給空字串，**一次拿回所有 interface 的所有屬性** |
+
+整個請求在 D-Bus 上花了約 0.1 秒。前面說過「polkit 不用，權限檢查在入口」，第一個呼叫就是那個入口：
+bmcweb 向 phosphor-user-manager 確認使用者，之後的 D-Bus 呼叫都是 bmcweb 以自己（root）的身分做的。
+
+Redfish 欄位幾乎是 D-Bus 屬性的直接翻譯：
+
+| Redfish | D-Bus |
+|---|---|
+| `Reading` | `Sensor.Value.Value` |
+| `ReadingRangeMax`／`Min` | `Sensor.Value.MaxValue`／`MinValue` |
+| `ReadingUnits` `Cel` | `Sensor.Value.Unit` = `...Unit.DegreesC` |
+| `Thresholds.UpperCaution` | `Threshold.Warning.WarningHigh` |
+| `Thresholds.UpperCritical` | `Threshold.Critical.CriticalHigh` |
+| `Status.Health` | 由 alarm 屬性推出來，見下 |
+| URL 裡的 `temperature_FP_TMP421_LOCAL` | object path 最後兩段 `temperature/FP_TMP421_LOCAL` |
+
+**感測器集合：靠 association 找。** 讀 `/redfish/v1/Chassis/QEMU_Test_Board/Sensors` 時，呼叫變成：
+
+1. mapper `GetSubTreePaths("/xyz/openbmc_project/inventory", 0, [Inventory.Item.Board, Inventory.Item.Chassis])`，
+   找出所有可當 Redfish Chassis 的 inventory 物件。
+2. 對 mapper 讀 `.../board/QEMU_Test_Board/all_sensors` 這個 object 的 `endpoints` 屬性，
+   回傳 `["/xyz/openbmc_project/sensors/temperature/FP_TMP421_LOCAL"]`。
+
+第 2 步的 object 不是誰手動建的。感測器自己有一個 `Associations` 屬性：
+
+```text
+.Associations  property  a(sss)  1 "chassis" "all_sensors" "/xyz/openbmc_project/inventory/system/board/QEMU_Test_Board"
+```
+
+意思是「我這端叫 `chassis`，對方那端叫 `all_sensors`，對方是 QEMU_Test_Board」。mapper 看到這個屬性，
+就在對方路徑底下建出 `all_sensors` 物件，`endpoints` 列出所有指向它的感測器。
+bmcweb 不用掃全部感測器再比對，問一次 association 就知道某個 chassis 有哪些感測器。
+
+**越限時 Health 跟著變。** 用 QMP 把溫度拉到 42 °C 再讀一次：
+
+```json
+"Reading": 41.938,
+"Status": {"Health": "Critical", "State": "Enabled"}
+```
+
+`Health` 是 bmcweb 讀 `CriticalAlarmHigh`／`WarningAlarmHigh` 等 alarm 屬性推出來的。
+上一節說這個 image 上沒有服務把越限變成事件紀錄；Redfish 用戶端要知道越限，就是靠這裡主動讀到
+`Health: Critical`。
+
+**沒有快取。** 監聽期間連續 GET 同一顆感測器 3 次，bmcweb 送出的是 3 次 `GetUserInfo`、
+3 次 `GetObject`、3 次 `GetAll`，每個請求都即時問一輪。在 QEMU 裡一次請求（含 TLS）約 0.35–0.55 秒。
+跟 pid-control 正好相反：pid-control 每 0.1 秒要用一次值，所以訂閱 signal 被動接收；
+bmcweb 只在有人問時才需要值，所以每次現問。同一顆感測器，兩種讀法都是合理的設計。
+
 ### 前面講的限制在 OpenBMC 也成立
 
 「不適合大量資料」在 OpenBMC 一樣適用。例如韌體更新時，bmcweb 把上傳的 image 寫成檔案，
