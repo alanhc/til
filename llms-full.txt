@@ -1733,7 +1733,11 @@ Android 平台架構
 
 | 名詞 | 說明 | 出處 |
 |---|---|---|
-| **bmcweb** | 實作 Redfish server 與 Web UI 的服務，把 D-Bus 上的資料對映成 Redfish 資源（HTTP/HTTPS） | [redfish](../BMC/redfish.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **bmcweb** | 實作 Redfish server 與 Web UI 的服務，把 D-Bus 上的資料對映成 Redfish 資源（HTTP/HTTPS）；單 process、asio 非同步、每個請求即時查 D-Bus 不快取 | [bmcweb](../BMC/bmcweb.md)、[redfish](../BMC/redfish.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **`BMCWEB_ROUTE`** | bmcweb 註冊路由的巨集：綁 URL、HTTP 方法與 `.privileges(...)`；權限表由 DMTF Privilege Registry 自動產生 | [bmcweb](../BMC/bmcweb.md) |
+| **X-Auth-Token** | Redfish session 認證：`POST /redfish/v1/SessionService/Sessions` 取得 token，之後放在標頭；bmcweb session 預設閒置 1800 秒逾時 | [bmcweb](../BMC/bmcweb.md) |
+| **`priv-admin`／`priv-operator`／`priv-user`** | OpenBMC 使用者角色，bmcweb 對到 Redfish 的 Administrator／Operator／ReadOnly；密碼過期時只剩 ConfigureSelf，必須先改密碼 | [bmcweb](../BMC/bmcweb.md) |
+| **`redfish` 群組** | bmcweb 的 PAM 設定要求本機帳號屬於這個群組才能登入 Redfish（LDAP 等遠端帳號跳過檢查） | [bmcweb](../BMC/bmcweb.md) |
 | **entity-manager** | 「描述硬體並動態探測」的服務。用 JSON 描述一塊板子有哪些 sensor/fan/FRU/電源，開機時依偵測結果決定啟用哪些設定 | [entity_manager](../BMC/entity_manager.md) |
 | **`Exposes`** | Entity Manager JSON 中描述「該板提供哪些 sensor/裝置」的欄位 | [entity_manager](../BMC/entity_manager.md) |
 | **`Probe`** | Entity Manager 的探測條件，常用 FRU EEPROM 內容（如 `BOARD_PRODUCT_NAME`）以 regex 比對，命中才套用該設定。**`AND`／`OR` 沒有優先順序，嚴格從左到右**，混用時要加括號 | [entity_manager](../BMC/entity_manager.md) |
@@ -1748,7 +1752,8 @@ Android 平台架構
 | **`FOUND()`** | Probe 運算元：指定名稱的設定已 Probe 成功才為真，讓機殼／子板設定依賴主機板 | [entity_manager](../BMC/entity_manager.md) |
 | **`Bind*`（如 `BindConnector`）** | Exposes 欄位：這筆紀錄要跟另一份設定裡同名紀錄合併才完整，典型是主機板上的風扇接頭＋機殼裡的風扇 | [entity_manager](../BMC/entity_manager.md) |
 | **`$bus`／`$address`／`$index`** | Entity Manager 模板變數，Probe 成功時代換成 FRU 所在 bus、位址、流水號，讓一份 JSON 涵蓋多個同款元件 | [entity_manager](../BMC/entity_manager.md) |
-| **`/var/configuration/system.json`** | Entity Manager 存下的完整偵測結果；韌體版本不變時開機會先沿用，再移除這次沒偵測到的裝置 | [entity_manager](../BMC/entity_manager.md) |
+| **`/var/configuration/system.json`** | Entity Manager 存下的完整偵測結果。韌體版本（同目錄 `version` 檔）沒變時，再次命中的裝置**直接沿用這裡的紀錄、不重讀 JSON**，所以在板子上改 JSON 或執行期改過門檻後，要停服務刪掉這個檔才會讀回設定檔 | [entity_manager](../BMC/entity_manager.md) |
+| **`ReScan`（Entity Manager）** | `xyz.openbmc_project.EntityManager` 上的 method，用啟動時載入的設定重跑一次 Probe；**不會重讀設定檔**，新增／刪除 JSON 要重啟服務 | [entity_manager](../BMC/entity_manager.md) |
 
 ### Yocto 建置
 
@@ -2298,7 +2303,7 @@ Android 平台架構
 |---|---|
 | [OpenBMC 總覽](../BMC/openbmc.md) | 全貌：Yocto 建置（recipe `.bb`／`.bbappend`／`meta-layer`、build 產物與工作目錄路徑、唯讀 rofs + rwfs overlay），核心元件（phosphor-dbus-interfaces、entity-manager、phosphor-logging 與事件子系統），對外介面（Redfish、bmcweb 的 D-Bus→JSON 翻譯角色、SSE 長連線收事件） |
 | [D-Bus](../BMC/dbus.md) | OpenBMC 的通訊骨幹：service／object path／interface／member 四層定址，property·method·signal 三種成員；`busctl list`／`tree`／`introspect`／`get-property`／`call`／`monitor` 逐一示範，含 type signature 對照表；末段講如何用 YAML + sdbusplus 建立自己的 service |
-| [Entity Manager](../BMC/entity_manager.md) | 偵測者 → entity-manager → 反應者三角色分工；JSON 設定（`Probe`／`Exposes`／`Bind*`／`$bus`/`$index` 模板）、Probe 語法（AND/OR 無優先順序、`FOUND()`）、掃描與 debounce、D-Bus 路徑與 `Configuration.<Type>` 介面、自行建立 EEPROM／I2C mux、設定檔要 upstream 不放 meta layer、感測器沒出現的除錯順序 |
+| [Entity Manager](../BMC/entity_manager.md) | 偵測者 → entity-manager → 反應者三角色分工；JSON 設定（`Probe`／`Exposes`／`Bind*`／`$bus`/`$index` 模板）、Probe 語法（AND/OR 無優先順序、`FOUND()`）、掃描與 debounce、D-Bus 路徑與 `Configuration.<Type>` 介面、自行建立 EEPROM／I2C mux、設定檔要 upstream 不放 meta layer、感測器沒出現的除錯順序。**附 QEMU bletchley 實測**：FruDevice 空的所以主機板／機殼設定都不成立，只有靠 Settings 的 `Asset.Model` 命中的 front panel；改 `Model` 約 0.5 秒換成另一份同名設定；`Thresholds0..3` 介面、`probed_by` association、`system.json` key 規則；自訂設定驗證 **`TRUE OR FALSE AND FALSE` 不成立**（從左到右）、語法錯誤只跳過該份、自建 24c02；**快取會沿用舊紀錄：改 JSON 不生效、執行期改的門檻重啟後還在，要刪 `system.json`**；`ReScan` 不重讀檔案、移除設定不會刪 I2C 裝置 |
 | [dbus-sensors](../BMC/dbus-sensors.md) | entity-manager 的反應者：一類感測器一支 daemon（hwmontemp、psu、adc、fan、intelcpu、nvme、external…）；找設定 → 必要時 `new_device` → 從 hwmon 反查 bus/address → 輪詢；`/xyz/openbmc_project/sensors/<種類>/<Name>` 與 Sensor.Value／Threshold／Availability／OperationalStatus 介面；門檻 Severity 與 hysteresis、`PowerState`、連續 5 次失敗才判故障；風扇 PWM 交給 pid-control；除錯順序。**附 QEMU bletchley 實測**：kernel 有 10 顆 TMP421 但 D-Bus 上一顆都沒有（baseboard 靠 FRU 認不出來）；放 `/etc/entity-manager/configurations` 自訂設定讓感測器出現、`Name1` 對應第二通道；用 QEMU monitor `qom-set` 改溫度量出約 0.4 秒延遲；**預設遲滯 = 量程 × 1%（TMP421 是 2.55 °C）**實測；門檻 log 是 process 共用 static 計數器**只印 9 次**；`PowerState` 寫死查 `State.Host0`，多主機的 bletchley 永遠讀不到；unbind 後約 2.3 秒才判故障、之前讀值停在最後一個好的值，rebind 不會自動恢復 |
 | [Yocto Project](../BMC/yocto.md) | OpenBMC 的 firmware image 建置框架：bitbake／recipe(`.bb`)／`.bbappend`／layer(`meta-*`)，`. setup <machine>` 後 `bitbake obmc-phosphor-image`，產物落在 `tmp/deploy/images/` |
 | [在自己的筆電上開機 NVIDIA GB200 NVL 的 BMC firmware](../BMC/gb200nvl-qemu.md) | **把上面那套 Yocto 流程實際跑一遍的完整紀錄**，對象是 OpenBMC 樹內 `meta-nvidia` 的 `gb200nvl-obmc`——真實資料中心平台的 BMC 設定，且 QEMU 自 10.1 起內建由 NVIDIA 送上游的 `gb200nvl-bmc` machine，不需要實體機櫃。先讀 machine conf 能得到什麼（flash 分割 64 MB、`require pldm.inc` 讓 PLDM／MCTP 是平台原生而非自己加、`QB_MACHINE` 直接寫好怎麼開）。三個坑：發行版的 QEMU 太舊而 **`bitbake qemu-system-native` 可以免 sudo 生一份 11.0.2**（該 recipe 沒有任何 machine patch，反過來證明 machine 已在 upstream）；編出來的 QEMU 要設 `LD_LIBRARY_PATH`，否則載到系統舊版 `libslirp` 而報 `SLIRP_4.9 not found`；30 GB RAM 配 `-j 16` 會被 OOM killer 砍掉 `cc1plus`，要降平行度並開 `BB_PRESSURE_MAX_MEMORY`。最後用 PLDM 交握驗證——**`pldmd` 自己就是 responder，不需要 host**，在 `lo` 上指派 EID 後 `pldmtool base GetPLDMTypes`，並把 raw 位元組對回 DSP0240 header 自行驗算。末節誠實劃線：這證明的是軟體側能力，不是硬體 bring-up 經驗 |
@@ -2315,6 +2320,7 @@ Android 平台架構
 | [IPMI 驗證實戰（二）：各命令類別的測試重點](../BMC/ipmi-validation-2-commands.md) | 依 NetFn 逐類整理命令、`ipmitool` 用法與測試重點：App（Device ID、Watchdog 的 byte 定義與觸發驗證、Session／Cipher Suite 安全檢查、User 權限）、Chassis（電源控制、Power Restore Policy 拔插 AC、Restart Cause、Boot Options）、Sensor／Event（人為觸發 UNC event）、Storage（FRU 先備份、SDR、SEL 的 Reservation ID 與 Clear 流程）、Transport（LAN、SOL baud rate）、DCMI |
 | [IPMI 驗證實戰（三）：OEM 命令、韌體更新與命令速查](../BMC/ipmi-validation-3-firmware-cheatsheet.md) | OEM 命令（NetFn `0x2E` 帶 IANA、`0x30`–`0x3F`）的測試原則；韌體更新的測試矩陣（升降版 × in-band／out-of-band × 主機狀態 × 對象 × 異常情境）與燒錄後檢查項；整個系列的 `ipmitool` 速查與結語 |
 | [Redfish](../BMC/redfish.md) | DMTF 的 RESTful 管理介面（HTTPS + JSON），資源導向、標準動詞，目標取代 IPMI；OpenBMC 由 bmcweb 把 D-Bus 資料對映成 `/redfish/v1/` 底下的 Systems／Chassis／Managers 等資源 |
+| [bmcweb](../BMC/bmcweb.md) | OpenBMC 的 web server 與 Redfish 翻譯層：提供的介面（Redfish、Web UI、KVM、console、虛擬媒體，Phosphor REST 預設關）；**單 process 非同步、不快取**、`BMCWEB_ROUTE` 與從 DMTF 產生的權限表、D-Bus 使用準則（單一實作直呼、多實作問 mapper、缺介面不算錯）；四種認證、**本機帳號須在 `redfish` 群組**、角色對應 Redfish 權限、**密碼過期只剩 ConfigureSelf**；443 socket activation、自產自簽憑證；`$expand`／`$filter` 預設關、事件、舊資源淘汰、OEM、aggregation；`curl` 範例與 401／403／404／500 對照 |
 | [Redfish EventService](../BMC/event_service.md) | Redfish 事件訂閱機制：`POST` 到 `EventService/Subscriptions` 帶 `Destination` 與過濾條件，事件發生時 BMC 主動推送，免管理端輪詢；遞送方式分 push(webhook) 與 SSE |
 | [Server-Sent Events (SSE)](../BMC/sse.md) | 基於 HTTP 的單向串流（`text/event-stream`），client 開一條長連線即時收事件，免預先註冊 webhook destination；比 WebSocket 簡單但只能單向 |
 | [SOL（Serial over LAN）](../BMC/sol.md) | 概念與運作要點：BMC 把 host serial 封進 IPMI over LAN（RMCP+、UDP 623）轉給遠端 client，`ipmitool -I lanplus ... sol activate` 啟用，跳脫序列 `~.` |
@@ -25989,6 +25995,226 @@ for f in $(find /tmp/am -name '*.c'); do n=$(scripts/kernel-doc -none "$f" 2>&1 
 
 ---
 
+## bmcweb
+
+
+bmcweb 是 OpenBMC 的 web server，BMC 對外的 HTTPS 入口都在它身上：Redfish API、Web UI、KVM、序列埠主控台、虛擬媒體。上游 README 對自己的描述是「什麼都做的嵌入式 web server」。
+
+它最重要的角色是**翻譯層**：把 Redfish 請求翻成 D-Bus 呼叫，把 D-Bus 回來的資料組成 Redfish JSON。感測器讀值、開關機狀態、韌體版本都不是 bmcweb 自己知道的，而是每次請求時去問 D-Bus 上對應的 daemon。這也是為什麼移植感測器只要做到「上 D-Bus」，Redfish 就自動有了。
+
+Redfish 標準本身見 [Redfish](./redfish.md)；bmcweb 讀一顆感測器時在 D-Bus 上實際做了哪些呼叫，有 QEMU 實測，見 [D-Bus 篇](../Linux/dbus.md#bmcweb-怎麼把感測器變成-redfish)。
+
+## 提供哪些介面
+
+| 介面 | 路徑 | 預設 | 說明 |
+|---|---|---|---|
+| Redfish | `/redfish/v1/...` | 開 | DMTF 標準管理 API，主要功能 |
+| 靜態檔案 | `/` | 開 | 託管 Web UI（webui-vue）的前端檔案 |
+| KVM | `/kvm/0` | 開 | WebSocket 上跑 RFB（VNC）協定，搭配 Web UI 做遠端畫面 |
+| 序列埠主控台 | `/console0`、`/console/<名稱>` | 開 | WebSocket 轉接主機的 serial console |
+| 虛擬媒體 | `/vm/0/0`、`/nbd/<id>` | 開 | WebSocket 把用戶端的映像檔掛給主機當光碟或 USB |
+| Phosphor REST | `/xyz/openbmc_project/...` | **關** | 直接對應 D-Bus 物件路徑的舊 REST API |
+
+每一項都是 meson build 選項，平台可以只開需要的。早期 OpenBMC 主要靠 Phosphor REST 直接讀寫 D-Bus，現在預設關閉，對外以 Redfish 為準。
+
+## 架構
+
+### 單一 process、非同步
+
+bmcweb 是**一個 process、單執行緒**，用 boost::asio 做非同步 I/O，HTTP 層用 boost::beast：
+
+- 收到請求後，D-Bus 呼叫全部是非同步的。發出呼叫就把 callback 掛上，回到事件迴圈處理別的請求，D-Bus 回應到了再接著組 JSON。
+- 一個 Redfish 資源常需要問好幾個 daemon，例如 `/redfish/v1/Systems/system` 要問電源狀態、BIOS 版本、CPU 與記憶體摘要。這些呼叫並行發出，全部回來才送出 response。
+- **任何阻塞操作都會卡住所有使用者**，所以程式碼規範禁止 blocking call。上游的常見錯誤清單專門有一條講這個。
+
+上游的效能目標（以 AST2500 為基準）：binary 加靜態檔案小於 1 MB、記憶體常駐低於 10 MB、啟動時間小於 1 秒。
+
+### 不做快取
+
+bmcweb 刻意**不快取**會變動的資料，每個請求都即時查 D-Bus。開發準則把「不要長期佔用系統資源（例如快取感測器值）」列為設計原則。好處是資料永遠是最新的、記憶體用量固定；代價是每個請求都有 D-Bus 往返的延遲。
+
+### 路由與 handler
+
+每個 Redfish 資源用一個 `BMCWEB_ROUTE` 註冊，綁定 URL、HTTP 方法與所需權限：
+
+```cpp
+BMCWEB_ROUTE(app, "/redfish/v1/Chassis/<str>/ThermalSubsystem/")
+    .privileges(redfish::privileges::getThermalSubsystem)
+    .methods(boost::beast::http::verb::get)(std::bind_front(
+        handleThermalSubsystemCollectionGet, std::ref(app)));
+```
+
+- `<str>` 是路徑參數，會傳進 handler（這裡是 chassis ID）。
+- `.privileges(...)` 指定權限。權限表是從 DMTF 的 **Privilege Registry** 自動產生的，不是手寫的。
+- handler 裡先呼叫 `setUpRedfishRoute()` 處理共通的 query 參數與標頭，再去查 D-Bus。
+
+Redfish 的 schema、message registry、enum 也都用 `scripts/` 底下的工具從 DMTF 的定義檔產生，確保欄位名稱與型別跟標準一致。
+
+### 怎麼找到 D-Bus 上的資料
+
+上游的 D-Bus 使用準則：
+
+- 預期只會有一個實作的功能（網路設定、使用者管理），**直接用 well-known name 呼叫**對應 daemon。
+- 可能有多個實作的功能（感測器、CPU、記憶體），**先問 ObjectMapper** 誰提供這個介面，再去呼叫。
+- D-Bus 上缺某個介面或屬性**不算錯誤**，只是 Redfish 回應裡少那些欄位。屬性型別跟介面定義對不上，才回 500。
+- 輸入驗證交給 daemon：bmcweb 照 D-Bus 介面定義傳值，值合不合理由提供介面的 daemon 判斷並回錯誤碼。這樣 Redfish、IPMI 等多個入口不必各寫一次驗證。
+
+感測器、inventory 之間的關係靠 ObjectMapper 的 **association** 查，例如 chassis 的 `all_sensors` 列出所屬所有感測器。
+
+## 認證
+
+| 方式 | 用法 | 適合 |
+|---|---|---|
+| Basic | 每個請求帶 `Authorization: Basic ...` | 腳本、`curl` 快速測試 |
+| Session + X-Auth-Token | `POST /redfish/v1/SessionService/Sessions` 取得 token，之後帶 `X-Auth-Token` 標頭 | 正式的 Redfish 用戶端，符合 DSP0266 |
+| Cookie | 登入後由瀏覽器帶 cookie | Web UI |
+| Mutual TLS | 用戶端出示憑證，從憑證欄位對應到使用者 | 自動化管理系統，不用密碼 |
+
+幾個實作細節：
+
+- 帳號密碼一律交給 **PAM** 驗證，平台可以換成 LDAP 等其他後端。
+- PAM 設定要求**本機帳號必須在 `redfish` 群組**才能登入（LDAP 等遠端帳號跳過這項檢查）。帳號明明存在卻登不進 Redfish，先查群組。
+- session 預設閒置 **1800 秒**逾時，可從 `SessionService` 調整。
+- session 等需要跨重啟保存的資料放在 `bmcweb_persistent_data.json`。
+- 各認證方式可以在 build 時關掉，也可以在執行期透過 Redfish API 啟用或停用。
+- 用 cookie 認證時有 CSRF 保護，修改類請求要在 `X-XSRF-TOKEN` 標頭帶登入時拿到的 token。
+
+## 授權
+
+授權在**路由時**決定，每個路由各自檢查。OpenBMC 的使用者角色由 phosphor-user-manager 管理，bmcweb 把角色對到 Redfish 權限：
+
+| OpenBMC 角色 | Redfish 角色 | 權限 |
+|---|---|---|
+| `priv-admin` | Administrator | Login、ConfigureManager、ConfigureUsers、ConfigureComponents、ConfigureSelf |
+| `priv-operator` | Operator | Login、ConfigureComponents、ConfigureSelf |
+| `priv-user` | ReadOnly | Login、ConfigureSelf |
+
+**密碼過期的帳號只剩 ConfigureSelf**，其他請求一律回 403，並在訊息裡指向 `AccountService/Accounts/<自己>`，要求先改密碼。很多 image 的預設帳號第一次登入就是這個狀態，看到 `PasswordChangeRequired` 不是 bug。
+
+不屬於 Redfish 的功能（KVM、序列埠等）對應到最接近的 Redfish 權限。序列埠主控台另外看使用者是否在 `hostconsole` 群組。
+
+## TLS 與連線
+
+- 預設監聽 **443**，以 systemd socket activation 啟動：`bmcweb.socket` 先佔住 port，有連線進來才帶起 `bmcweb.service`。
+- 可以用 `additional-ports` 等選項開額外的 port，各自指定協定（HTTP／HTTPS）、綁定的網路介面與認證要求。例如只在內部管理網路介面上開不需要 TLS 的 port。
+- 憑證在 `/etc/ssl/certs/https/server.pem`。**找不到可用憑證時，bmcweb 會在啟動時自己產生自簽憑證**，所以新機器上 `curl` 要加 `-k`。正式部署透過 Redfish 的 `CertificateService` 換上正式憑證。
+- TLS 設定採用 Mozilla 的 `modern` profile，可改成 `intermediate` 以相容較舊的用戶端。
+- 支援 HTTP/2（TLS 上用 ALPN 協商）與 zstd／gzip 壓縮。
+- service 設了 systemd watchdog（預設 120 秒），事件迴圈卡死時會被重啟。
+
+## Redfish 功能面的幾個重點
+
+### Query 參數
+
+| 參數 | 狀態 |
+|---|---|
+| `only`、`$select`、`$top`、`$skip` | 支援 |
+| `$expand`、`$filter` | 需開 `insecure-enable-redfish-query`，**預設關閉** |
+
+`$expand` 一次展開整棵資源樹，會在 BMC 上產生大量並行的 D-Bus 查詢。上游認為它還沒經過足夠的極限測試，不建議在正式環境開，所以選項名稱刻意帶 `insecure`。用戶端工具若依賴 `$expand`，在 OpenBMC 上要改成逐一 GET。
+
+### 事件
+
+`EventService` 支援兩種推送方式：
+
+- **SSE**：用戶端連上串流端點，長連線接收事件，見 [SSE](./sse.md)。
+- **Push**：用戶端註冊訂閱，bmcweb 主動 POST 到用戶端提供的 URL。走未加密 HTTP 的推送屬於 build 選項 `insecure-push-style-notification`，預設關閉。
+
+訂閱方式與過濾條件見 [Event Service](./event_service.md)。
+
+### 舊資源與新資源
+
+bmcweb 會逐步淘汰被 DMTF 取代的舊資源，例如 `Chassis/<id>/Thermal` 與 `Power` 已改成 `ThermalSubsystem`、`PowerSubsystem`，舊的預設關閉（見 [Thermal Management](./thermal.md#redfish)）。上游的相容性原則是：新增屬性、新增集合成員、schema 版本升級不算破壞相容；移除或改名才需要事先公告、通常保留選項讓平台開回舊行為。
+
+### OEM 擴充
+
+標準沒有涵蓋的功能放在 `Oem` 底下，例如 `Managers/bmc` 的 `Oem/OpenBmc/Fan` 用來讀寫 phosphor-pid-control 的設定。上游有專門的 OEM schema 規範，要求 OEM 擴充也要有正式的 schema 定義。
+
+### Aggregation
+
+`redfish-aggregation` 選項開啟後，bmcweb 可以把其他 BMC（satellite）的資源合併到自己的 Redfish 樹裡，讓用戶端只連一個入口。satellite 的連線資訊由 Entity Manager 以 `SatelliteController` 類型的設定提供。目前預設關閉，satellite 認證只支援 `None`。
+
+## URI 裡的名稱
+
+Redfish 路徑裡有幾個 OpenBMC 固定的名稱：
+
+| 路徑 | 預設名稱 | 對應 |
+|---|---|---|
+| `/redfish/v1/Systems/<id>` | `system` | 主機 |
+| `/redfish/v1/Managers/<id>` | `bmc` | BMC 本身 |
+| `/redfish/v1/Chassis/<id>` | inventory 物件名稱 | Entity Manager 發佈的 Board、Chassis 等物件 |
+
+`system` 和 `bmc` 可以用 build 選項改名。Chassis ID 則來自 inventory，所以**同一份 image 在不同硬體上 Chassis ID 可能不同**，用戶端不該寫死，應該先 GET 集合再取成員。
+
+## 常用操作
+
+```bash
+BMC=https://<bmc-ip>
+
+# 服務根目錄，不需認證
+curl -k $BMC/redfish/v1/
+
+# Basic 認證讀主機狀態
+curl -k -u root:<password> $BMC/redfish/v1/Systems/system
+
+# 建 session，從回應標頭取 X-Auth-Token
+curl -k -i -X POST $BMC/redfish/v1/SessionService/Sessions \
+  -H "Content-Type: application/json" \
+  -d '{"UserName":"root","Password":"<password>"}'
+
+# 用 token 讀感測器
+curl -k -H "X-Auth-Token: <token>" $BMC/redfish/v1/Chassis/<id>/Sensors
+
+# 開機
+curl -k -u root:<password> -X POST \
+  $BMC/redfish/v1/Systems/system/Actions/ComputerSystem.Reset \
+  -H "Content-Type: application/json" -d '{"ResetType":"On"}'
+
+# 只取需要的欄位
+curl -k -u root:<password> "$BMC/redfish/v1/Systems/system?\$select=PowerState,Status"
+```
+
+修改類請求（POST、PATCH）必須帶 `Content-Type: application/json`，否則會被拒絕。
+
+## 除錯
+
+```bash
+# BMC 上看 bmcweb 的 log
+journalctl -u bmcweb -f
+
+# 看 bmcweb 在 D-Bus 上做了什麼（先用 busctl 找出 bmcweb 的 unique name）
+busctl monitor --match "sender=:1.NN" --match "destination=:1.NN"
+```
+
+log 等級由 build 選項 `bmcweb-logging` 決定，預設只記錯誤。要看每個請求的細節，得用 `debug` 等級重新 build。
+
+| 症狀 | 先查 |
+|---|---|
+| 401 | 帳號密碼、帳號是否在 `redfish` 群組、該認證方式是否被停用 |
+| 403 | 角色權限不足；或密碼過期，只能改密碼 |
+| 404 | URI 結尾、資源 ID 是否正確（Chassis ID 依平台而定）；相關功能是否在 build 時關掉 |
+| 欄位缺漏 | D-Bus 上提供該資料的 daemon 有沒有在跑、介面有沒有出現（`busctl tree`） |
+| 500 | 某個 daemon 回了型別不符的屬性，或 bmcweb 自己出錯，看 journal |
+| 回應很慢 | 某個 D-Bus daemon 回得慢；bmcweb 每次請求都即時查，沒有快取可擋 |
+| 憑證警告 | 還在用 bmcweb 自產的自簽憑證 |
+
+驗證 Redfish 實作是否符合標準，可以用 DMTF 的 Redfish-Service-Validator 對著 BMC 跑。
+
+## 參考
+
+- bmcweb repo：https://github.com/openbmc/bmcweb
+- 開發準則（DEVELOPING.md）：https://github.com/openbmc/bmcweb/blob/master/DEVELOPING.md
+- D-Bus 使用準則：https://github.com/openbmc/bmcweb/blob/master/docs/DBUS_USAGE.md
+- 常見錯誤：https://github.com/openbmc/bmcweb/blob/master/docs/COMMON_ERRORS.md
+- Redfish 支援清單：https://github.com/openbmc/bmcweb/blob/master/docs/Redfish.md
+- Aggregation：https://github.com/openbmc/bmcweb/blob/master/docs/AGGREGATION.md
+- DMTF Redfish：https://www.dmtf.org/standards/redfish
+- Redfish-Service-Validator：https://github.com/DMTF/Redfish-Service-Validator
+
+相關筆記：[redfish](./redfish.md)、[sse](./sse.md)、[event_service](./event_service.md)、[openbmc](./openbmc.md)、[dbus](./dbus.md)、[Linux/dbus](../Linux/dbus.md)、[dbus-sensors](./dbus-sensors.md)、[thermal](./thermal.md)。
+
+---
+
 ## BMC 開機流程
 
 
@@ -28138,9 +28364,9 @@ gpio-presence──┘                                          └── ...
 幾個實作細節值得知道：
 
 - **重新掃描有 500 ms 的 debounce**。fru-device 開機時會一口氣丟出大量物件，若每個都觸發一次掃描會很浪費，所以等訊號平息後才掃。
-- **開機先沿用上次的結果**。韌體版本沒變時，entity-manager 啟動會先載入上次存下的 `system.json`，讓感測器盡早出現；掃描完成約 10 秒後，再把這次沒偵測到的舊裝置移除，並記錄為「裝置被移除」。這個快取由 build 選項 `new-device-detection` 控制，預設開啟。
+- **開機時參考上次的結果**。韌體版本沒變時，entity-manager 啟動會載入上次存下的 `system.json` 當基準。這次掃描命中、而且 key 跟快取相同的裝置，**直接沿用快取裡那筆紀錄**，不重新讀 JSON。快取裡有、這次沒命中的裝置，掃描完成約 10 秒後記錄為「裝置被移除」。這個快取由 build 選項 `new-device-detection` 控制，預設開啟。副作用見下方實測。
 - **只做最小變動**。上游需求寫明支援多次偵測，例如主機上電、硬碟或 PSU 熱插拔，每次只新增或移除有變化的部分，不會整個重建。
-- **可以手動觸發**：entity-manager 在 D-Bus 上提供 `ReScan` method。
+- **可以手動觸發**：entity-manager 在 D-Bus 上提供 `ReScan` method。它只用啟動時載入的設定重跑一次 Probe，**不會重讀設定檔**。
 
 ## D-Bus 上的樣子
 
@@ -28216,6 +28442,172 @@ busctl call xyz.openbmc_project.EntityManager \
 4. **混用 AND / OR？** 確認從左到右的計算結果是你要的，不確定就加括號。
 5. **entity-manager 有沒有發佈？** 看 `busctl tree xyz.openbmc_project.EntityManager` 或 `/var/configuration/system.json`。
 6. **反應者有沒有接手？** 設定已在 D-Bus 上但沒有感測器，問題就在 dbus-sensors 那層，例如 `Type` 拼錯或該 daemon 沒裝進 image。
+
+## 在 QEMU bletchley 上實測
+
+環境：OpenBMC CI 的 bletchley image（`3.2.0-dev`，2026-12）跑在 QEMU 裡，entity-manager 原始碼對照 commit 9ec4d47。取得 image 與開機的方法見 [dbus-sensors 的實測](./dbus-sensors.md#在-qemu-bletchley-上實測)。
+
+### 偵測鏈斷在第一環
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.FruDevice
+/
+/xyz
+/xyz/openbmc_project
+/xyz/openbmc_project/FruDevice
+```
+
+FruDevice 什麼都沒掃到：QEMU 模擬的 EEPROM 裡沒有合法的 IPMI FRU 內容。bletchley 主機板的設定檔 Probe 寫的是 `FruDevice({'BOARD_PRODUCT_NAME': ...})`，所以主機板、以及用 `FOUND('Bletchley Baseboard')` 依附它的機殼設定（風扇、PID）全部不會成立。這正是除錯清單的第 1 步。
+
+### 唯一命中的設定：front panel
+
+開機後 entity-manager 只發佈了一份設定：
+
+```console
+root@bletchley:~# journalctl -u xyz.openbmc_project.EntityManager -o short-monotonic | grep -v MESSAGE_ID
+[   63.02] systemd[1]: Starting Entity Manager...
+[   69.74] systemd[1]: Started Entity Manager.
+[   81.13] entity-manager[970]: Clearing previous configuration
+[   82.80] entity-manager[970]: Probe path added: /xyz/openbmc_project/inventory/system/chassis0/frontpanel probed_by /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board boards config
+[   84.59] entity-manager[970]: Inventory Added: Bletchley Front Panel Board
+```
+
+上游 `bletchley_frontpanel.json` 有兩份同名設定，Probe 不是看 FRU，而是看 `Inventory.Decorator.Asset` 的 `Model`：
+
+```json
+"Probe": "xyz.openbmc_project.Inventory.Decorator.Asset({'Model': 'Bletchley_FPB_SI7021'})"
+```
+
+（另一份比對 `Bletchley_FPB_HDC1080`，Exposes 換成 HDC1080。）這個 `Model` 屬性由 settings daemon 提供，而且可寫：
+
+```console
+root@bletchley:~# busctl get-property xyz.openbmc_project.Settings \
+    /xyz/openbmc_project/inventory/system/chassis0/frontpanel \
+    xyz.openbmc_project.Inventory.Decorator.Asset Model
+s "Bletchley_FPB_SI7021"
+```
+
+所以偵測者不一定是 fru-device，**任何放上 D-Bus 的屬性都能當 Probe 的依據**。
+
+發佈出來的物件與介面：
+
+```console
+root@bletchley:~# busctl tree --list xyz.openbmc_project.EntityManager
+/xyz/openbmc_project/EntityManager
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board
+/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP
+```
+
+| 物件 | 介面（省略 `xyz.openbmc_project.`） |
+|---|---|
+| `.../board/Bletchley_Front_Panel_Board` | `Inventory.Item.Board`、`Configuration.Probe`（Name、Probe、Type）、`Association.Definitions`、`AddObject` |
+| `.../FRONT_PANEL_TEMP` | `Configuration.Object`、`Configuration.SI7020`、`Configuration.SI7020.Thresholds0`～`Thresholds3` |
+| `/xyz/openbmc_project/EntityManager` | `EntityManager`（method `ReScan`） |
+
+幾個細節：
+
+- **門檻陣列被拆成 `Thresholds0..3` 四個介面**，每個都有 `Direction`、`Name`、`Severity`、`Value` 等 property 和一個 `Delete` method。
+- **Association 記下是誰讓它成立的**：`"probing" "probed_by" "/xyz/openbmc_project/inventory/system/chassis0/frontpanel"`，就是 journal 那行「Probe path added」。
+- `/var/configuration/system.json` 存的是**代換後**的結果：JSON 裡的 `"Address": "0x40"` 變成 `"Address": 64`。同目錄的 `version` 檔是韌體版本的 hash，用來判斷快取能不能用。
+
+### 改 Probe 依據的屬性：約 0.5 秒換一份設定
+
+把 `Model` 改成另一個值：
+
+```console
+root@bletchley:~# busctl set-property xyz.openbmc_project.Settings \
+    /xyz/openbmc_project/inventory/system/chassis0/frontpanel \
+    xyz.openbmc_project.Inventory.Decorator.Asset Model s Bletchley_FPB_HDC1080
+```
+
+```text
+[  126.04] Probe path added: .../chassis0/frontpanel probed_by .../board/Bletchley_Front_Panel_Board boards config
+[  126.43] Inventory Removed: Bletchley Front Panel Board
+[  126.52] Inventory Added: Bletchley Front Panel Board
+```
+
+`PropertiesChanged` 觸發重新掃描（中間有 500 ms debounce），SI7021 那份不再成立、HDC1080 那份成立。`FRONT_PANEL_TEMP` 上的介面從 `Configuration.SI7020` 換成 `Configuration.HDC1080`，`system.json` 也同步改寫。兩份設定同名，所以 log 看起來像同一塊板子被拔掉又插回去。
+
+`system.json` 的頂層 key 也跟著變了（`1140524171` → `2194451401`）。Probe 命中 D-Bus 物件的紀錄，key 是「probe 名稱 + 命中物件內容」的 hash；Probe 寫 `TRUE` 的紀錄，key 直接是設定的 `Name`（如 `"Demo A"`）。
+
+### 自己加設定測 Probe 語法
+
+在可寫的 `/etc/entity-manager/configurations/` 放一份測試設定：
+
+```json
+[
+  {"Name": "Demo A", "Probe": "TRUE", "Type": "Board",
+   "Exposes": [{"Name": "DEMO_EEPROM", "Type": "EEPROM_24C02", "Bus": 13, "Address": "0x57"}]},
+  {"Name": "Demo B", "Probe": "FOUND('Demo A')", "Type": "Board", "Exposes": []},
+  {"Name": "Demo Prec", "Probe": ["TRUE", "OR", "FALSE", "AND", "FALSE"], "Type": "Board", "Exposes": []},
+  {"Name": "Demo Missing", "Probe": "FOUND('No Such Board')", "Type": "Board", "Exposes": []}
+]
+```
+
+另外放兩個故意寫壞的檔案：`bad.json` 的 Probe 是 `"FOUND("`，`broken.json` 根本不是合法 JSON。重啟 entity-manager 後：
+
+```text
+Inventory Added: Demo A
+Inventory Added: Demo B
+Probe statement failed to parse: FOUND(
+invalid Probe statement in configuration 'Demo Bad'
+syntax error in /etc/entity-manager/configurations/broken.json
+```
+
+| 設定 | 結果 | 說明 |
+|---|---|---|
+| Demo A | 成立 | `TRUE` 永遠成立 |
+| Demo B | 成立 | `FOUND('Demo A')` 依附 A |
+| Demo Prec | **不成立** | `TRUE OR FALSE AND FALSE` 從左到右算是 `(TRUE OR FALSE) AND FALSE` = false；照一般優先順序會是 true |
+| Demo Missing | 不成立 | 依附的設定不存在，不會記 log |
+| Demo Bad／broken.json | 跳過 | 只跳過那一份，其他設定照常；daemon 不會掛掉 |
+
+Demo A 的 `EEPROM_24C02` 會由 entity-manager 自己建立 I2C 裝置，kernel 也接上了 at24 驅動：
+
+```console
+root@bletchley:~# cat /sys/bus/i2c/devices/13-0057/name
+24c02
+root@bletchley:~# dmesg | grep 13-0057
+[  215.63] at24 13-0057: supply vcc not found, using dummy regulator
+```
+
+### 執行期改值會留在快取裡
+
+Exposes 的 property 大多可寫。把門檻從 40 改成 50：
+
+```console
+root@bletchley:~# busctl set-property xyz.openbmc_project.EntityManager \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/FRONT_PANEL_TEMP \
+    xyz.openbmc_project.Configuration.SI7020.Thresholds0 Value d 50
+```
+
+`system.json` 立刻寫入 `"Value": 50.0`。重啟 entity-manager 後讀回來**還是 50**，而且 journal 沒有再印 `Inventory Added`。因為這些紀錄已在快取裡，裝置再次命中時直接沿用快取。
+
+### 坑：改了 JSON 卻沒生效
+
+反過來說，快取也會蓋掉你對 JSON 的修改。實驗：
+
+1. `/etc/entity-manager/configurations/c.json` 放一份 `TRUE` probe，Exposes 是 `TMP75` 位址 `0x48`。重啟後 D-Bus 上 `Address` 是 `t 72`（0x48）。
+2. 把檔案裡的 `0x48` 改成 `0x49`，重啟 entity-manager，`Address` **還是 `t 72`**。
+3. 停掉 entity-manager、刪掉 `/var/configuration/system.json` 再啟動，`Address` 才變成 `t 73`，前面改成 50 的門檻也回到 JSON 寫的 40。
+
+```bash
+systemctl stop xyz.openbmc_project.EntityManager
+rm /var/configuration/system.json
+systemctl start xyz.openbmc_project.EntityManager
+```
+
+判斷快取能不能用，看的是韌體版本，不是設定檔內容。正式更新韌體時版本會變、快取自然失效；**在板子上直接改 JSON 測試時，要記得清快取**。
+
+### 移除設定與 ReScan
+
+刪掉 `/etc/entity-manager/configurations/` 下的測試檔後：
+
+- **只呼叫 `ReScan` 沒用**：5 秒後 Demo A／B 還在 D-Bus 上。`ReScan` 只是用啟動時載入的設定重跑 Probe，不重讀檔案。
+- **重啟 entity-manager**：3 秒內 Demo 物件已從 D-Bus 消失，之後 `system.json` 裡也沒有了；約 15 秒後（掃描完成再等 10 秒）journal 才補記 `Inventory Removed: Demo A`。
+- **entity-manager 建立的 `13-0057` 還在**：設定消失時它不會把 I2C 裝置刪掉，要自己往 `delete_device` 寫位址。
+
+其他 daemon 怎麼接手 front panel 的設定（hwmontemp 建感測器、門檻事件），見 [D-Bus 筆記](../Linux/dbus.md) 與 [dbus-sensors](./dbus-sensors.md)。在這個 QEMU 環境裡，hwmontemp 換設定後印出 `Sensor name: FRONT_PANEL_TEMP, reading error!`，讀不到值。
 
 ## 參考
 
@@ -31209,7 +31601,7 @@ curl -k -X POST https://<bmc-ip>/redfish/v1/SessionService/Sessions \
 
 ### bmcweb
 
-**bmcweb** 是 OpenBMC 實作 Redfish 的 web server（C++ 寫的輕量 HTTP server）。它的角色是**翻譯層**：
+**bmcweb** 是 OpenBMC 實作 Redfish 的 web server（C++ 寫的輕量 HTTP server），詳見 [bmcweb](./bmcweb.md)。它的角色是**翻譯層**：
 
 ```
 HTTP request → bmcweb → D-Bus 查詢 → 組成 JSON → HTTP response
@@ -33715,7 +34107,7 @@ PC ──USB──> FT2232H ──I²C──> PCA9555 ──> 16x GPIO ──> D
 - `LogServices`、`UpdateService`、`EventService`、`AccountService`。
 
 在 OpenBMC：
-- 由 **bmcweb** 實作 Redfish server，把 D-Bus 上的資料對映成 Redfish 資源。
+- 由 **[bmcweb](./bmcweb.md)** 實作 Redfish server，把 D-Bus 上的資料對映成 Redfish 資源。
 
 參考：https://www.dmtf.org/standards/redfish
 
@@ -34364,7 +34756,7 @@ i2cdump -y 7 0x50          # 傾印整顆 EEPROM，看 FRU header 對不對
 - 相較 push（webhook）需要一個可被 BMC 連到的 URL，SSE 適合由 client 主動拉起長連線的情境。
 
 在 OpenBMC：
-- 由 bmcweb 實作 SSE 端點。
+- 由 [bmcweb](./bmcweb.md) 實作 SSE 端點。
 
 相關筆記：event_service、redfish、event_log。
 
@@ -49977,9 +50369,136 @@ SEL 版本 `0x51`、**筆數 `0 0`**。phosphor-logging 裡明明有紀錄，IPM
 sel-logger 沒訂閱那種事件（build 選項）、或 ipmid 不從 phosphor-logging 讀 SEL。
 用 `busctl monitor` 可以直接看出斷在哪一段。
 
+### phosphor-logging 怎麼存一筆事件
+
+sel-logger 最後是呼叫 phosphor-logging 的 `Create` 寫進去。直接對 phosphor-logging 做一輪
+「建立 → 標記已解決 → 重啟服務 → 刪除」，看一筆事件在 D-Bus 上的一生。
+
+phosphor-logging（`phosphor-log-manager`，名字 `xyz.openbmc_project.Logging`）在
+`/xyz/openbmc_project/logging` 提供：
+
+```text
+xyz.openbmc_project.Logging.Create        .Create               ssa{ss}        o
+                                          .CreateWithFFDCFiles  ssa{ss}a(syyh) o
+xyz.openbmc_project.Collection.DeleteAll  .DeleteAll            -              -
+org.freedesktop.DBus.ObjectManager        .GetManagedObjects / InterfacesAdded / InterfacesRemoved
+```
+
+`Create` 的參數是訊息、嚴重度、`AdditionalData` 字典，回傳新紀錄的 object path。
+另外有 `/xyz/openbmc_project/logging/internal/manager` 的 `Commit`，是舊式 elog 先把資料寫進 journal、
+再請 phosphor-logging 去撈的路徑，這裡沒有實測。
+
+**建立：帶一個 callout。** `AdditionalData` 裡的 `CALLOUT_INVENTORY_PATH` 有特別意義，
+表示「這個錯誤要怪這個硬體」：
+
+```console
+root@bletchley:~# busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
+    xyz.openbmc_project.Logging.Create Create ssa{ss} \
+    "QEMU test: front panel temperature sensor fault" \
+    xyz.openbmc_project.Logging.Entry.Level.Error 2 \
+    CALLOUT_INVENTORY_PATH /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board \
+    TEST_NOTE "made with busctl"
+o "/xyz/openbmc_project/logging/entry/167"
+```
+
+監聽 phosphor-logging（`:1.16`）與 mapper（`:1.13`）：
+
+| 時間 | 訊息 | 說明 |
+|---|---|---|
+| 55.403 | logging → bus，`GetConnectionUnixUser` | 查呼叫者是誰 |
+| 55.465 | logging 發出 `InterfacesAdded`（`entry/167`） | 新紀錄出現 |
+| 55.501 | logging → Settings，`Get QuiesceOnHwError` | 讀「硬體錯誤時是否讓 host 停下」的設定，這台是 `false` |
+| 55.515 | mapper 發出 `InterfacesAdded`（`.../Bletchley_Front_Panel_Board/fault`） | association 的一端 |
+| 55.524 | mapper 發出 `InterfacesAdded`（`.../entry/167/callout`） | association 的另一端 |
+
+紀錄本身多了一個 `Associations` 屬性：
+
+```text
+.Associations  property  a(sss)  1 "callout" "fault" "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"
+```
+
+跟後面 bmcweb 那節會看到的 `chassis`／`all_sensors` 是同一套機制：mapper 看到這個屬性，在兩邊各建一個
+association 物件，所以從哪一端都查得到另一端：
+
+```console
+root@bletchley:~# busctl get-property xyz.openbmc_project.ObjectMapper \
+    /xyz/openbmc_project/logging/entry/167/callout xyz.openbmc_project.Association endpoints
+as 1 "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"
+root@bletchley:~# busctl get-property xyz.openbmc_project.ObjectMapper \
+    /xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board/fault xyz.openbmc_project.Association endpoints
+as 1 "/xyz/openbmc_project/logging/entry/167"
+```
+
+想知道「這塊板子現在有沒有被哪筆錯誤點名」，讀它的 `fault` 就好，不用翻全部紀錄。
+sel-logger 那節 ipmid 收到新紀錄時，第一件事就是讀 `Associations`。
+
+**存在哪裡。** 每筆紀錄同時寫成一個 JSON 檔，`/var` 是 overlay 到可寫分區上的，所以重開機還在：
+
+```console
+root@bletchley:~# cat /var/lib/phosphor-logging/errors-json/167.json
+{
+    "additionalData": {
+        "CALLOUT_INVENTORY_PATH": "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board",
+        "TEST_NOTE": "made with busctl"
+    },
+    "associations": [
+        ["callout", "fault", "/xyz/openbmc_project/inventory/system/board/Bletchley_Front_Panel_Board"]
+    ],
+    "id": 167,
+    "message": "QEMU test: front panel temperature sensor fault",
+    "resolved": false,
+    "severity": 3,
+    "timestamp": 1797738355414,
+    ...
+}
+```
+
+D-Bus 上的 `Severity` 是字串 `...Level.Error`，檔案裡存成數字 3（syslog 的 error 等級）。
+紀錄的 `Common.FilePath.Path` 屬性寫的是 `/var/lib/phosphor-logging/errors/167`，
+但那個目錄是空的，實際內容在 `errors-json/`。
+
+**標記已解決。** `Resolved` 可寫：
+
+```bash
+busctl set-property xyz.openbmc_project.Logging /xyz/openbmc_project/logging/entry/167 \
+  xyz.openbmc_project.Logging.Entry Resolved b true
+```
+
+phosphor-logging 依序發出三個 `PropertiesChanged`：
+
+1. `Association.Definitions.Associations` → 空陣列
+2. `Logging.Entry.Resolved` → true
+3. `Logging.Entry.UpdateTimestamp` → 新時間
+
+第 1 個是重點：**解決一筆錯誤時，它的 callout association 會被清掉**，mapper 隨之移除板子的 `fault`
+物件（之後再查會回 `Unknown object`）。「這塊板子有沒有故障」因此只反映未解決的錯誤。JSON 檔也同步更新
+（`"resolved": true`、`"associations": []`）。
+
+**重啟服務。** `systemctl restart xyz.openbmc_project.Logging.service` 之後，phosphor-logging 換了一條新連線
+（`:1.483`），`entry/167` 從 JSON 檔讀回來，`Message`、`Severity`、`Resolved` 都和重啟前相同。
+D-Bus 上的物件只是記憶體裡的呈現，檔案才是本體。
+
+**刪除。** 呼叫紀錄自己的 `xyz.openbmc_project.Object.Delete.Delete`：
+
+```text
+‣ Type=signal  Sender=:1.483  Path=/xyz/openbmc_project/logging  Interface=org.freedesktop.DBus.ObjectManager  Member=InterfacesRemoved
+  OBJECT_PATH "/xyz/openbmc_project/logging/entry/167";
+  STRING "org.freedesktop.DBus.Peer";
+  STRING "org.freedesktop.DBus.Introspectable";
+  STRING "org.freedesktop.DBus.Properties";
+  STRING "xyz.openbmc_project.Logging.Entry";
+  STRING "xyz.openbmc_project.Object.Delete";
+  STRING "xyz.openbmc_project.Association.Definitions";
+  STRING "xyz.openbmc_project.Software.Version";
+  STRING "xyz.openbmc_project.Common.FilePath";
+```
+
+`167.json` 同時被刪掉。`InterfacesRemoved` 列出這個物件原本的所有 interface，
+訂閱者看到就知道該把這筆拿掉。
+
 ### dbus-sensors 怎麼產生門檻事件
 
-上一節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
+sel-logger 那節的 commit 說門檻事件「改由感測器服務自己產生」。實際看 dbus-sensors 越限時在 bus 上發了什麼。
 
 **先讓 dbus-sensors 有一顆真的感測器。** QEMU 的 bletchley 模型在每條 I2C bus 上放了 TMP421 溫度晶片，
 但 entity-manager 的設定沒用到它們。entity-manager 除了唯讀的 `/usr/share/entity-manager/configurations`，

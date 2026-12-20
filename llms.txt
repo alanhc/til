@@ -143,6 +143,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [用 Coding Agent 讀一棵陌生的 SoC BSP](https://alanhc.github.io/til/docs/Android/til-agent-assisted-bsp-navigation): > 一份可重複使用的導讀清單。重點不是「叫 agent 解釋這段程式碼」，
 - [送出 kernel patch：實際跑過一遍的步驟](https://alanhc.github.io/til/docs/Android/upstream-runbook): 這份是操作手冊。每個步驟都實際執行過，包含四個中途撞到的錯誤與它們的解法。
 - [工程機（Engineering Sample）](https://alanhc.github.io/til/docs/Android/工程機): **工程機**指的是還沒進入量產、只在開發與驗證階段流通的機器。它們不對外販售，但因為各種原因偶爾會流出到二手市場。
+- [bmcweb](https://alanhc.github.io/til/docs/BMC/bmcweb): bmcweb 是 OpenBMC 的 web server，BMC 對外的 HTTPS 入口都在它身上：Redfish API、Web UI、KVM、序列埠主控台、虛擬媒體。上游 README 對自己的描述是「什麼都做的嵌入式 web server」。
 - [BMC 開機流程](https://alanhc.github.io/til/docs/BMC/bootup): BMC 通常是一顆 ARM SoC（如 ASPEED AST2500/AST2600），跑一套嵌入式 Linux。開機大致經過 **bootloader → kernel（zImage）→ rootfs** 三個階段。
 - [com0com / com2tcp 筆記](https://alanhc.github.io/til/docs/BMC/com0com-com2tcp): > Windows 上的虛擬序列埠與 serial-over-TCP 橋接工具
 - [CPLD](https://alanhc.github.io/til/docs/BMC/cpld): **CPLD**（Complex Programmable Logic Device）是板上的可程式邏輯裝置，容量介於 GAL 與 FPGA 之間，非揮發（開機即運作，不需外部載入 bitstream）。伺服器主機板常用它做「膠合邏輯」與時序控制。
