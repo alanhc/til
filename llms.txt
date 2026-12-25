@@ -144,6 +144,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [用 Coding Agent 讀一棵陌生的 SoC BSP](https://alanhc.github.io/til/docs/Android/til-agent-assisted-bsp-navigation): > 一份可重複使用的導讀清單。重點不是「叫 agent 解釋這段程式碼」，
 - [送出 kernel patch：實際跑過一遍的步驟](https://alanhc.github.io/til/docs/Android/upstream-runbook): 這份是操作手冊。每個步驟都實際執行過，包含四個中途撞到的錯誤與它們的解法。
 - [工程機（Engineering Sample）](https://alanhc.github.io/til/docs/Android/工程機): **工程機**指的是還沒進入量產、只在開發與驗證階段流通的機器。它們不對外販售，但因為各種原因偶爾會流出到二手市場。
+- [讓 AI agent 只憑 binary 和 log 除錯 OpenBMC](https://alanhc.github.io/til/docs/BMC/agent-debug-binary-logs): 把一整包 log 丟給模型問「哪裡壞了」，常會得到聽起來合理、但沒有根據的答案。這篇記錄另一種做法：**腳本從 binary 和 log 取出事實，agent 只負責提出假設，再用實驗驗證**。
 - [BMC 學習 Q&A：入門自我檢核題與除錯現場的問答](https://alanhc.github.io/til/docs/BMC/bmc-qa): 這篇把學 BMC 過程中「被問到、或自己卡住過」的問題整理成問答。前半是入門時用來自我檢核的題目，後半是實際除錯時遇到的問題，每題都盡量寫出**為什麼**和**怎麼驗證**，細節則連到對應的主題文章。
 - [bmcweb](https://alanhc.github.io/til/docs/BMC/bmcweb): bmcweb 是 OpenBMC 的 web server，BMC 對外的 HTTPS 入口都在它身上：Redfish API、Web UI、KVM、序列埠主控台、虛擬媒體。上游 README 對自己的描述是「什麼都做的嵌入式 web server」。
 - [BMC 開機流程](https://alanhc.github.io/til/docs/BMC/bootup): BMC 通常是一顆 ARM SoC（如 ASPEED AST2500/AST2600），跑一套嵌入式 Linux。開機大致經過 **bootloader → kernel（zImage）→ rootfs** 三個階段。
