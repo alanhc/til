@@ -73,7 +73,7 @@ which qemu-system-x86_64 qemu-img wget mkfs.vfat mcopy ssh python3
 # 缺的話：sudo apt install qemu-system-x86 qemu-utils dosfstools mtools
 ```
 
-我把下面所有步驟包成一支腳本 `kdump-lab.sh`，子指令依序是 `prepare` → `start` → `wait` → `status` → `setup-debug` → `panic` → `oops-module` → `analyze`，每個子指令執行前都會把實際命令印出來。以下直接列出每一步實際跑的命令，不依賴腳本也能照做。所有 VM 檔案放在 `~/kdump-lab/`。
+我把下面所有步驟包成一支腳本 `kdump-lab.sh`（放在 [alanhc/kdump-lab](https://github.com/alanhc/kdump-lab)），子指令依序是 `prepare` → `start` → `wait` → `status` → `setup-debug` → `panic` → `oops-module` → `analyze`，每個子指令執行前都會把實際命令印出來。以下直接列出每一步實際跑的命令，不依賴腳本也能照做。所有 VM 檔案放在 `~/kdump-lab/`。
 
 ## 步驟一：建立 VM
 
