@@ -507,6 +507,8 @@ sidebar_position: 5
 | **`dmesg`** | 查 kernel log，如 `dmesg \| grep -i "i2c\|aspeed\|sensor"` | [device_driver](../BMC/device_driver/device_driver.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **`journalctl`** | `journalctl -b`（本次開機所有 log）、`-u bmcweb`（特定服務）、`-f`（即時追蹤） | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md)、[systemd](../BMC/systemd.md) |
 | **`systemctl list-units --failed`** | 列出啟動失敗的服務。也可用 `systemctl list-units "phosphor*" "obmc*" "bmcweb*"` 看 OpenBMC 服務群 | [openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
+| **`std::source_location`（`lg2`）** | C++20 功能。`lg2` 用它把檔名、行號、函式名編進 binary，strip 之後仍在；journal 裡對應 `CODE_FILE`／`CODE_LINE`／`CODE_FUNC` | [agent-debug-binary-logs](../BMC/agent-debug-binary-logs.md) |
+| **silent failure（無聲失敗）** | 操作失敗卻沒有留下可重試的狀態或明顯錯誤，例如設定失敗仍寫入「已完成」標記檔，之後就不再嘗試 | [agent-debug-binary-logs](../BMC/agent-debug-binary-logs.md) |
 
 ### 常見開機失敗原因
 
@@ -535,6 +537,8 @@ sidebar_position: 5
 |---|---|---|
 | **適合用 AI 的場景** | 查 IPMI / PMBus spec、寫 driver 骨架（probe / Kconfig / Makefile 模板）、解讀 dmesg / journalctl 錯誤、理解 Yocto recipe、寫 D-Bus interface、產 Redfish 測試腳本 | [ai_bmc](../AI/ai_bmc.md) |
 | **AI 產出必須驗證的三處** | ①Kernel API 版本差異大（OpenBMC 常用 5.15 / 6.1）②PMBus 的 page / phase 參數容易出錯，務必對照 datasheet ③`xyz.openbmc_project.*` 大小寫敏感，AI 常拼錯 | [ai_bmc](../AI/ai_bmc.md) |
+| **證據標籤（certain／registered／candidate／observed）** | 替每條呼叫關係標明可信度：直接呼叫、被註冊的 callback、間接呼叫的可能目標、追蹤時實際看到。避免 agent 把推測當成事實 | [agent-debug-binary-logs](../BMC/agent-debug-binary-logs.md) |
+| **模型檢查（model checking）** | 窮舉小模型裡所有事件順序，檢查「不誤報」與「能恢復」等性質；只保證模型涵蓋的行為 | [agent-debug-binary-logs](../BMC/agent-debug-binary-logs.md) |
 
 ---
 
