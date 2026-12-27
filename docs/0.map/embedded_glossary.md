@@ -577,6 +577,9 @@ sidebar_position: 7
 | **linker script 的 `MEMORY`／`SECTIONS`** | `MEMORY` 宣告有哪些記憶體區域（名字、`(rwx)` 權限、ORIGIN、LENGTH）；`SECTIONS` 用 `.text : { *(.text*) } > FLASH` 把所有輸入檔的同名 section 收集起來放進某個區域，從該區域開頭依序排。`> RAM AT > FLASH` 讓 `.data` 執行在 RAM、初始值存在 flash | [linker script 入門（一）](../Embedded/linker-script-basics-memory-sections.md) |
 | **位置計數器 `.` 與 linker 符號** | `.` 是 linker 排放時的目前位址；`_sdata = .;` 把當下位址記成符號給 C 用（C 端宣告 `extern` 再取 `&`，讀值沒有意義）；`LOADADDR(.data)` 取 LMA。startup 靠 `_sidata`／`_sdata`／`_edata` 複製 `.data`、靠 `_sbss`／`_ebss` 清 `.bss` | [linker script 入門（二）](../Embedded/linker-script-symbols-startup.md) |
 | **ISR 的限制** | 中斷由硬體觸發、沒有呼叫者，所以 ISR 沒有參數也沒有回傳值；要短、不能睡眠，所以避免浮點運算（x86-64 GCC 直接拒絕 SSE）與 `printf` 這類慢又不可重入的函式。標準做法是 ISR 存資料、設 `volatile` 旗標或 give semaphore，其餘交給主程式 | [ISR 面試題](../Embedded/isr-compute-area-pitfalls.md) |
+| **`volatile`** | 要求編譯器每次都真的存取，用於硬體暫存器與 ISR 共用變數。不保證原子性，也不等於 memory barrier | [嵌入式 C 面試 Q&A](../Embedded/c-test-0x10-embedded-qa.md) |
+| **整數提升（integer promotion）** | 比 `int` 小的型別在運算前先轉成 `int`，所以 `uint8_t b = 0x0F` 時 `~b` 是 `0xFFFFFFF0`，不等於 `0xF0` | [嵌入式 C 面試 Q&A](../Embedded/c-test-0x10-embedded-qa.md) |
+| **最長匹配（maximal munch）** | C 編譯器切 token 時每次取最長的合法 token：`q---r` 是 `q-- - r`，`y/*p` 的 `/*` 會變成註解開頭。用空白或括號避開 | [嵌入式 C 面試 Q&A](../Embedded/c-test-0x10-embedded-qa.md) |
 | **ELF 與 `.bin`** | ELF 除了機器碼還帶每個區段的位址、符號表與除錯資訊，給 GDB、OpenOCD `load` 用；`objcopy -O binary` 抽出的 `.bin` 只有要燒進晶片的 bytes，沒有位址，dfu-util 與 ROM bootloader 用這種 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **SysTick** | Cortex-M 內建的 24 位元倒數計時器（`0xE000_E010` 起）。`RVR` 設重載值、`CSR = 0x7` 用 CPU 時脈並開中斷；數到 0 觸發例外 15，常用來做 1ms tick。重載值要依實際時脈算，在 bootloader 後面跑的 app 時脈可能已被改過 | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
 | **例外進入的自動 stacking** | Cortex-M 進中斷時硬體自動 push `r0-r3`、`r12`、`lr`、`pc`、`xPSR` 共 8 個字，`IPSR` 記例外編號，M3 約 12 cycle。stack 上的 `pc` 是被打斷的位置；`xPSR` bit9 表示為了 8-byte 對齊多墊了 4 bytes | [手寫 startup](../Embedded/stm32f103-startup-systick.md) |
