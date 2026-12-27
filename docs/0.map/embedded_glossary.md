@@ -545,6 +545,7 @@ sidebar_position: 7
 | **`CONFIG_BT_NRF51_PM`** | Zephyr H4 驅動在開機時用 SWDIO 腳 reset Curie 的 nRF51 並拉起 BTWAKE。reset 後會立刻送 HCI_Reset，可能被還在重開的 nRF51 丟掉，造成主機卡住 | [Arduino 101 跑 Zephyr](../Embedded/zephyr-arduino-101.md) |
 | **USB CDC console（Zephyr 1.14）** | 把 `zephyr,console` 指到 `&usb_cdc`，log 從 USB 虛擬序列埠出來；Windows 的 usbser 需要 IAD，1.14 要開 `CONFIG_USB_COMPOSITE_DEVICE` 才會送，否則序列埠顯示 Code 10 | [Arduino 101 跑 Zephyr](../Embedded/zephyr-arduino-101.md) |
 | **Zadig / WinUSB** | Windows 上 libusb 系工具（如 dfu-util）需要裝置綁定 WinUSB 驅動才存取得到；Zadig 是產生並安裝這類驅動的工具，**要確認綁的是正確的 VID:PID** | [Arduino 101 跑 Zephyr](../Embedded/zephyr-arduino-101.md) |
+| **Priority inheritance** | 解 priority inversion 的機制：低優先權 task 持有高優先權 task 在等的鎖時，暫時提升到等待者的優先權，避免被中優先權 task 一直搶走 CPU。只有 mutex（有擁有者）能做，semaphore 不行 | [Android 韌體 Q&A](../Android/android-firmware-embedded-si-qa.md)、[Priority Inversion](../perf/os_priority_inversion.md) |
 
 ---
 

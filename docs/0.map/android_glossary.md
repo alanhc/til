@@ -622,6 +622,7 @@ sidebar_position: 1
 | **final fusing（出貨態）** | 產線最後把 eFuse 燒成出貨狀態（鎖 bootloader、關 debug 通道、啟用 secure boot）。**燒完不可逆**，燒早了機器就無法再進產測 |
 | **pstore / ramoops** | 保留一塊記憶體跨重開機存活，把 panic 前的 kernel log 留下來——「最便宜的黑盒子」，量產機上最常靠它取證 |
 | **Perfetto** | Android 現行的主力 trace 工具（取代 systrace），同時涵蓋 kernel ftrace 與 userspace atrace，是 jank／功耗／binder latency 分析的主戰場 |
+| **update_verifier** | A/B OTA 切到新 slot 後開機時執行，驗證 dm-verity 保護的分割區可讀，通過後才標記該 slot 為 successful；連續開機失敗時 bootloader 退回舊 slot（見 [Android 韌體 Q&A](../Android/android-firmware-embedded-si-qa.md)） |
 
 ---
 

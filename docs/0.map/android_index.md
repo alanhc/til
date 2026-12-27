@@ -104,6 +104,7 @@ sidebar_position: 0
 | [Pixel 8 上的 llama.cpp：NEON、SVE、KleidiAI 三種 build 的逐步實測](../Android/pixel/llama-cpp-pixel8-neon-sve-kleidiai.md) | 照著打就能重現的學習筆記：NDK 交叉編譯三種 build、`bench.sh` 綁核量測、simpleperf 換算絕對時間、用 `--sort vaddr_in_file` 找熱位址再反組譯。**SVE 變慢的根因是 `simd-gemm.h` 排除 SVE，tiled flash attention 退回 scalar 三層迴圈**（FA 慢 7 倍、pp512 只剩一半；更正上一篇的 `vec.h` 推論）；KleidiAI 把 Q6_K 載入時 repack 成 Q8 所以跟 Q8_0 一樣快 |
 | [用 ftrace 看 Pixel 8 的熱節流](../Android/pixel/pixel8-ftrace-thermal-pressure.md) | `cpu_frequency` 從頭到尾說 X3 跑 2914 MHz，真正的節流只出現在 `thermal_pressure_update`（X3 被扣約 20%、最多 47%）。含錄製腳本、用 `trace_marker` 對時間（`/proc/uptime` 對不上）、pressure 的單位是 capacity、tracepoint 一個 cpufreq domain 只發一次 |
 | [效能實驗：Codec 判讀](../perf/performance_experient.md) | YouTube debug overlay 判讀硬解／軟解、`[exo2]` vs `[plat]`、VP9 Profile 2 HDR fallback、掉幀分析 |
+| [Android 韌體／Embedded／系統整合 Q&A](../Android/android-firmware-embedded-si-qa.md) | **問答形式的總複習**，格式同 [BMC 學習 Q&A](../BMC/bmc-qa.md)：Android 平台自我檢核（開機鏈、arm64 交棒協定、AVB 與四色狀態、build variant、`boot`／`init_boot`／`vendor_boot`、Treble／GKI／KMI、AIDL HAL 五件套、SELinux denial 判讀、A/B OTA）→ Embedded 自我檢核（`.data`／`.bss` startup、ISR、`volatile`、priority inversion、DT probe、DMA 與 cache）→ 除錯情境（開不了機、無限重開與 pstore、push 了 module 卻沒生效、HAL 起不來、`Unknown symbol`、xTS fail、掉幀）→ 系統整合判斷題（patch 放哪層、vendor 或 system 修、量產機才重現）。每題連到對應的深入文章 |
 
 ---
 
