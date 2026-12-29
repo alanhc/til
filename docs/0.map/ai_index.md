@@ -32,6 +32,7 @@ sidebar_position: 2
 | [用 Ollama 跑 Claude Code](../AI/claude/claude_use_ollama.md) | `ollama launch claude` 的模型選單實錄：`minimax-m2.5:cloud`、`glm-5:cloud`、`kimi-k2.5:cloud` 等雲端模型，以及 `glm-4.7-flash`（~25GB）、`qwen3:8b`（~11GB）等本地模型 |
 | [Claude Skills](../AI/claude/claude_skills.md) | 連結收藏：`npx skills add anthropics/claude-plugins-official --skill skill-creator`、`/plugin marketplace add anthropics/skills`，以及 anthropics/skills repo、官方 Skill 建置指南 PDF 與中文教學 |
 | [Agent Skills](../AI/skills.md) | 概念說明：skill 是可重複使用的技能模組，安裝後可在對話中自動或手動觸發；示範 `npx skills add vercel-labs/agent-skills`；末段附 Vercel 的 skills.sh 平台 |
+| [用 Agent Skill 自動 port OpenBMC driver](../BMC/agent-skill-openbmc-driver-porting.md) | **skill 實戰**：把 OpenBMC driver 的進版 porting 寫成 skill（`SKILL.md` + 記錄每條指令的 `run.sh` + QEMU 驗證腳本 + 會自己累積的 API 對照表），用 `claude -p` 讓 agent 無人值守跑完 Linux 6.6 → 6.12 → 6.18 兩次進版。附 skill 全文、設計取捨（驗證標準寫死在規格、禁止 `#if LINUX_VERSION_CODE`、一次修一類錯誤、長 build 放背景）、時間與費用，以及 agent 做得好與做不到的地方 |
 
 ---
 
