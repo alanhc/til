@@ -10,6 +10,8 @@ OpenBMC 每次進版，kernel、Yocto 和產品規格常常一起變，自己維
 
 這篇用一個最小的 platform driver 實際走過三個 OpenBMC 版本，把 porting 流程寫成一個 Claude Code 的 agent skill，再讓 agent 在沒有人介入的情況下自己完成 v1 → v2 → v3。每一版都附上完整指令與 driver 原始碼，所有結果都在 QEMU 上開機驗證過。
 
+> 完整的 layer 與 skill 放在 GitHub：[alanhc/openbmc-agent-port](https://github.com/alanhc/openbmc-agent-port)。repo 保留 `v1`、`v1.1`、`v2`、`v3` 四個 tag，`git diff v1 v2` 就能看到 agent 每一版改了什麼，agent 產生的報告與指令紀錄在 `reports/`。
+
 ---
 
 ## 一、實驗設計
@@ -1071,6 +1073,7 @@ OK   bmc-inlet sample=10507
 
 ## 延伸閱讀
 
+- [alanhc/openbmc-agent-port](https://github.com/alanhc/openbmc-agent-port)：本文的 layer、skill 與 agent 產生的報告
 - [Porting PMBus driver](./device_driver/porting_pmbus_driver.md)：手動 port 一個 PMBus driver 的完整流程
 - [Yocto Project](./yocto.md)、[OpenBMC 總覽](./openbmc.md)
 - [Device Tree](./device_tree.md)
