@@ -45,6 +45,7 @@ sidebar_position: 3
 | **Claude Code Chrome 整合** | 透過瀏覽器擴充功能讓 agent 操作網頁（導覽、點擊、讀取頁面內容） | [claude_code](../AI/claude/claude_code.md) |
 | **`ollama launch claude`** | 用 Ollama 啟動 Claude Code 並選擇底層模型的指令 | [claude_use_ollama](../AI/claude/claude_use_ollama.md) |
 | **skill-creator** | anthropics 官方 plugin 提供的 skill，用於建立新 skill | [claude_skills](../AI/claude/claude_skills.md) |
+| **`claude -p`（非互動模式）** | 不開互動介面直接執行一個任務，搭配 `--allowedTools` 預先核准工具、`--output-format stream-json` 留下完整執行紀錄，適合讓 agent 在 build server 上無人值守跑完一整件事 | [agent-skill-openbmc-driver-porting](../BMC/agent-skill-openbmc-driver-porting.md) |
 
 ---
 

@@ -86,6 +86,9 @@ sidebar_position: 5
 | **`bitbake -c cleansstate` / `-c devshell` / `-e`** | 分別是：清建置快取強制重編、進入該套件的建置環境手動除錯、印出所有變數最終解析值 | [openbmc](../BMC/openbmc.md) |
 | **rofs / rwfs（唯讀 rootfs）** | OpenBMC 的 rootfs **預設唯讀**，可寫入部分是 overlay 分割。**直接改 `/usr/` 底下的檔案重開就消失**，需持久化的放 `/var/lib/`、`/etc/` | [openbmc](../BMC/openbmc.md) |
 | **Buildroot** | 另一套嵌入式建置系統，同樣往下產出 kernel / u-boot / driver / device tree。改 driver 通常只會動到 **Driver** 與 **Device Tree** 兩塊 | [device_driver](../BMC/device_driver/device_driver.md)、[porting_pmbus_driver](../BMC/device_driver/porting_pmbus_driver.md) |
+| **`LAYERSERIES_COMPAT`** | layer 宣告自己相容哪些 Yocto release（walnascar、blacksail…）。OpenBMC 換 Yocto release 時，自己的 layer 沒改這行就無法 parse | [agent-skill-openbmc-driver-porting](../BMC/agent-skill-openbmc-driver-porting.md) |
+| **`Upstream-Status`** | Yocto 要求每個 patch 標頭都要有的欄位（`Pending`、`Submitted`、`Inappropriate [原因]`…），缺少時 `patch-status` QA 會讓 `do_patch` 失敗 | [agent-skill-openbmc-driver-porting](../BMC/agent-skill-openbmc-driver-porting.md) |
+| **`modprobe@<module>.service`** | systemd 的 template unit，開機時載入指定 module。OpenBMC 的 systemd 編譯時沒有 kmod，沒有 `systemd-modules-load`，所以 `KERNEL_MODULE_AUTOLOAD` 寫進 `modules-load.d` 的設定不會生效，要改用這個 unit | [agent-skill-openbmc-driver-porting](../BMC/agent-skill-openbmc-driver-porting.md) |
 
 | **`meta-nvidia`** | OpenBMC 樹內的 NVIDIA 資料中心平台層，含 `gb200nvl-obmc`（GB200 NVL 機櫃）與 `nvl32-obmc`。machine conf 直接 `require conf/distro/include/pldm.inc`，所以 PLDM／MCTP 是平台原生而非自己加進 `IMAGE_INSTALL` | [gb200nvl-qemu](../BMC/gb200nvl-qemu.md) |
 | **`gb200nvl-bmc`（QEMU machine）** | QEMU ≥ 10.1 內建、由 NVIDIA 送進 upstream 的模型，基於 OpenBMC kernel 樹裡同一份 device tree。**注意發布公告寫的是 `gb200-bmc`，實際註冊名是 `gb200nvl-bmc`**，照公告去 `-M help` 找會找不到 | [gb200nvl-qemu](../BMC/gb200nvl-qemu.md) |
