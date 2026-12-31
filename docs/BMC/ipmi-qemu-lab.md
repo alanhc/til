@@ -270,8 +270,10 @@ i2cget -y 12 0x4c 0x00
 對風扇那個服務下 `busctl tree`，實測等了 70 秒才有回應，當時它正停在 kernel 讀風扇轉速的函式 `rpm_show`。問 ObjectMapper 不必等該服務回應，1 秒就有結果，所以上面用 ObjectMapper。
 :::
 
+6. 斷在哪一層？證據是哪一行輸出？
+
 <details>
-<summary>練習四答案</summary>
+<summary>第 6 題答案</summary>
 
 | 步驟 | 看到什麼 | 所以 |
 | --- | --- | --- |
@@ -282,7 +284,7 @@ i2cget -y 12 0x4c 0x00
 | 5 | `w83773g 12-004c: error writing config rate register` | driver 有嘗試 probe，寫暫存器時失敗 |
 | 6 | 整條 bus 都是 `--`，`Error: Read failed` | `0x4c` 沒有回應 |
 
-**結論：斷在硬體層。** 晶片沒有回應，所以 probe 失敗、沒有 hwmon，D-Bus 上也就沒有。在這裡是因為 QEMU 沒有模擬這顆晶片；真機上接著查供電、焊接、I2C mux、pull-up 和位址。
+**結論：斷在硬體層。** 關鍵證據是第 5 步的 `error writing config rate register`，加上第 6 步整條 bus 都沒有回應。晶片沒有回應，所以 probe 失敗、沒有 hwmon，D-Bus 上也就沒有。在這裡是因為 QEMU 沒有模擬這顆晶片；真機上接著查供電、焊接、I2C mux、pull-up 和位址。
 
 對照 `i2cdetect -y 11`：`0x32` 顯示 `UU`，代表位址已被 driver 占用，是正常的。
 
@@ -308,25 +310,59 @@ systemctl is-active bmcweb.socket bmcweb.service
 
 # 3. 是被停掉、crash，還是一直重啟？
 journalctl -u bmcweb -b          # -u 指定 unit，-b 只看這次開機，-f 即時追蹤
-systemctl show bmcweb -p NRestarts -p Result
+systemctl show bmcweb -p Result -p ExecMainStatus -p NRestarts -p Restart
 
 # 4. 修復，再重跑第 1 步
 systemctl start bmcweb.socket
 ```
 
 <details>
-<summary>練習五答案</summary>
+<summary>練習五各步驟的輸出</summary>
 
 | 步驟 | 看到什麼 | 所以 |
 | --- | --- | --- |
 | 1 | `curl: (35)`，沒有 HTTP 狀態碼 | 連 TLS 都沒建立，不是帳密問題 |
 | 2 | 都是 `inactive`，`status=0/SUCCESS` | 沒在跑，而且是正常結束 |
-| 3 | `Stopping bmcweb server...`、`Deactivated successfully`，`NRestarts=0` | 是被停掉的，不是 crash |
+| 3 | `Stopping bmcweb server...`、`Deactivated successfully`，`Result=success` | 是被停掉的，不是 crash |
 | 4 | 帶帳密回 `200`，不帶回 `401` | 恢復正常 |
 
 `curl: (35)` 是因為中間隔著 QEMU 的 port forward；直接連真機時，通常會看到 `Connection refused`。
 
-第 4 步只啟動 socket 就夠：systemd 先監聽 443，第一個連線進來時才帶起 `bmcweb.service`。所以剛啟動 socket 時，service 顯示 `inactive` 是正常的。
+</details>
+
+7. 怎麼分辨服務是被停掉、crash，還是一直重啟？
+
+<details>
+<summary>第 7 題答案</summary>
+
+看 `Result` 和 journal，不要只看 `NRestarts`。前兩列是實測，crash 用 `systemctl kill -s SEGV bmcweb` 製造：
+
+| 情況 | `systemctl` | journal |
+| --- | --- | --- |
+| 被停掉 | `inactive`，`Result=success` | `Stopping bmcweb server...`、`Deactivated successfully` |
+| crash | `failed`，`Result=core-dump`，`ExecMainStatus=11` | `Main process exited, code=dumped, status=11/SEGV` |
+| 一直重啟 | `NRestarts` 持續增加，可能停在 `Result=start-limit-hit` | `Started` 和 `Main process exited` 反覆出現 |
+
+**陷阱：`NRestarts=0` 不代表沒有 crash。** 這個 image 的 bmcweb 設定是 `Restart=no`，systemd 不會自動重啟它，所以 crash 之後 `NRestarts` 仍然是 0。先用 `systemctl show bmcweb -p Restart` 確認設定，再決定這個數字有沒有意義。
+
+第三列是有設定 `Restart=` 的服務才會出現的一般情況，在這個 bmcweb 上不會發生。
+
+</details>
+
+8. 為什麼只啟動 `bmcweb.socket` 就夠？
+
+<details>
+<summary>第 8 題答案</summary>
+
+因為用了 systemd 的 **socket activation**。`bmcweb.socket` 設定了 `ListenStream=443` 和 `Service=bmcweb.service`，由 systemd 先監聽 443，第一個連線進來時才帶起 `bmcweb.service`。
+
+實測的順序：
+
+1. `systemctl start bmcweb.socket` 之後，socket 是 `active`，service 仍是 `inactive`。
+2. 用 `curl` 連一次，回 `200`。
+3. 再查一次，兩個都是 `active`。
+
+所以只看到 service 是 `inactive`，不能直接說網頁壞了，要連 socket 一起看。反過來，想真的停掉網頁，兩個都要停；只停 service 的話，下一個連線又會把它帶起來。
 
 </details>
 
@@ -342,10 +378,10 @@ ipmi sensor
 ipmi sdr list
 ```
 
-在 SEL 裡要找哪四種事件？各自接著查什麼？
+9. 在 SEL 裡要找哪四種事件？各自接著查什麼？
 
 <details>
-<summary>練習六答案</summary>
+<summary>第 9 題答案</summary>
 
 先核對 BMC 的時間準不準，再看重開時間點前後的事件：
 
