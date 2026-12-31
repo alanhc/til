@@ -122,6 +122,7 @@ sidebar_position: 5
 | **SDR (Sensor Data Record)** | IPMI 的感測器**描述**紀錄，**不是讀值**。內含 sensor 編號／型別／單位／線性化換算係數／各級門檻——BMC 讀到的是 raw byte，要靠 SDR 才能轉成 °C·V·RPM，也才知道算不算異常。全部存在 **SDR Repository** | [ipmi](../BMC/ipmi.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **SEL (System Event Log)** | IPMI 的硬體事件日誌，存在 BMC 的**非揮發記憶體**，主機斷電也不會消失，是事後追查當機的第一手資料。空間有限（數百～數千筆），滿了可能停止記錄，維運上要定期收走 | [ipmi](../BMC/ipmi.md)、[sel_logger](../BMC/sel_logger.md) |
 | **`ipmitool sel elist`** | 比 `sel list` 多展開 SDR 資訊，比較好讀。`sel clear` 清空**清掉就沒了**，先備份 | [ipmi](../BMC/ipmi.md) |
+| **`Undetermined system hardware failure`** | OpenBMC（`romulus` image 實測）把 phosphor-logging 的 entry 轉成 SEL 時可能出現的描述，連「BMC 狀態變成 Ready」也會顯示這句。**不代表真的有硬體故障**，要回 D-Bus 查該 entry 的 `Message` | [ipmi-qemu-lab](../BMC/ipmi-qemu-lab.md) |
 | **FRU (Field Replaceable Unit)** | 可現場更換的單元（主機板、電源、風扇背板）。每片板子放一顆 EEPROM，以 **IPMI Platform Management FRU Information** 格式存製造商、產品名、序號、part number | [fru](../BMC/fru.md)、[ipmi](../BMC/ipmi.md) |
 | **IPMI raw command** | 直接送原始 byte 的指令，格式 `ipmitool raw <NetFn> <Cmd> [data...]`，如 `ipmitool raw 0x04 0x2d 0x01`。**沒有任何保護**，打錯可能觸發非預期行為 | [ipmi](../BMC/ipmi.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **NetFn (Network Function)** | raw command 的功能分類碼：`0x00` Chassis、`0x04` Sensor/Event、`0x06` App、`0x0a` Storage、`0x2c` DCMI，`0x2e`／`0x30` 起為 **OEM 自訂區**（`ipmitool` 沒有對應子命令時就走 raw） | [ipmi](../BMC/ipmi.md)、[ipmi-validation-1](../BMC/ipmi-validation-1-basics.md) |
