@@ -31,7 +31,7 @@ sidebar_position: 4
 | 文章 | 內容 |
 |---|---|
 | [IPMI](../BMC/ipmi.md) | 頻外管理標準：KCS／RMCP+／IPMB 傳輸介面；**SEL**（非揮發事件日誌）、**SDR**（感測器描述與換算門檻，非讀值）、**FRU**（零件身分資料）三者的分工；`ipmitool raw` 的 NetFn／Cmd 格式與 OEM command 用法；末段講與 Redfish 的世代關係 |
-| [用 QEMU 練習 IPMI SDR 與 SEL](../BMC/ipmi-qemu-lab.md) | **沒有伺服器也能動手練 `ipmitool`**：用 OpenBMC CI 的 `romulus` image 在 QEMU 開一台 BMC（免 build），重點是要轉發 UDP 623；SDR、SEL、raw command 三組練習題（答案收合）；用 D-Bus 造事件，並說明為什麼不同的 log 在 SEL 裡都顯示 `Undetermined system hardware failure`；附 [openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab) 腳本 |
+| [用 QEMU 練習 IPMI 與 OpenBMC 除錯指令](../BMC/ipmi-qemu-lab.md) | **沒有伺服器也能動手練 `ipmitool`**：用 OpenBMC CI 的 `romulus` image 在 QEMU 開一台 BMC（免 build），重點是要轉發 UDP 623；SDR、SEL、raw command 三組練習題，加上「感測器沒讀值」「網頁打不開」「半夜重開」三個除錯情境（答案收合）；用 D-Bus 造事件，並說明為什麼不同的 log 在 SEL 裡都顯示 `Undetermined system hardware failure`；附 [openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab) 腳本 |
 | [IPMI 驗證實戰（一）：基礎觀念與通用測試方法](../BMC/ipmi-validation-1-basics.md) | **驗證系列的入口**：為什麼「回 `00`」不代表功能正確；NetFn 對照、in-band／out-of-band、常見 Completion Code（`C5`／`CC`／`D4`…）與出現情境；一套可套用到所有命令的方法：raw 與 string 雙驗證、Set→Get→還原、負面測試、cold reset／AC cycle 後的持久性、用實機行為與 SEL 判定 |
 | [IPMI 驗證實戰（二）：各命令類別的測試重點](../BMC/ipmi-validation-2-commands.md) | 依 NetFn 逐類整理命令、`ipmitool` 用法與測試重點：App（Device ID、Watchdog 的 byte 定義與觸發驗證、Session／Cipher Suite 安全檢查、User 權限）、Chassis（電源控制、Power Restore Policy 拔插 AC、Restart Cause、Boot Options）、Sensor／Event（人為觸發 UNC event）、Storage（FRU 先備份、SDR、SEL 的 Reservation ID 與 Clear 流程）、Transport（LAN、SOL baud rate）、DCMI |
 | [IPMI 驗證實戰（三）：OEM 命令、韌體更新與命令速查](../BMC/ipmi-validation-3-firmware-cheatsheet.md) | OEM 命令（NetFn `0x2E` 帶 IANA、`0x30`–`0x3F`）的測試原則；韌體更新的測試矩陣（升降版 × in-band／out-of-band × 主機狀態 × 對象 × 異常情境）與燒錄後檢查項；整個系列的 `ipmitool` 速查與結語 |
