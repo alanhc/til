@@ -517,6 +517,7 @@ sidebar_position: 7
 | **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../booting/kexec.md)、[kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
 | **makedumpfile** | capture kernel 裡把 `/proc/vmcore` 壓縮並過濾後存檔的工具；`-d 31` 濾掉 zero／cache／user／free page，4GB RAM 只存下約 89MB | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
 | **crash（工具）** | 分析 vmcore 的 gdb 包裝工具，需搭配含除錯符號的 vmlinux；常用 `sys`、`log`、`bt`、`mod -s`、`dis -l` | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
+| **LnkCap / LnkSta** | `lspci -vvv` 裡的 PCIe link 能力上限／目前協商結果。`LnkSta` 出現 `(downgraded)` 不一定是故障：速度低可能是閒置省電，加負載會恢復；寬度低於兩端都支援的上限才要查 | [PCIe 降寬實例](../Linux/pcie-link-width-debug.md) |
 | **Heads** | 另一種放在 flash 裡的 initramfs runtime，偏重 TPM 與 measured boot：用 Linux、TPM、GPG、kexec 量測並驗證真正要開的 kernel | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **`gbb` mode（gobusybox）** | u-root 把所有 Go 工具改寫後合併編譯成單一 busybox 式 binary，執行時依 `os.Args` 決定跑哪個指令；另一種是每個工具各自一個 binary 的 `binary` mode | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **為什麼 Android 用不到 LinuxBoot** | 嵌入式本來就是「韌體只做最少的事、driver 全交給 kernel」，已經是 LinuxBoot 想達成的樣子；而 `first_stage_init` 綁著 AVB／dm-verity／fstab／A/B slot，換不成 u-root 的 init | [開機流程由淺入深](../booting/boot-flow-intro.md) |
