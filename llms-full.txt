@@ -1838,6 +1838,7 @@ Android 平台架構
 | **SDR (Sensor Data Record)** | IPMI 的感測器**描述**紀錄，**不是讀值**。內含 sensor 編號／型別／單位／線性化換算係數／各級門檻——BMC 讀到的是 raw byte，要靠 SDR 才能轉成 °C·V·RPM，也才知道算不算異常。全部存在 **SDR Repository** | [ipmi](../BMC/ipmi.md)、[openbmc_boot_flow](../BMC/openbmc_boot_flow.md) |
 | **SEL (System Event Log)** | IPMI 的硬體事件日誌，存在 BMC 的**非揮發記憶體**，主機斷電也不會消失，是事後追查當機的第一手資料。空間有限（數百～數千筆），滿了可能停止記錄，維運上要定期收走 | [ipmi](../BMC/ipmi.md)、[sel_logger](../BMC/sel_logger.md) |
 | **`ipmitool sel elist`** | 比 `sel list` 多展開 SDR 資訊，比較好讀。`sel clear` 清空**清掉就沒了**，先備份 | [ipmi](../BMC/ipmi.md) |
+| **`Undetermined system hardware failure`** | OpenBMC（`romulus` image 實測）把 phosphor-logging 的 entry 轉成 SEL 時可能出現的描述，連「BMC 狀態變成 Ready」也會顯示這句。**不代表真的有硬體故障**，要回 D-Bus 查該 entry 的 `Message` | [ipmi-qemu-lab](../BMC/ipmi-qemu-lab.md) |
 | **FRU (Field Replaceable Unit)** | 可現場更換的單元（主機板、電源、風扇背板）。每片板子放一顆 EEPROM，以 **IPMI Platform Management FRU Information** 格式存製造商、產品名、序號、part number | [fru](../BMC/fru.md)、[ipmi](../BMC/ipmi.md) |
 | **IPMI raw command** | 直接送原始 byte 的指令，格式 `ipmitool raw <NetFn> <Cmd> [data...]`，如 `ipmitool raw 0x04 0x2d 0x01`。**沒有任何保護**，打錯可能觸發非預期行為 | [ipmi](../BMC/ipmi.md)、[ai_bmc](../AI/ai_bmc.md) |
 | **NetFn (Network Function)** | raw command 的功能分類碼：`0x00` Chassis、`0x04` Sensor/Event、`0x06` App、`0x0a` Storage、`0x2c` DCMI，`0x2e`／`0x30` 起為 **OEM 自訂區**（`ipmitool` 沒有對應子命令時就走 raw） | [ipmi](../BMC/ipmi.md)、[ipmi-validation-1](../BMC/ipmi-validation-1-basics.md) |
@@ -2367,6 +2368,7 @@ Android 平台架構
 | 文章 | 內容 |
 |---|---|
 | [IPMI](../BMC/ipmi.md) | 頻外管理標準：KCS／RMCP+／IPMB 傳輸介面；**SEL**（非揮發事件日誌）、**SDR**（感測器描述與換算門檻，非讀值）、**FRU**（零件身分資料）三者的分工；`ipmitool raw` 的 NetFn／Cmd 格式與 OEM command 用法；末段講與 Redfish 的世代關係 |
+| [用 QEMU 練習 IPMI SDR 與 SEL](../BMC/ipmi-qemu-lab.md) | **沒有伺服器也能動手練 `ipmitool`**：用 OpenBMC CI 的 `romulus` image 在 QEMU 開一台 BMC（免 build），重點是要轉發 UDP 623；SDR、SEL、raw command 三組練習題；用 D-Bus 造事件，並說明為什麼不同的 log 在 SEL 裡都顯示 `Undetermined system hardware failure`；附 [openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab) 腳本 |
 | [IPMI 驗證實戰（一）：基礎觀念與通用測試方法](../BMC/ipmi-validation-1-basics.md) | **驗證系列的入口**：為什麼「回 `00`」不代表功能正確；NetFn 對照、in-band／out-of-band、常見 Completion Code（`C5`／`CC`／`D4`…）與出現情境；一套可套用到所有命令的方法：raw 與 string 雙驗證、Set→Get→還原、負面測試、cold reset／AC cycle 後的持久性、用實機行為與 SEL 判定 |
 | [IPMI 驗證實戰（二）：各命令類別的測試重點](../BMC/ipmi-validation-2-commands.md) | 依 NetFn 逐類整理命令、`ipmitool` 用法與測試重點：App（Device ID、Watchdog 的 byte 定義與觸發驗證、Session／Cipher Suite 安全檢查、User 權限）、Chassis（電源控制、Power Restore Policy 拔插 AC、Restart Cause、Boot Options）、Sensor／Event（人為觸發 UNC event）、Storage（FRU 先備份、SDR、SEL 的 Reservation ID 與 Clear 流程）、Transport（LAN、SOL baud rate）、DCMI |
 | [IPMI 驗證實戰（三）：OEM 命令、韌體更新與命令速查](../BMC/ipmi-validation-3-firmware-cheatsheet.md) | OEM 命令（NetFn `0x2E` 帶 IANA、`0x30`–`0x3F`）的測試原則；韌體更新的測試矩陣（升降版 × in-band／out-of-band × 主機狀態 × 對象 × 異常情境）與燒錄後檢查項；整個系列的 `ipmitool` 速查與結語 |
@@ -2506,6 +2508,7 @@ Schematic 判讀（i2c topology / address table）
 
 ```
 IPMI                            ← 先懂 SEL／SDR／FRU 與 NetFn／Cmd 格式
+   → 用 QEMU 練習 IPMI          ← 開一台虛擬 BMC 實際下 sdr／sel／raw
    → IPMI 驗證實戰（一）        ← Completion Code 與通用測試方法（雙驗證、還原、負面、持久性）
    → IPMI 驗證實戰（二）        ← 主線：逐類命令的測試重點
    → IPMI 驗證實戰（三）        ← OEM 命令、韌體更新測試矩陣與速查
@@ -32841,6 +32844,159 @@ watch -n1 cat /proc/interrupts   # 動態觀察哪個中斷正在頻繁觸發
 ## 註冊 handler
 
 kernel driver 以 `request_irq()` 註冊 handler，handler 依實際狀況回傳 `IRQ_HANDLED`（已處理）或 `IRQ_NONE`（非本裝置的中斷，用於共享 IRQ）。
+
+---
+
+## 用 QEMU 練習 IPMI SDR 與 SEL
+
+
+想練 `ipmitool sdr` 和 `ipmitool sel`，不需要一台真的伺服器。這篇用 QEMU 開一台 OpenBMC，再從自己的電腦透過網路（RMCP+）下 IPMI 指令。不用自己 build OpenBMC，image 直接用 OpenBMC CI 產出的版本。
+
+腳本與練習題放在 [alanhc/openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab)。SDR、SEL、FRU 的觀念見 [IPMI](./ipmi.md)，這篇專注在動手做。
+
+文中的輸出都是實際跑出來的：
+
+| 項目 | 版本 |
+| --- | --- |
+| QEMU | 8.2.2（Ubuntu 套件） |
+| ipmitool | 1.8.19 |
+| OpenBMC | `romulus`，2026-12-31 的 CI build |
+
+## 啟動
+
+```bash
+sudo apt install qemu-system-arm ipmitool sshpass curl
+git clone https://github.com/alanhc/openbmc-ipmi-lab
+cd openbmc-ipmi-lab
+./ipmi-lab.sh start
+```
+
+第一次會下載 32 MB 的 image，實測大約 1 分鐘後 IPMI 就有回應。腳本做的事等同這個指令：
+
+```bash
+qemu-system-arm -M romulus-bmc -m 256 -display none -monitor none \
+  -serial file:console.log \
+  -drive file=romulus.mtd,format=raw,if=mtd \
+  -net nic -net user,hostfwd=:127.0.0.1:2232-:22,hostfwd=:127.0.0.1:8453-:443,hostfwd=udp:127.0.0.1:6230-:623
+```
+
+最容易漏掉的是最後一段：**IPMI over LAN 走 UDP 623，要寫 `hostfwd=udp:`**。只轉發 22 和 443 的話，SSH 和 Redfish 會通，`ipmitool` 卻連不上。
+
+接著設一個 alias：
+
+```bash
+alias ipmi='ipmitool -I lanplus -C 17 -H 127.0.0.1 -p 6230 -U root -P 0penBmc'
+ipmi mc info
+```
+
+`root`／`0penBmc` 是 OpenBMC 開發用 image 的公開預設帳密，所以 port 只綁在 `127.0.0.1`。
+
+## 練習一：SDR
+
+```bash
+ipmi sdr info
+ipmi sdr elist all
+ipmi sdr get BootProgress
+ipmi sdr get fan0
+ipmi sdr type Fan
+```
+
+`sdr elist all` 會列出 157 筆，節錄幾行：
+
+```text
+BootProgress     | 02h | ok  | 34.1 |
+cpu0             | 08h | ns  |  3.1 | Disabled
+dimm0_temp       | 1Bh | ns  | 32.17 | Disabled
+cpu0             | 00h | ns  |  3.1 | Logical FRU @01h
+fan0             | 00h | ns  | 29.1 | Logical FRU @32h
+```
+
+試著回答：
+
+1. 五個欄位各是什麼？
+2. 大部分是 `ns`，`BootProgress` 卻是 `ok`，為什麼？
+3. `cpu0` 為什麼出現兩次？`fan0` 查得到，`sdr type Fan` 為什麼卻是空的？
+
+## 練習二：SEL
+
+先在 BMC 上製造一筆事件。`./ipmi-lab.sh event` 會登入 BMC 執行：
+
+```bash
+busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
+  xyz.openbmc_project.Logging.Create Create "ssa{ss}" \
+  xyz.openbmc_project.Common.Error.InternalFailure \
+  xyz.openbmc_project.Logging.Entry.Level.Error 0
+```
+
+它回傳 `/xyz/openbmc_project/logging/entry/3`，而 SEL 裡也多了 ID 為 3 的一筆：
+
+```text
+   1 | 12/31/26 | 22:30:22 CST | System Event #0x90 | Undetermined system hardware failure | Asserted
+   2 | 12/31/26 | 22:30:29 CST | System Event #0x90 | Undetermined system hardware failure | Asserted
+   3 | 12/31/26 | 22:30:31 CST | System Event #0x90 | Undetermined system hardware failure | Asserted
+```
+
+也就是說，在這個 image 上，SEL 是 `ipmid` 從 phosphor-logging 的 entry 轉出來的。接著練習查詢與刪除：
+
+```bash
+ipmi sel info
+ipmi sel elist
+ipmi sel get <ID>
+ipmi sel delete <ID>
+ipmi sel clear
+```
+
+4. 刪掉一筆後，其他筆的 ID 會重排嗎？
+
+另外，`sel clear` 之後 SEL 不會是空的，會剩一筆。那是清空動作自己留下的紀錄，在 D-Bus 上的 `Message` 是 `xyz.openbmc_project.Logging.Cleared`。
+
+### SEL 的文字不一定是真正的原因
+
+上面三筆看起來一模一樣，但到 D-Bus 上查 `Message`，其實是三件不同的事：
+
+| Entry | D-Bus 上的 `Message` |
+| --- | --- |
+| 1 | `xyz.openbmc_project.State.BMC.RebootCause` |
+| 2 | `xyz.openbmc_project.State.BMC.StateChanged` |
+| 3 | `xyz.openbmc_project.Common.Error.InternalFailure` |
+
+第 1、2 筆只是 BMC 開機時記下的重開原因，以及狀態變成 `Ready`，並不是硬體壞了。所以在 OpenBMC 上看到 `Undetermined system hardware failure`，先回 BMC 看原始 log：
+
+```bash
+busctl get-property xyz.openbmc_project.Logging \
+  /xyz/openbmc_project/logging/entry/1 \
+  xyz.openbmc_project.Logging.Entry Message
+```
+
+## 練習三：raw command
+
+```bash
+ipmi raw 0x0a 0x40                   # Get SEL Info
+ipmi raw 0x0a 0x43 0 0 0 0 0 0xff    # Get SEL Entry，第一筆
+```
+
+第二個指令的回應範例：
+
+```text
+ 02 00 01 00 02 ad 63 36 6b 00 20 04 12 90 6f 02
+ 00 00
+```
+
+5. 把這 18 bytes 拆成 next record ID、record ID、record type、timestamp、sensor type，再跟 `ipmi sel get` 的結果對照。多 byte 的欄位要注意 byte order。
+
+## 這個環境做不到的事
+
+- **沒有溫度、電壓的讀值**：157 筆 SDR 只有 `BootProgress`、`AttemptsLeft`、`OperatingSystemS` 讀得到。
+- **`ipmitool event 1` 會失敗**：回 `Request data length invalid`，所以改用 D-Bus 造事件。
+- **`fru print` 沒有內容**：每一項都是 `Device not present`。
+
+練完用 `./ipmi-lab.sh stop` 關機。SEL 會寫進 flash image，關掉再開還在；想從乾淨狀態重來就執行 `./ipmi-lab.sh reset`。
+
+## 延伸閱讀
+
+- [IPMI 驗證實戰（一）：基礎觀念與通用測試方法](./ipmi-validation-1-basics.md)
+- [phosphor-sel-logger](./sel_logger.md)
+- [在自己的筆電上開機 NVIDIA GB200 NVL 的 BMC firmware](./gb200nvl-qemu.md)
 
 ---
 

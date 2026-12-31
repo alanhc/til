@@ -173,6 +173,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [I2C Hotplug](https://alanhc.github.io/til/docs/BMC/hotplug): `i2c-hotplug`
 - [hwmon](https://alanhc.github.io/til/docs/BMC/hwmon): `driver define`
 - [Linux 中斷處理（Interrupt）](https://alanhc.github.io/til/docs/BMC/interrupt): 硬體透過 **IRQ（Interrupt Request）** 通知 CPU 有事件發生（如網路封包到達、timer 到期），CPU 暫停當前工作轉去執行對應的 **irq handler**。這讓系統不必忙碌輪詢（polling）即可即時反應。
+- [用 QEMU 練習 IPMI SDR 與 SEL](https://alanhc.github.io/til/docs/BMC/ipmi-qemu-lab): 想練 `ipmitool sdr` 和 `ipmitool sel`，不需要一台真的伺服器。這篇用 QEMU 開一台 OpenBMC，再從自己的電腦透過網路（RMCP+）下 IPMI 指令。不用自己 build OpenBMC，image 直接用 OpenBMC CI 產出的版本。
 - [BMC IPMI 驗證實戰（一）：基礎觀念與通用測試方法](https://alanhc.github.io/til/docs/BMC/ipmi-validation-1-basics): > TL;DR：IPMI 命令「回了 `00`」不代表功能正確。驗證一顆 BMC，要同時看 **byte-level 的回應**、**設定在重開後是否保留**、**權限與介面限制**，以及**實機行為和 SEL 紀錄是否對得上**。這篇先講 IPMI 命令的組成、連線方式、Completion...
 - [BMC IPMI 驗證實戰（二）：各命令類別的測試重點](https://alanhc.github.io/til/docs/BMC/ipmi-validation-2-commands): > TL;DR：依照 IPMI 2.0 的 NetFn 分類，逐類整理命令、`ipmitool` 用法和測試重點。共通原則是[上一篇](./ipmi-validation-1-basics.md)講的：raw 與 string 雙驗證、Set → Get → 還原、負面測試、持久性，以及用實機...
 - [BMC IPMI 驗證實戰（三）：OEM 命令、韌體更新與命令速查](https://alanhc.github.io/til/docs/BMC/ipmi-validation-3-firmware-cheatsheet): > TL;DR：OEM 命令一律以廠商規格為準，不要跨平台套用；韌體更新要用「方向 × 路徑 × 主機狀態 × 對象 × 異常」的矩陣來測，燒完檢查版本、SEL、LED 和設定是否保留。最後附上整個系列的命令速查與結語。
