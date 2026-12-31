@@ -2368,7 +2368,7 @@ Android 平台架構
 | 文章 | 內容 |
 |---|---|
 | [IPMI](../BMC/ipmi.md) | 頻外管理標準：KCS／RMCP+／IPMB 傳輸介面；**SEL**（非揮發事件日誌）、**SDR**（感測器描述與換算門檻，非讀值）、**FRU**（零件身分資料）三者的分工；`ipmitool raw` 的 NetFn／Cmd 格式與 OEM command 用法；末段講與 Redfish 的世代關係 |
-| [用 QEMU 練習 IPMI SDR 與 SEL](../BMC/ipmi-qemu-lab.md) | **沒有伺服器也能動手練 `ipmitool`**：用 OpenBMC CI 的 `romulus` image 在 QEMU 開一台 BMC（免 build），重點是要轉發 UDP 623；SDR、SEL、raw command 三組練習題（答案收合）；用 D-Bus 造事件，並說明為什麼不同的 log 在 SEL 裡都顯示 `Undetermined system hardware failure`；附 [openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab) 腳本 |
+| [用 QEMU 練習 IPMI 與 OpenBMC 除錯指令](../BMC/ipmi-qemu-lab.md) | **沒有伺服器也能動手練 `ipmitool`**：用 OpenBMC CI 的 `romulus` image 在 QEMU 開一台 BMC（免 build），重點是要轉發 UDP 623；SDR、SEL、raw command 三組練習題，加上「感測器沒讀值」「網頁打不開」「半夜重開」三個除錯情境（答案收合）；用 D-Bus 造事件，並說明為什麼不同的 log 在 SEL 裡都顯示 `Undetermined system hardware failure`；附 [openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab) 腳本 |
 | [IPMI 驗證實戰（一）：基礎觀念與通用測試方法](../BMC/ipmi-validation-1-basics.md) | **驗證系列的入口**：為什麼「回 `00`」不代表功能正確；NetFn 對照、in-band／out-of-band、常見 Completion Code（`C5`／`CC`／`D4`…）與出現情境；一套可套用到所有命令的方法：raw 與 string 雙驗證、Set→Get→還原、負面測試、cold reset／AC cycle 後的持久性、用實機行為與 SEL 判定 |
 | [IPMI 驗證實戰（二）：各命令類別的測試重點](../BMC/ipmi-validation-2-commands.md) | 依 NetFn 逐類整理命令、`ipmitool` 用法與測試重點：App（Device ID、Watchdog 的 byte 定義與觸發驗證、Session／Cipher Suite 安全檢查、User 權限）、Chassis（電源控制、Power Restore Policy 拔插 AC、Restart Cause、Boot Options）、Sensor／Event（人為觸發 UNC event）、Storage（FRU 先備份、SDR、SEL 的 Reservation ID 與 Clear 流程）、Transport（LAN、SOL baud rate）、DCMI |
 | [IPMI 驗證實戰（三）：OEM 命令、韌體更新與命令速查](../BMC/ipmi-validation-3-firmware-cheatsheet.md) | OEM 命令（NetFn `0x2E` 帶 IANA、`0x30`–`0x3F`）的測試原則；韌體更新的測試矩陣（升降版 × in-band／out-of-band × 主機狀態 × 對象 × 異常情境）與燒錄後檢查項；整個系列的 `ipmitool` 速查與結語 |
@@ -32849,10 +32849,10 @@ kernel driver 以 `request_irq()` 註冊 handler，handler 依實際狀況回傳
 
 ---
 
-## 用 QEMU 練習 IPMI SDR 與 SEL
+## 用 QEMU 練習 IPMI 與 OpenBMC 除錯指令
 
 
-想練 `ipmitool sdr` 和 `ipmitool sel`，不需要一台真的伺服器。這篇用 QEMU 開一台 OpenBMC，再從自己的電腦透過網路（RMCP+）下 IPMI 指令。不用自己 build OpenBMC，image 直接用 OpenBMC CI 產出的版本。
+想練 `ipmitool`、`busctl`、`journalctl` 這些指令，不需要一台真的伺服器。這篇用 QEMU 開一台 OpenBMC，前三個練習從自己的電腦透過網路（RMCP+）下 IPMI 指令，後三個用情境題練除錯。不用自己 build OpenBMC，image 直接用 OpenBMC CI 產出的版本。
 
 腳本與練習題放在 [alanhc/openbmc-ipmi-lab](https://github.com/alanhc/openbmc-ipmi-lab)。SDR、SEL、FRU 的觀念見 [IPMI](./ipmi.md)，這篇專注在動手做。
 
@@ -33075,6 +33075,140 @@ ipmi raw 0x0a 0x43 0 0 0 0 0 0xff    # Get SEL Entry，第一筆
 `ipmitool` 會換成本地時間，所以在台灣看到的是 22:16:13 CST。Completion code 是 `00`（成功）時，`ipmitool raw` 不會印出來。
 
 </details>
+
+## 練習四：感測器沒讀值
+
+題目：I2C bus 12 上應該有一顆溫度感測器，但 D-Bus 上看不到任何溫度。**斷在哪一層？** 這是這個環境裡本來就有的故障，不用自己弄壞。
+
+登入 BMC（`./ipmi-lab.sh ssh`），從 D-Bus 往下一層一層查。每打一個指令前，先想「我要確認什麼」：
+
+```bash
+# 1. D-Bus 上有哪些感測器？
+busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetSubTreePaths sias \
+  /xyz/openbmc_project/sensors 0 1 xyz.openbmc_project.Sensor.Value
+
+# 2. 其他感測器讀得到值嗎？（對照組）
+P=/xyz/openbmc_project/sensors/voltage/vbat
+S=$(busctl call xyz.openbmc_project.ObjectMapper /xyz/openbmc_project/object_mapper \
+  xyz.openbmc_project.ObjectMapper GetObject sas $P 0 | cut -d\" -f2)
+busctl introspect $S $P
+busctl get-property $S $P xyz.openbmc_project.Sensor.Value Value
+
+# 3. kernel 有沒有建立 hwmon？
+grep . /sys/class/hwmon/*/name
+
+# 4. device 有沒有建立、driver 有沒有綁上？
+cat /sys/bus/i2c/devices/12-004c/name
+ls /sys/bus/i2c/devices/12-004c/driver
+
+# 5. driver 為什麼失敗？
+dmesg | grep 12-004c
+
+# 6. 晶片有沒有回應？（位址是 7-bit）
+i2cdetect -y 12
+i2cget -y 12 0x4c 0x00
+```
+
+:::note
+很多教學會用 `busctl tree xyz.openbmc_project.HwmonTempSensor`，那是 dbus-sensors 的服務。`romulus` 用的是 phosphor-hwmon，服務名稱是 `xyz.openbmc_project.Hwmon-<一長串 hash>.Hwmon1`，可以用 `busctl list | grep -i hwmon` 找到。
+
+對風扇那個服務下 `busctl tree`，實測等了 70 秒才有回應，當時它正停在 kernel 讀風扇轉速的函式 `rpm_show`。問 ObjectMapper 不必等該服務回應，1 秒就有結果，所以上面用 ObjectMapper。
+:::
+
+<details>
+<summary>練習四答案</summary>
+
+| 步驟 | 看到什麼 | 所以 |
+| --- | --- | --- |
+| 1 | 只有 `fan0`–`fan2` 和 `vbat`，沒有溫度 | 不是所有感測器都不見，只缺溫度 |
+| 2 | `d 1.8765` | D-Bus 這條路正常，往下查 |
+| 3 | 只有 `aspeed_pwm_tacho`、`iio_hwmon_battery` | kernel 沒有這顆的 hwmon，userspace 沒東西可讀 |
+| 4 | 名稱是 `w83773g`，`driver` 不存在 | device tree 有描述它，但 driver 沒綁上 |
+| 5 | `w83773g 12-004c: error writing config rate register` | driver 有嘗試 probe，寫暫存器時失敗 |
+| 6 | 整條 bus 都是 `--`，`Error: Read failed` | `0x4c` 沒有回應 |
+
+**結論：斷在硬體層。** 晶片沒有回應，所以 probe 失敗、沒有 hwmon，D-Bus 上也就沒有。在這裡是因為 QEMU 沒有模擬這顆晶片；真機上接著查供電、焊接、I2C mux、pull-up 和位址。
+
+對照 `i2cdetect -y 11`：`0x32` 顯示 `UU`，代表位址已被 driver 占用，是正常的。
+
+</details>
+
+## 練習五：網頁打不開
+
+先登入 BMC，把服務弄壞：
+
+```bash
+systemctl stop bmcweb.socket bmcweb.service
+```
+
+接著假裝不知道原因，開始查：
+
+```bash
+# 1. 在自己的電腦：是連不上，還是有回 HTTP 錯誤碼？
+curl -k -u root:0penBmc https://127.0.0.1:8453/redfish/v1/Chassis
+
+# 2. 在 BMC：服務和 socket 有沒有在跑？
+systemctl status bmcweb
+systemctl is-active bmcweb.socket bmcweb.service
+
+# 3. 是被停掉、crash，還是一直重啟？
+journalctl -u bmcweb -b          # -u 指定 unit，-b 只看這次開機，-f 即時追蹤
+systemctl show bmcweb -p NRestarts -p Result
+
+# 4. 修復，再重跑第 1 步
+systemctl start bmcweb.socket
+```
+
+<details>
+<summary>練習五答案</summary>
+
+| 步驟 | 看到什麼 | 所以 |
+| --- | --- | --- |
+| 1 | `curl: (35)`，沒有 HTTP 狀態碼 | 連 TLS 都沒建立，不是帳密問題 |
+| 2 | 都是 `inactive`，`status=0/SUCCESS` | 沒在跑，而且是正常結束 |
+| 3 | `Stopping bmcweb server...`、`Deactivated successfully`，`NRestarts=0` | 是被停掉的，不是 crash |
+| 4 | 帶帳密回 `200`，不帶回 `401` | 恢復正常 |
+
+`curl: (35)` 是因為中間隔著 QEMU 的 port forward；直接連真機時，通常會看到 `Connection refused`。
+
+第 4 步只啟動 socket 就夠：systemd 先監聽 443，第一個連線進來時才帶起 `bmcweb.service`。所以剛啟動 socket 時，service 顯示 `inactive` 是正常的。
+
+</details>
+
+## 練習六：伺服器半夜重開（口述）
+
+這台沒有真的 host，不會有真實的重開事件，適合用來練「看到什麼、代表什麼」：
+
+```bash
+ipmi sel elist
+ipmi chassis restart_cause
+ipmi chassis status
+ipmi sensor
+ipmi sdr list
+```
+
+在 SEL 裡要找哪四種事件？各自接著查什麼？
+
+<details>
+<summary>練習六答案</summary>
+
+先核對 BMC 的時間準不準，再看重開時間點前後的事件：
+
+| 類型 | 常見關鍵字 | 接著查 |
+| --- | --- | --- |
+| 電源 | `Power Supply`、`AC lost` | PSU、PDU，同機櫃是否也斷電 |
+| 溫度 | `Upper Critical going high` | 風扇、進風溫度 |
+| Watchdog | `Watchdog2`、`Hard reset` | OS 可能卡死，查 host 的 kernel log |
+| Machine check | `Processor`、`IERR` | CPU、記憶體、PCIe 錯誤 |
+
+再用 `chassis restart_cause` 跟 SEL 互相印證（這個環境回 `unknown`），用 `sensor` 看目前讀值離門檻多遠。
+
+如果 SEL 什麼都沒有，可能是 OS 自己重開（更新、panic），也可能是突然斷電來不及記錄。host 還能開機的話，用 `journalctl -b -1` 看上一次開機的 log。
+
+</details>
+
+BMC 上沒有 `lspci`，GPU 或 PCIe 裝置變慢的練習要在一般電腦上做，見 [PCIe 降寬實例](../Linux/pcie-link-width-debug.md)。
 
 ## 這個環境做不到的事
 
