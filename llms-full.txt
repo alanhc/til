@@ -3749,6 +3749,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 | **kdump** | kexec 最主要的用途：開機時用 `crashkernel=` 預留記憶體，panic 時 kexec 進 capture kernel，從 `/proc/vmcore` 取出主 kernel 的記憶體內容 | [kexec](../booting/kexec.md)、[kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
 | **makedumpfile** | capture kernel 裡把 `/proc/vmcore` 壓縮並過濾後存檔的工具；`-d 31` 濾掉 zero／cache／user／free page，4GB RAM 只存下約 89MB | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
 | **crash（工具）** | 分析 vmcore 的 gdb 包裝工具，需搭配含除錯符號的 vmlinux；常用 `sys`、`log`、`bt`、`mod -s`、`dis -l` | [kdump 實作（QEMU）](../Linux/kdump-qemu-lab.md) |
+| **LnkCap / LnkSta** | `lspci -vvv` 裡的 PCIe link 能力上限／目前協商結果。`LnkSta` 出現 `(downgraded)` 不一定是故障：速度低可能是閒置省電，加負載會恢復；寬度低於兩端都支援的上限才要查 | [PCIe 降寬實例](../Linux/pcie-link-width-debug.md) |
 | **Heads** | 另一種放在 flash 裡的 initramfs runtime，偏重 TPM 與 measured boot：用 Linux、TPM、GPG、kexec 量測並驗證真正要開的 kernel | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **`gbb` mode（gobusybox）** | u-root 把所有 Go 工具改寫後合併編譯成單一 busybox 式 binary，執行時依 `os.Args` 決定跑哪個指令；另一種是每個工具各自一個 binary 的 `binary` mode | [20 秒開機](../booting/u-root-linuxboot-20s-boot.md) |
 | **為什麼 Android 用不到 LinuxBoot** | 嵌入式本來就是「韌體只做最少的事、driver 全交給 kernel」，已經是 LinuxBoot 想達成的樣子；而 `first_stage_init` 綁著 AVB／dm-verity／fstab／A/B slot，換不成 u-root 的 init | [開機流程由淺入深](../booting/boot-flow-intro.md) |
@@ -3960,6 +3961,7 @@ interview 核心的十個缺口（hash table、二分、排序、圖、DP、回�
 | [DMA-BUF Heaps 完整導覽：Android 記憶體共享機制的前世今生](../Android/dma-heap-guide.md) | 一塊 buffer 要依序經過 camera sensor → ISP → GPU → encoder → display 五個不同廠商的 IP，各自對「實體連續／對齊／cacheability／TZ 保護」的要求彼此衝突——這就是需要專門配置器的起點。從 PMEM 群雄割據 → dma-buf 誕生（3.3）→ ION 的十年 → dma-heap 接班（5.6）講歷史包袱，再拆 exporter/importer 分工、`dma_buf_ops`／`dma_resv`／`dma_fence`／`sync_file` 各自負責什麼、System heap 與 CMA heap 的差別、page pool 與 deferred free 為何存在。六條核心 flow（註冊／配置／import 與 DMA 對映／CPU 存取與 cache 維護／釋放／fence 同步）逐段追。最後是 ION → dma-heap 遷移對照（**每個 heap 各自一個 `/dev/dma_heap/*` node，權限終於能用檔案模式與 SELinux 分開**）、`dmabuf_dump` 觀測，與六個踩雷（dma-buf 洩漏在記憶體統計上隱形、忘了 sync、對 CMA 期望過高、heap 名稱不可攜、GKI 下 vendor heap 註冊時機） |
 | [Hibernation：一份可以寫回 kernel 記憶體的快照](../Linux/hibernation.md) | 換一個角度看 S4——重點不是省電，而是「**hibernation image 是一份可以被完整寫回 kernel 記憶體的資料**」。先建立 ACPI 電源狀態座標，再講 swsusp 怎麼做出 snapshot、image 在 swap 裡的長相；最反直覺的是**過程中存在兩個 kernel**（做 snapshot 的與 resume 時載入的）。`dev_pm_ops` 四組 callback（suspend/freeze/poweroff/restore）的語意差異與最常見的 bug 模式、freezer 為何是協作式而非搶佔式、**信任鏈在這裡斷開**的安全問題，以及分階段隔離／`pm_trace`／image 太大等除錯手法。最後解釋 ARM/Android 為何幾乎不用 S4，並區分同名不同物的 Android App Hibernation |
 | [用 QEMU 學 kdump：從設定到用 crash 抓出 NULL 指標](../Linux/kdump-qemu-lab.md) | **把 [kexec](../booting/kexec.md) 第五節的 kdump 親手做一次**：在遠端主機用 QEMU/KVM 跑 Ubuntu 24.04 cloud image（不需要 host sudo、不需要螢幕），說明為何不能用 Docker（容器沒有自己的 kernel）。逐步確認 `crashkernel=` 預留、`/proc/iomem`、`kexec_crash_loaded`，再用 sysrq-c 與一個故意 NULL deref 的 module 產生 vmcore；用 `crash` 從 `sys`、`log`、`bt` 讀暫存器（`RDI=0` 就是參數 `p`、`ORIG_RAX=0x139` 是 `finit_module`），最後 `dis -l` 對到原始碼第 10 行。附七個實測踩坑：ddebs 落後最新 kernel 要改走 Launchpad、Ubuntu 內建 crash 8.0.4 在 Oops dump 上 `bt` 會 segfault、當機前沒 `sync` 檔案會消失 |
+| [PCIe 降寬實例：LnkSta 顯示 downgraded 時怎麼判斷](../Linux/pcie-link-width-debug.md) | 用一張只跑 x2 的 RTX 3060 走一遍：先查**上游 port** 算出合理上限，再**加負載並確認 GPU 使用率**，分出「閒置省電的降速」和「真的降寬」，最後用實測頻寬驗證；附判斷流程圖，以及負載沒跑起來差點誤判的坑 |
 | [異構 SoC 的 IPC 與三種 Domain：一份自學地圖](../Embedded/til-heterogeneous-ipc-and-domains.md) | 先解決「domain 一詞在不同文件指不同東西」造成的學不下去：拆成 **lifecycle（`remoteproc`）／power（`genpd`）／memory（IOMMU、carveout）** 三個獨立面向，三者在 device tree 的 `power-domains`／`iommus`／`mboxes`／`memory-region` 交會，一起讀才是一顆 IP 的完整身分。異構 IPC 不管叫 RPMsg／IPI／mailbox／SCPI，拆開都只有四個零件（共享記憶體 + vring、mailbox/doorbell 中斷、resource table、name service）。兩個實驗當對照組：**BeagleBone Black（AM3358 + PRU）**走完整 mainline remoteproc/rpmsg 四階段（跑通 loopback 並把 resource table 對到 `/proc/iomem`、拆解往返延遲後發現大頭在排程喚醒而非 IPC、故意弄壞它看 recovery、接上 power domain）；**Orange Pi Zero 2（H616，已無 ARISC）**則是無 SCP 的對照——BL31 直接寫 power sequence 暫存器。附 mainline 裡可讀的現成教材（`mtk_scp.c`、`mtk-pm-domains.c`、`mtk_iommu.c`、`mtk-cmdq-mailbox.c`、TF-A `plat/allwinner/`）與**從 patch series 反推系統架構**的讀法 |
 | [PMU、Ftrace、EMI：SoC 效能問題的三個觀測層次](../perf/pmu-ftrace-emi.md) | 三個常被混在一起的縮寫，其實是 **CPU 微架構層 / 作業系統層 / 記憶體子系統層** 三個互補視角。先拆一詞多義（PMU = Performance Monitoring Unit 或 Power Management Unit；EMI = External Memory Interface 或電磁干擾），再講各自怎麼用：`perf` 與 counter multiplexing、big.LITTLE 的 event 編碼陷阱；Ftrace 的 tracer 種類、filter 為何不能省、Android 上 atrace/Perfetto 的資料來源就是它；EMI MPU violation log 與頻寬計數器。最後用「畫面偶爾卡頓」示範三層怎麼串著看 |
 
@@ -56154,6 +56156,140 @@ graph TD
 - Linux 核心設計：記憶體管理：https://hackmd.io/@sysprog/linux-memory
 - Mentorship Session: Huge Page Concepts in Linux（Linux Foundation）：https://youtu.be/n67gCNiKVcw
 - 主題分享：Introduction to NUMA and Hugepage（Taiwan Linux Kernel Hackers）：https://youtu.be/eTxx68jEDXU
+
+---
+
+## PCIe 降寬實例：LnkSta 顯示 downgraded 時怎麼判斷
+
+
+`lspci` 說 GPU 的速度和寬度都 `(downgraded)`，這是故障嗎？這篇用自己桌機上的一張 RTX 3060 走一遍判斷過程。結論是：**速度下降是閒置省電，寬度下降才要查。** 分辨的方法是加上負載再看一次，並且把上游 port 一起看。
+
+| 項目 | 內容 |
+| --- | --- |
+| 主機板 | Intel W680 晶片組 |
+| 被查的卡 | RTX 3060，`08:00.0`，接在晶片組（PCH）的插槽 |
+| 對照組 | RTX 5070 Ti，`01:00.0` |
+| 系統 | Linux 7.0，NVIDIA driver 580 |
+
+## 第一眼：速度和寬度都 downgraded
+
+```bash
+sudo lspci -vvv -s 08:00.0 | grep -E 'LnkCap:|LnkSta:'
+```
+
+```text
+LnkCap: Port #0, Speed 8GT/s, Width x16, ASPM L0s L1, Exit Latency L0s <512ns, L1 <4us
+LnkSta: Speed 2.5GT/s (downgraded), Width x2 (downgraded)
+```
+
+- **LnkCap**：這個裝置宣告的能力上限。
+- **LnkSta**：link 現在實際協商出來的速度和寬度。
+
+沒有加 `sudo` 的話，`lspci` 通常讀不到這些欄位。速度和寬度也可以從 sysfs 讀，不需要 root：
+
+```bash
+cd /sys/bus/pci/devices/0000:08:00.0
+grep . current_link_speed max_link_speed current_link_width max_link_width
+```
+
+## 看上游：link 有兩端
+
+GPU 支援 x16，不代表插槽有 x16。先找出它接在哪個 port：
+
+```bash
+readlink -f /sys/bus/pci/devices/0000:08:00.0
+# /sys/devices/pci0000:00/0000:00:1c.4/0000:08:00.0
+```
+
+上游是 `00:1c.4`，一個 PCH Root Port。兩端放在一起比：
+
+| | 速度上限 | 寬度上限 | 目前寬度 |
+| --- | --- | --- | --- |
+| `00:1c.4` PCH Root Port | 8 GT/s | **x4** | x2 |
+| `08:00.0` RTX 3060 | 16 GT/s（sysfs） | x16 | x2 |
+
+所以合理的期望值是 **8 GT/s x4**，不是 x16。即使用這個標準，現在的 x2 還是少了一半。
+
+:::note
+同一張卡，`lspci` 的 LnkCap 顯示 8GT/s，sysfs 的 `max_link_speed` 卻是 16 GT/s；`nvidia-smi` 則回報目前最高 Gen3、GPU 本身最高 Gen4。數字來源不同，不要只看一個就下結論。
+:::
+
+## 加上負載再看一次
+
+閒置的 GPU 會降低 link 速度省電。要證明「速度低只是省電」，就讓它忙起來再讀一次：
+
+| RTX 3060 | 速度 | 寬度 | P-state | GPU 使用率 |
+| --- | --- | --- | --- | --- |
+| 閒置 | 2.5 GT/s | x2 | P8 | 0% |
+| 主機記憶體複製到 GPU | **8 GT/s** | **x2** | P2 | 100% |
+| `llama-bench` 推論 | **8 GT/s** | **x2** | P2 | 98–99% |
+| 負載結束後 | 2.5 GT/s | x2 | P8 | 0% |
+
+- **速度**：有負載就升到插槽的上限，結束後降回去，所以是省電。
+- **寬度**：從頭到尾都是 x2，負載救不回來，所以是真的降寬。
+
+自己重跑時，一邊觀察、一邊加負載：
+
+```bash
+watch -n 1 'nvidia-smi --query-gpu=pci.bus_id,pstate,utilization.gpu,pcie.link.gen.current,pcie.link.width.current --format=csv'
+```
+
+### 踩到的坑：負載根本沒跑起來
+
+第一次測試時，我對本機的推論服務送請求當作負載，結果速度一直停在 2.5 GT/s，差點得出「有負載也不升速」的結論。真正的原因是 API 回了 401，請求沒有進到 GPU，使用率全程是 0%。
+
+所以**看 LnkSta 時要同時看 GPU 使用率**，確認負載真的在跑。
+
+## 用頻寬驗證
+
+協商結果要跟實際頻寬對得上。Gen3 每條 lane 是 8 GT/s，用 128b/130b 編碼：
+
+```text
+每條 lane = 8 × 128/130 ÷ 8 ≈ 0.985 GB/s
+```
+
+| 卡 | Link | 理論上限 | 實測（主機 → GPU） |
+| --- | --- | --- | --- |
+| RTX 3060 | Gen3 x2 | 約 1.97 GB/s | **1.66 GB/s** |
+| 同一插槽若為 x4 | Gen3 x4 | 約 3.94 GB/s | － |
+| RTX 5070 Ti | Gen5 x16 | 約 63 GB/s | 23.73 GB/s |
+
+3060 的實測值低於 x2 的上限，跟 x2 的判斷一致。5070 Ti 離理論值還很遠，這個簡單測試只用單一執行緒做同步複製，測不出它的極限，這裡只用來確認測試方法本身沒有卡在 2 GB/s 以下。
+
+## 還不知道的事
+
+降寬的**原因還沒確認**。AER 的錯誤計數都是 0：
+
+```bash
+grep TOTAL /sys/bus/pci/devices/0000:08:00.0/aer_dev_*
+```
+
+但這不能排除接觸不良，因為壞掉的 lane 可能在 link training 時就被捨棄，之後用剩下的 lane 正常傳輸，不會累積錯誤。
+
+接下來的排查順序，從不用動硬體的開始：
+
+1. 查主機板手冊和 BIOS：這條插槽的 lane 有沒有跟其他插槽或 M.2 共用。
+2. 關機後重插、清潔金手指；有轉接線或 riser 就先拿掉。
+3. 交叉測試：把卡換到別的插槽，或在同一插槽換別張卡，分辨問題跟著卡走還是跟著插槽走。
+
+## 判斷流程
+
+```mermaid
+flowchart TD
+  A["LnkSta 顯示 downgraded"] --> B["查上游 port<br/>算出兩端都支援的上限"]
+  B --> C["加負載，並確認 GPU 使用率"]
+  C --> D{"速度有升到上限？"}
+  D -- 有 --> E["速度低是閒置省電"]
+  D -- 沒有 --> F["真的降速：查訊號、BIOS 設定、AER"]
+  C --> G{"寬度等於上限？"}
+  G -- 是 --> H["寬度正常"]
+  G -- 否 --> I["真的降寬：查 lane 共用、重插、交叉測試"]
+```
+
+## 延伸閱讀
+
+- [PCIe Retimer](../BMC/retimer.md)
+- [Linux 核心除錯案例分析](kernel_debugging.md)
 
 ---
 

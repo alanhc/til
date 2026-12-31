@@ -279,6 +279,7 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Linux 核心除錯案例分析 — 學習筆記](https://alanhc.github.io/til/docs/Linux/kernel_debugging): > 原文：jserv〈[Linux 核心除錯案例分析](https://hackmd.io/@sysprog/kernel-debugging)〉
 - [Linux 核心與作業系統名詞表](https://alanhc.github.io/til/docs/Linux/linux-kernel-terms): 讀 Linux kernel 文件、效能分析文章或面試考古題時，常會一次出現一大串名詞：page fault、TLB、CFS、futex、softirq、io_uring……這篇把它們依主題整理成名詞表，每個詞用一兩句話說明「它是什麼、為什麼重要」，並附上建議的學習順序。
 - [Linux 記憶體管理](https://alanhc.github.io/til/docs/Linux/memory): 每個 process 看到的是自己獨立的 **virtual address space**，實體記憶體（physical memory）由 kernel 統一管理。virtual → physical 的轉換靠 **MMU** 搭配 page table 完成。
+- [PCIe 降寬實例：LnkSta 顯示 downgraded 時怎麼判斷](https://alanhc.github.io/til/docs/Linux/pcie-link-width-debug): `lspci` 說 GPU 的速度和寬度都 `(downgraded)`，這是故障嗎？這篇用自己桌機上的一張 RTX 3060 走一遍判斷過程。結論是：**速度下降是閒置省電，寬度下降才要查。** 分辨的方法是加上負載再看一次，並且把上游 port 一起看。
 - [systemd](https://alanhc.github.io/til/docs/Linux/systemd): systemd 是現代多數 Linux 發行版（Ubuntu、Debian、Fedora、Arch）的 **init system**。kernel 開完機後執行的第一支 user space 程式就是它，所以它的 PID 是 1。它負責拉起並管理所有服務、掛載點、裝置、socket、定時任務...
 - [Ubuntu 常用指令](https://alanhc.github.io/til/docs/Linux/ubuntu_cmds): 一些日常會用到的 Ubuntu 指令筆記。
 - [Ubuntu PPA 404 錯誤](https://alanhc.github.io/til/docs/Linux/ubuntu_ppa_error): 有時候會看到類似
