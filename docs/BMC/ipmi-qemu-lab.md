@@ -67,11 +67,68 @@ cpu0             | 00h | ns  |  3.1 | Logical FRU @01h
 fan0             | 00h | ns  | 29.1 | Logical FRU @32h
 ```
 
-試著回答：
+試著回答（答案收合在題目下方，先自己想過再展開）：
 
 1. 五個欄位各是什麼？
 2. 大部分是 `ns`，`BootProgress` 卻是 `ok`，為什麼？
 3. `cpu0` 為什麼出現兩次？`fan0` 查得到，`sdr type Fan` 為什麼卻是空的？
+
+<details>
+<summary>第 1 題答案</summary>
+
+以 `dimm0_temp | 1Bh | ns | 32.17 | Disabled` 為例：
+
+| 欄位 | 值 | 意思 |
+| --- | --- | --- |
+| 1 | `dimm0_temp` | 名稱 |
+| 2 | `1Bh` | sensor number，下 Get Sensor Reading 時用的編號 |
+| 3 | `ns` | 狀態；`ns` 是沒有有效讀值 |
+| 4 | `32.17` | entity ID 與 instance：32 是 Memory Device，17 是第幾個 |
+| 5 | `Disabled` | 讀值，這裡沒有讀值可顯示 |
+
+</details>
+
+<details>
+<summary>第 2 題答案</summary>
+
+**SDR 只說明「有這個 sensor」，不保證讀得到值。** 直接下 Get Sensor Reading 比較：
+
+```text
+ipmi raw 0x04 0x2d 0x02     # BootProgress
+ 00 40 00 00
+ipmi raw 0x04 0x2d 0x1b     # dimm0_temp
+ 00 20 00 00
+```
+
+看第 2 個 byte：
+
+- `0x40`（bit 6）：sensor scanning 已啟用，有讀值，所以是 `ok`。
+- `0x20`（bit 5）：reading/state unavailable，所以是 `ns`。
+
+背後的差別在 D-Bus：
+
+- `BootProgress` 對應的物件 `/xyz/openbmc_project/state/host0` 由 BMC 自己的服務提供，host 沒開機也存在，值是 `Unspecified`。
+- 這台 BMC 上沒有 `/xyz/openbmc_project/sensors/temperature`，inventory 底下也沒有任何 item。沒有真的 host，就沒有人提供 DIMM 和 CPU 的資料。
+
+所以 `ns` 不等於硬體故障，也可能只是資料來源還沒出現。
+
+</details>
+
+<details>
+<summary>第 3 題答案</summary>
+
+因為 SDR 裡不只有 sensor。把 157 筆 SDR 用 `ipmi sdr dump <檔名>` 存下來，依 record type 分類：
+
+| Record type | 筆數 | 內容 |
+| --- | --- | --- |
+| `0x01` Full Sensor Record | 135 | sensor，有 sensor number 和 sensor type |
+| `0x11` FRU Device Locator | 22 | 指出「哪個零件的 FRU 資料在哪裡」，沒有讀值，也沒有 sensor type |
+
+`cpu0` 兩種各有一筆：`08h` 是 sensor，顯示 `Logical FRU @01h` 的是 FRU locator。
+
+`fan0` 只有 FRU locator。`sdr type Fan` 篩的是 sensor type，所以找不到它。`sdr get fan0` 是用名稱找，所以找得到，輸出裡也只有 `Device ID` 和 `Logical FRU Device`，沒有 `Sensor Type`。
+
+</details>
 
 ## 練習二：SEL
 
@@ -103,6 +160,17 @@ ipmi sel clear
 ```
 
 4. 刪掉一筆後，其他筆的 ID 會重排嗎？
+
+<details>
+<summary>第 4 題答案</summary>
+
+**不會。** 原本有 1、2、3 三筆，執行 `sel delete 1` 之後剩下 2 和 3。
+
+執行 `sel clear` 後 ID 也沒有從 1 開始，下一筆是 4；把 BMC 關掉再開，仍然接著往下編。在這個 image 上，SEL 的 record ID 跟 phosphor-logging 的 entry 編號相同。
+
+所以寫腳本時不要假設 ID 連續，要用回應裡的 next record ID 往下走，直到 `0xFFFF`。
+
+</details>
 
 另外，`sel clear` 之後 SEL 不會是空的，會剩一筆。那是清空動作自己留下的紀錄，在 D-Bus 上的 `Message` 是 `xyz.openbmc_project.Logging.Cleared`。
 
@@ -139,6 +207,28 @@ ipmi raw 0x0a 0x43 0 0 0 0 0 0xff    # Get SEL Entry，第一筆
 ```
 
 5. 把這 18 bytes 拆成 next record ID、record ID、record type、timestamp、sensor type，再跟 `ipmi sel get` 的結果對照。多 byte 的欄位要注意 byte order。
+
+<details>
+<summary>第 5 題答案</summary>
+
+多 byte 欄位都是 little-endian（低位 byte 在前）。前 2 bytes 是 next record ID，後面 16 bytes 才是 SEL record 本身：
+
+| Bytes | 欄位 | 解讀 |
+| --- | --- | --- |
+| `02 00` | Next record ID | `0x0002` |
+| `01 00` | Record ID | `0x0001` |
+| `02` | Record type | System event record |
+| `ad 63 36 6b` | Timestamp | `0x6b3663ad` = 2026-12-31 14:16:13 UTC |
+| `00 20` | Generator ID | `0x2000` |
+| `04` | EvM revision | IPMI 2.0 的 event 格式 |
+| `12` | Sensor type | System Event |
+| `90` | Sensor number | `0x90` |
+| `6f` | Event dir／type | bit 7 = 0 是 assertion，`0x6f` 是 sensor-specific |
+| `02 00 00` | Event data 1–3 | offset 2，也就是 `Undetermined system hardware failure` |
+
+`ipmitool` 會換成本地時間，所以在台灣看到的是 22:16:13 CST。Completion code 是 `00`（成功）時，`ipmitool raw` 不會印出來。
+
+</details>
 
 ## 這個環境做不到的事
 
